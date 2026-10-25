@@ -718,7 +718,7 @@ function secRender(){
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
         ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
         ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
-        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No sessions yet</div>';
+        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No user sessions (the user site does not record sessions). Admin logins and blocked IPs are in the other tabs.</div>';
   }else if(secView==="attempts"){
     L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
       <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
