@@ -152,6 +152,15 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </div></div>
 
 <div class="admin-section" id="sec-modapks">
+<div class="page-card" id="bulkCard"><h2>Bulk Add (many apps at once)</h2>
+<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Upload a <b>.html</b> or <b>.json</b> file (or paste text). Old database export also works: Firebase &gt; Realtime Database &gt; ⋮ &gt; Export JSON. You always get a <b>preview</b> first, nothing is saved until you press Import.</p>
+<div class="field"><label>File (.html / .json / .txt)</label><input id="bulkFile" type="file" accept=".html,.htm,.json,.txt,text/html,application/json,text/plain"></div>
+<div class="field"><label>Or paste (HTML, JSON, or one app per line: Name | Link | Logo link | About | Size)</label><textarea id="bulkText" rows="4" placeholder="App name | https://link.com/app.apk | https://logo.png | About | 25 MB"></textarea></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bulkSkip" checked> Skip apps whose link already exists</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="bulkPreview">Preview</button><button class="mini secondary" type="button" id="bulkAll">Select all / none</button></div>
+<div id="bulkInfo" style="color:var(--muted);font-size:12.5px;margin:10px 0"></div>
+<div id="bulkList" class="admin-list"></div>
+<button class="primary" type="button" id="bulkImport" hidden style="margin-top:10px">Import selected</button></div>
 <div class="page-card"><h2 id="apkFormTitle">Add Mod APK</h2><form id="apkForm">
 <div class="field"><label>Name *</label><input id="apkName" required maxlength="80" placeholder="App name"></div>
 <div class="field"><label>Logo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
@@ -742,6 +751,91 @@ $("secList").onclick=async e=>{
     const extra=a==="block_session_ip"?{key:ds.key,alsoIp:true}:{key:ds.key,ip:ds.ip,loginId:ds.login,reason:"blocked by admin"};
     await secCall(a==="block_session_ip"?"block_session":a,extra);toast("Done ✓");await secLoad();
   }catch(err){if(err.message!=="session")toast(err.message,"error")}
+};
+
+/* ---------- Bulk add apps ---------- */
+function bulkNorm(o){
+  const g=(...k)=>{for(const x of k){const v=o[x];if(v!=null&&String(v).trim()&&typeof v!=="object")return String(v).trim()}return""};
+  return {name:g("name","title","app","appName","app_name").slice(0,80),url:g("url","link","href","download","downloadUrl","download_url"),icon:g("icon","img","image","logo","iconUrl","icon_url","thumbnail"),about:g("about","description","desc","details","info").slice(0,600),size:g("size","fileSize"),version:g("version","ver"),pin:o.pin===true||o.pin==="true"};
+}
+function bulkParse(text){
+  text=String(text||"").replace(/^\uFEFF/,"");const t=text.trim();if(!t)return[];
+  if(/^[\[{]/.test(t)){
+    try{let j=JSON.parse(t);
+      if(j&&!Array.isArray(j)&&typeof j==="object"){if(j.apks&&typeof j.apks==="object")j=j.apks;else if(j.data&&j.data.apks)j=j.data.apks}
+      const arr=Array.isArray(j)?j:Object.values(j||{});
+      return arr.filter(x=>x&&typeof x==="object").map(bulkNorm)}catch(e){}
+  }
+  if(/<\s*(a|html|body|div|li|tr|table|section|article)\b/i.test(t)){
+    const doc=new DOMParser().parseFromString(t,"text/html");
+    doc.querySelectorAll("script,style,noscript,template").forEach(n=>n.remove());
+    const http=a=>/^https?:\/\//i.test((a.getAttribute("href")||"").trim());
+    const links=[...doc.querySelectorAll("a[href]")].filter(http),seen=new Set(),out=[];
+    const GENERIC=/^(download|get|install|click|here|link|open|apk|download now|download apk|visit|go|view|more|details|read more)$/i;
+    const hrefs=el=>new Set([...el.querySelectorAll("a[href]")].filter(http).map(a=>a.getAttribute("href").trim()));
+    links.forEach(a=>{
+      const href=a.getAttribute("href").trim();if(seen.has(href))return;seen.add(href);
+      let box=a;while(box.parentElement&&box.parentElement!==doc.body&&box.parentElement!==doc.documentElement&&hrefs(box.parentElement).size===1)box=box.parentElement;
+      const txt=el=>(el&&el.textContent||"").replace(/\s+/g," ").trim();
+      const imgEl=box.querySelector("img");
+      const cands=[a.getAttribute("title"),box.getAttribute&&box.getAttribute("data-name"),txt(box.querySelector("h1,h2,h3,h4,h5,h6")),txt(box.querySelector("[class*=name],[class*=title]")),txt(box.querySelector("strong,b")),imgEl&&imgEl.getAttribute("alt"),box!==a?txt(box).replace(txt(a),"").trim().slice(0,80):"",txt(a)].map(x=>String(x||"").trim()).filter(x=>x&&!GENERIC.test(x));
+      let name=(cands[0]||"").slice(0,80);
+      if(!name){try{name=new URL(href).hostname.replace(/^www\./,"")}catch(e){name=href.slice(0,40)}}
+      const icon=imgEl?(imgEl.getAttribute("src")||imgEl.getAttribute("data-src")||""):"";
+      let about="";const pe=[...box.querySelectorAll("p,small,[class*=desc],[class*=about]")].map(txt).find(x=>x&&x!==name&&x.length>4);if(pe)about=pe.slice(0,600);
+      const all=txt(box),sz=all.match(/\b(\d+(?:\.\d+)?)\s?(MB|GB|KB)\b/i),vr=all.match(/\bv(?:ersion)?\s?(\d+(?:\.\d+){1,3})/i);
+      out.push({name,url:href,icon:icon.trim(),about,size:sz?sz[0].replace(/\s+/,""):"",version:vr?vr[1]:"",pin:false});
+    });
+    if(out.length)return out;
+  }
+  // one app per line: Name | Link | Logo | About | Size   (columns can be in any order, links are detected)
+  return t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>{
+    const cells=l.split(/\s*\|\s*|\t+/).map(x=>x.trim()).filter(Boolean),urls=cells.filter(c=>/^https?:\/\//i.test(c)),rest=cells.filter(c=>!/^https?:\/\//i.test(c));
+    const img=urls.find(u=>/\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(u)),url=urls.find(u=>u!==img)||urls[0];
+    return {name:(rest[0]||"").slice(0,80),url:url||"",icon:img&&img!==url?img:"",about:(rest[1]||"").slice(0,600),size:rest[2]||"",version:"",pin:false};
+  }).filter(x=>x.url||x.name);
+}
+let bulkRows=[];
+function bulkRender(){
+  const L=$("bulkList"),have=new Set(Object.values(modData.apks||{}).map(x=>x&&x.url));
+  L.innerHTML=bulkRows.map((r,i)=>{
+    const dup=have.has(r.url),bad=!r.name||!safeUrl(r.url);
+    return `<div class="admin-row" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-bi="${i}" ${r.on?"checked":""} ${bad?"disabled":""}>
+      <img src="${esc(safeUrl(r.icon)||APP_LOGO)}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover" onerror="this.onerror=null;this.src='${APP_LOGO}'">
+      <input data-bn="${i}" value="${esc(r.name)}" maxlength="80" style="flex:1;min-width:0" placeholder="Name"></label>
+      <small style="display:block;color:var(--muted);margin:4px 0 0 0">${esc(hostOf(r.url)||r.url||"no link")}${r.size?" · "+esc(r.size):""}${dup?' · <b style="color:#f59e0b">ALREADY ADDED</b>':""}${bad?' · <b style="color:#ef4444">INVALID (name/link)</b>':""}</small></div>`}).join("")||'<div class="empty">No apps found in this file</div>';
+  const n=bulkRows.filter(r=>r.on).length;$("bulkInfo").textContent=bulkRows.length?bulkRows.length+" found · "+n+" selected":"";
+  $("bulkImport").hidden=!bulkRows.length;$("bulkImport").textContent="Import "+n+" apps";
+}
+async function bulkPreview(){
+  let text=$("bulkText").value;const f=$("bulkFile").files[0];
+  try{if(f){if(f.size>6*1024*1024)return toast("File too big (max 6 MB)","error");text=await f.text()}}catch(e){return toast("Could not read the file","error")}
+  if(!String(text).trim())return toast("Choose a file or paste something","error");
+  if(!Object.keys(modData.apks||{}).length){try{await modLoad("apks")}catch(e){}}
+  const have=new Set(Object.values(modData.apks||{}).map(x=>x&&x.url)),skip=$("bulkSkip").checked;
+  bulkRows=bulkParse(text).slice(0,1000).map(r=>{r.icon=safeUrl(r.icon)||"";r.url=safeUrl(r.url)||r.url;const bad=!r.name||!safeUrl(r.url);r.on=!bad&&!(skip&&have.has(r.url));return r});
+  bulkRender();
+}
+$("bulkPreview").onclick=bulkPreview;
+$("bulkAll").onclick=()=>{const any=bulkRows.some(r=>r.on);bulkRows.forEach(r=>{r.on=!any&&!(!r.name||!safeUrl(r.url))});bulkRender()};
+$("bulkList").onchange=e=>{const i=e.target.dataset.bi;if(i!=null){bulkRows[i].on=e.target.checked;const n=bulkRows.filter(r=>r.on).length;$("bulkInfo").textContent=bulkRows.length+" found · "+n+" selected";$("bulkImport").textContent="Import "+n+" apps"}};
+$("bulkList").oninput=e=>{const i=e.target.dataset.bn;if(i!=null)bulkRows[i].name=e.target.value.trim().slice(0,80)};
+$("bulkImport").onclick=async()=>{
+  const sel=bulkRows.filter(r=>r.on&&r.name&&safeUrl(r.url));if(!sel.length)return toast("Nothing selected","error");
+  if(!await askConfirm("Import "+sel.length+" apps?","They go live on the website immediately."))return;
+  const b=$("bulkImport");b.disabled=true;const base=testDb.ref("apks"),now=Date.now();let done=0;
+  try{
+    for(let s=0;s<sel.length;s+=50){
+      const upd={};
+      sel.slice(s,s+50).forEach((r,j)=>{const k=base.push().key;
+        upd[k]={name:r.name.slice(0,80),about:(r.about||"").slice(0,600),url:safeUrl(r.url),icon:safeUrl(r.icon)||"",size:r.size||"",pin:false,active:true,createdAt:new Date(now-(s+j)).toISOString()};
+        if(r.version)upd[k].version=r.version});
+      await withTimeout(base.update(upd),20000);done+=Object.keys(upd).length;b.textContent="Importing... "+done+"/"+sel.length;
+    }
+    try{HIMData.clear()}catch(x){}
+    toast(done+" apps added ✓");bulkRows=[];$("bulkFile").value="";$("bulkText").value="";bulkRender();await modLoad("apks");
+  }catch(err){toast("Stopped after "+done+" apps — check the Firebase rules / login","error")}
+  finally{b.disabled=false}
 };
 
 /* auto-open if the browser already has a valid admin session cookie (checked by the server) */
