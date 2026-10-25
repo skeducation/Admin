@@ -1,0 +1,752 @@
+<!doctype html><html lang="en"><head>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="nav.js"></script>
+<style>
+.admin{max-width:1180px}
+.atabs{position:sticky;top:calc(56px + var(--safe-t));z-index:15;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.atabs::-webkit-scrollbar{display:none}
+.atab{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;position:relative;transition:background .15s,color .15s}
+.atab:hover{background:var(--surface2);color:var(--text)}
+.atab.active{background:color-mix(in srgb,var(--brand1) 14%,transparent);color:var(--brand1)}
+.tab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tab-badge[hidden]{display:none}
+.abody{padding:18px 16px calc(40px + var(--safe-b))}
+.admin-section{display:none}.admin-section.active{display:block}
+.toolbar{display:flex;gap:10px;margin-bottom:12px}
+.av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);font-weight:700;font-size:14px}
+.urow{display:flex;align-items:center;gap:12px}
+.urow .meta{min-width:0}
+.urow b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow small{display:block;color:var(--muted);font-size:11.5px}
+.tag-blocked{color:var(--danger);font-weight:700}
+.admin .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.admin>div#panel{padding:0}
+.admin .stat{text-align:left;padding:18px 14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 14px;display:flex;align-items:center;gap:14px}
+.stat .si{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 13%,transparent);color:var(--brand1);flex-shrink:0}
+.stat b{display:block;font-size:24px;font-weight:700;line-height:1.1}
+.stat small{color:var(--muted);font-size:12px}
+.chat-admin{display:grid;grid-template-columns:320px 1fr;gap:0;height:calc(100vh - 210px);height:calc(100dvh - 210px);min-height:420px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.chat-side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.chat-side h2{font-size:14px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chat-users{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:0;padding:0}
+.chat-user{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 16px;gap:12px}
+.chat-user::before{display:none}
+.chat-user:hover{background:var(--surface2)}
+.chat-user.active{background:color-mix(in srgb,var(--brand1) 10%,transparent);box-shadow:inset 3px 0 0 var(--brand1)}
+.chat-user .cu-main{min-width:0;flex:1}
+.chat-user .cu-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chat-user b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-user .cu-time{font-size:10.5px;color:var(--muted);flex-shrink:0}
+.chat-user small{max-width:none;margin-top:2px;font-size:12px}
+.chat-user.unread b,.chat-user.unread small{color:var(--text);font-weight:700}
+.chat-user.unread .cu-time{color:var(--brand1);font-weight:700}
+.udot{width:9px;height:9px;border-radius:50%;background:var(--brand1);flex-shrink:0}
+.chat-window{border:0;border-radius:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+.chat-head{flex-direction:row;align-items:center;gap:10px;padding:10px 14px}
+.chat-head .grow{flex:1;min-width:0}
+.chat-head b{font-size:14px}
+.chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px}
+#chatBox{display:none;flex-direction:column;flex:1;min-height:0}
+.bubble{position:relative;padding-right:12px}
+.bubble .b-del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:7px;border:0;background:rgba(0,0,0,.22);color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer}
+.bubble:hover .b-del,.bubble.sel .b-del{display:flex}
+.bubble:not(.me) .b-del{background:var(--surface2);color:var(--danger)}
+.bubble .reply{font-size:10.5px;opacity:.75;border-left:3px solid currentColor;padding-left:7px;margin-bottom:5px}
+.bubble .photo{max-width:230px;max-height:260px;border-radius:10px;display:block;margin-bottom:5px}
+#backToList{display:none}
+@media (max-width:720px){
+  .admin .stat-grid{grid-template-columns:1fr}
+  .chat-users{max-height:none}
+  .chat-admin{grid-template-columns:1fr;height:calc(100vh - 190px);height:calc(100dvh - 190px)}
+  .chat-admin .chat-window{display:none}
+  .chat-admin.show-window .chat-side{display:none}
+  .chat-admin.show-window .chat-window{display:flex}
+  #backToList{display:flex}
+  .bubble .b-del{display:flex}
+}
+@media (min-width:600px){.abody form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}.abody form .field:has(textarea),.abody form button{grid-column:1/-1}}
+.page-card h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.admin-list{max-height:none}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.set-grid{grid-template-columns:1fr}}
+.admin-row{flex-wrap:wrap}.admin-row>*{min-width:0}
+.abody table{display:block;max-width:100%;overflow-x:auto}
+.atab{min-height:44px}
+@media (orientation:landscape) and (max-height:480px){.chat-admin{height:calc(100dvh - 130px)}.atabs{top:calc(48px + var(--safe-t))}}
+html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
+
+/* ---- Question editor (admin) ---- */
+.qe-ov{position:fixed;inset:0;z-index:900;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.qe-ov[hidden]{display:none}
+.qe-box{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:820px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+.qe-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.qe-title{min-width:0}.qe-title b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qe-title small{color:var(--muted);font-size:11.5px}
+.qe-tool{padding:10px 16px;border-bottom:1px solid var(--line)}.qe-tool input{width:100%}
+.qe-body{overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.qe-item{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.qe-item.on{border-color:var(--brand1)}
+.qe-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.qe-top b{font-size:12px;color:var(--brand1)}
+.qe-q{font-size:14px;line-height:1.5;word-break:break-word}.qe-q img{max-width:100%;height:auto}
+.qe-opts{margin-top:8px;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.qe-opts div.ok{color:var(--success);font-weight:600}
+.qe-opts img,.qe-prev img{max-width:100%;height:auto}
+.qe-or{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.qe-or input[type=radio]{margin-top:12px;width:auto;flex-shrink:0}
+.qe-or textarea{flex:1;min-height:42px}
+.qe-or .mini{margin-top:4px}
+.qe-prev{margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px;font-size:13px}
+.qe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qe-hint{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
+</style></head>
+<body><div class="admin">
+<header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"></button><div class="brand"><img src="icons/logo-96.png" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/icon-192.png'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='index.html'" aria-label="Open website">🏠</button></div></header>
+
+<div id="login" class="login-page" style="min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)"><div class="login-card"><img src="icons/icon-512.png" alt=""><h1>Admin Panel</h1><p>Enter admin password</p><form id="adminLogin"><div class="field"><input id="apw" type="password" required placeholder="Admin password" autocomplete="current-password"></div><button class="primary">Login</button></form></div></div>
+
+<div id="panel" style="display:none">
+<nav class="atabs" id="atabs" aria-label="Admin sections"></nav>
+<div class="abody">
+
+<div class="admin-section active" id="sec-dashboard">
+  <div class="dash-grid" id="dashGrid"></div>
+  <div class="page-card"><h2>Quick actions</h2><div class="quick-actions"><button class="primary" type="button" data-go="modapks"></button><button class="secondary" type="button" data-go="chat"></button></div></div>
+  <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
+</div>
+
+<div class="admin-section" id="sec-users"><div class="page-card"><h2>Users</h2><div class="toolbar"><input class="search" id="userSearch" placeholder="Search by name or ID…"></div><div id="users" class="admin-list"></div></div></div>
+
+<div class="admin-section" id="sec-accounts"><div class="set-grid">
+  <div class="page-card"><h2>🔑 Create a new ID / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
+  <div class="field"><label>User ID</label><input id="accId" required maxlength="24" autocapitalize="off"></div>
+  <div class="field"><label>Password</label><div style="display:flex;gap:8px"><input id="accPw" required maxlength="64"><button type="button" class="secondary" id="accGen" style="width:auto;flex-shrink:0">Auto</button></div></div>
+  <button class="primary" type="submit" id="accBtn">Create account / Reset password</button></form>
+  <div id="accOut"></div></div>
+</div></div>
+<div class="admin-section" id="sec-security">
+  <div class="page-card" id="secLock"><h2>🛡️ Security Centre</h2>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 12px">Login sessions, IP addresses and failed logins are protected by a second, separate password (<b>SEC_VIEW_PASSWORD</b> environment variable). It is never saved in the browser and locks again after 5 minutes of inactivity.</p>
+    <form id="secUnlockForm" autocomplete="off"><div class="field"><input id="secPass" type="password" placeholder="Security password" required maxlength="200" autocomplete="off"></div><button class="primary" type="submit" id="secUnlockBtn">Unlock</button></form></div>
+  <div id="secBody" style="display:none">
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+      <button class="mini" type="button" data-sv="sessions">User sessions</button>
+      <button class="mini secondary" type="button" data-sv="attempts">Failed logins</button>
+      <button class="mini secondary" type="button" data-sv="ips">Blocked IPs</button>
+      <button class="mini secondary" type="button" data-sv="admins">Admin logins</button>
+      <button class="mini secondary" type="button" id="secRefresh">Refresh</button>
+      <button class="mini secondary" type="button" id="secRelock">Lock</button>
+    </div>
+    <div class="page-card"><div id="secInfo" style="color:var(--muted);font-size:12px;margin-bottom:10px"></div><div id="secList" class="admin-list"></div></div>
+  </div>
+</div>
+<div class="admin-section" id="sec-chat"><div class="chat-admin" id="chatWrap">
+  <div class="chat-side"><h2>Conversations</h2><div class="chat-users" id="chatUsers"></div></div>
+  <div class="chat-window">
+    <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
+    <div id="chatBox">
+      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+      <div class="messages" id="adminMessages"></div>
+      <div class="chat-compose"><input id="adminText" placeholder="Type a message…" autocomplete="off"><button class="primary" id="adminSend" type="button" aria-label="Send"></button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="admin-section" id="sec-modapks">
+<div class="page-card"><h2 id="apkFormTitle">Add Mod APK</h2><form id="apkForm">
+<div class="field"><label>Name *</label><input id="apkName" required maxlength="80" placeholder="App name"></div>
+<div class="field"><label>Logo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
+<div class="field"><label>Or logo link</label><div class="icon-prev"><img id="apkPrev" src="icons/icon-192.png" alt=""><input id="apkImg" placeholder="https://... (optional)" style="flex:1;min-width:0"></div></div>
+<div class="field"><label>Link *</label><input id="apkUrl" required placeholder="https://... (opens in Chrome)"></div>
+<div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
+<div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div>
+<div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div>
+<button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
+</form></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+</div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner image file</label><input id="bannerFile" type="file" accept="image/*"></div><div class="field"><label>Or image URL</label><input id="bannerUrl" type="url" placeholder="https://..."></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+
+<div class="admin-section" id="sec-analysis">
+  <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
+  <div class="page-card"><h2>Ratings &amp; Reviews</h2><div id="ratings" class="admin-list"></div></div>
+</div>
+
+<div class="admin-section" id="sec-activity"><div class="page-card"><h2>Daily Activity</h2>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini secondary" id="actPrev" type="button" aria-label="Previous day">◀</button>
+    <input class="search" id="actDate" type="date" style="max-width:170px;flex:0 1 170px">
+    <button class="mini secondary" id="actNext" type="button" aria-label="Next day">▶</button>
+    <button class="mini secondary" id="actToday" type="button">Aaj</button>
+  </div>
+  <div class="stat-grid" id="actStats" style="margin:12px 0"></div>
+  <div id="actChart" style="margin-bottom:14px"></div>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini" id="actTabCame" type="button">Visited</button>
+    <button class="mini secondary" id="actTabNot" type="button">Not visited</button>
+    <select class="search" id="actGap" style="max-width:150px;flex:0 1 150px"><option value="0">All</option><option value="3">Absent 3+ days</option><option value="7">Absent 7+ days</option><option value="30">Absent 30+ days</option></select>
+    <input class="search" id="actSearch" placeholder="Search name / ID…" style="flex:1;min-width:120px">
+  </div>
+  <div id="actList" class="admin-list" style="margin-top:10px"></div>
+  <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
+</div></div>
+
+<div class="admin-section" id="sec-settings"><div class="set-grid">
+  <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
+  <div><div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
+  <div class="page-card"><h2>Telegram Join Popup</h2>  <form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div>
+  <div class="field"><label>Telegram link</label><input id="jpUrl" placeholder="https://t.me/..."></div>
+  <div class="field"><label>Title</label><input id="jpTitle" maxlength="60"></div>
+  <div class="field"><label>Message</label><textarea id="jpText" rows="2" maxlength="160"></textarea></div>
+  <button class="primary" type="submit">Save popup</button></form></div>
+  <div class="page-card"><h2>Account</h2><button class="danger" style="width:100%" id="logoutBtn" type="button"></button></div></div>
+</div></div>
+
+</div></div></div>
+<div class="adm-ov" id="admOv"></div><nav class="adm-bar" id="admBar" aria-label="Quick navigation"></nav>
+<div id="toast"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+
+themeInit();
+const $=id=>document.getElementById(id);
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,typingT=0;
+
+/* ---------- static icons ---------- */
+$("atabs").innerHTML=TABS.map(([k,l,i])=>`<button class="atab${k==="dashboard"?" active":""}" data-tab="${k}" type="button">${icon(i,17)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge" hidden>0</i>':""}</button>`).join("");
+$("emptyIco").innerHTML=icon("chat",34);
+$("admMenu").innerHTML=icon("menu",20);
+$("admBar").innerHTML=[["dashboard","Home","home"],["users","Users","users"],["modapks","APKs","android"],["chat","Chat","chat"],["more","More","menu"]].map(([k,l,i])=>`<button type="button" data-tab="${k}" class="${k==="dashboard"?"active":""}">${icon(i,20)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge2" hidden>0</i>':""}</button>`).join("");
+$("admMenu").onclick=()=>admDrawer(!document.documentElement.classList.contains("adm-drawer"));
+$("admOv").onclick=()=>admDrawer(false);
+$("admBar").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(b.dataset.tab==="more")admDrawer(true);else setTab(b.dataset.tab)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")admDrawer(false)});
+$("adminSend").innerHTML=icon("send",17);
+$("delChat").innerHTML=icon("trash",17);
+$("logoutBtn").innerHTML=icon("logout",17)+" Logout";
+$("siU").innerHTML=icon("users",20);$("siC").innerHTML=icon("chat",20);$("siR").innerHTML=icon("star",20);
+
+const TAB_NAME=Object.fromEntries(TABS.map(x=>[x[0],x[1]]));
+function admDrawer(open){document.documentElement.classList.toggle("adm-drawer",!!open)}
+function setTab(t){
+  if(window._lazyLoad)_lazyLoad(t);
+  admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
+  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat"].includes(t))));
+  scrollTo(0,0);
+  if(t==="dashboard")try{renderDash()}catch(e){}
+  if(t==="activity"&&typeof renderActivity==="function")setTimeout(()=>{try{renderActivity()}catch(e){}},0);
+  document.querySelectorAll(".atab").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
+  document.querySelectorAll(".admin-section").forEach(x=>x.classList.toggle("active",x.id==="sec-"+t));
+}
+$("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
+
+async function safe(fn,fallback=null,timeout=9000){
+  try{return await withTimeout(Promise.resolve().then(fn),timeout)}
+  catch(err){console.error("Admin load error:",err);return fallback}
+}
+async function uploadImg(file){
+  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  return await uploadImageFile(file);
+}
+async function adminLogout(){
+  try{await apiPost("/api/logout",{})}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}
+  sessionStorage.removeItem("him_admin_exp");location.replace("/");
+}
+/* The admin session is an HttpOnly cookie set by the server. After login the server also hands out a Firebase custom token
+   (claim admin:true) - without it the database refuses every admin read/write. Nothing here can be faked from the console. */
+async function enterPanel(exp){
+  const t=await apiPost("/api/token",{});
+  if(!t.ok||!t.token)throw new Error("token");
+  await firebase.auth().signInWithCustomToken(t.token);
+  sessionStorage.setItem("him_admin_exp",String(exp));
+  $("apw").value="";openAdmin();
+}
+$("adminLogin").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=e.target.querySelector("button");btn.disabled=true;
+  try{
+    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
+    if(r.ok)await enterPanel(r.exp);
+    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
+    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
+    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
+    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
+    else toast("Could not log in","error");
+  }catch(err){toast("Could not log in","error")}
+  btn.disabled=false;
+};
+$("logoutBtn").onclick=adminLogout;
+let expT=null;
+function watchExpiry(){clearInterval(expT);expT=setInterval(async()=>{try{const r=await fetch("/api/me",{credentials:"same-origin"});if(r.status===401||r.status===403){toast("Session ended — please log in again","error");clearInterval(expT);setTimeout(()=>location.replace("/"),1500)}}catch(e){}},45000)}
+
+let started=false;
+function openAdmin(){
+  $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
+  if(started)return;started=true;
+  startUsers();
+  // heavy parts start only after the panel is visible (chats = every conversation, ratings = every rating)
+  const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0};
+  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks")};
+  window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
+  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 // unread badge / new-message alerts
+  setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
+}
+
+/* ---------- Users (live) ---------- */
+function startUsers(){
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  testDb.ref("users").on("value",s=>{users=s.val()||{};try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}$("uCount").textContent=Object.keys(users).length;renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}},err=>{console.error(err);$("users").innerHTML='<div class="empty">Could not load users</div>'});
+}
+const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
+function renderUsers(){
+  const q=$("userSearch").value.trim().toLowerCase();
+  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q))
+   .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+}
+$("userSearch").oninput=renderUsers;
+$("users").onclick=async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const uid=b.closest("[data-uid]").dataset.uid,u=users[uid]||{};
+  if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
+  else if(b.dataset.act==="block"){
+    try{
+      if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
+      else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
+    }catch(err){toast("Block update failed","error")}
+  }else if(b.dataset.act==="del"){
+    if(!await askConfirm("Delete this user?",u.name||u.loginId||""))return;
+    try{await testDb.ref("users/"+uid).remove()}catch(err){toast("Delete failed","error")}
+  }
+};
+
+/* ---------- Daily Activity: who came on a day / who did not ---------- */
+let actDate=himYmd(),actView="came";
+const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
+const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
+const lastSeenDay=u=>u.lastSeen?himYmd(new Date(u.lastSeen)):"";
+const cameOn=(u,d)=>!!(u.days&&u.days[d])||lastSeenDay(u)===d;
+function lastActiveDay(u){let m=lastSeenDay(u);Object.keys(u.days||{}).forEach(k=>{if(k>m)m=k});return m}
+function renderActivity(){
+  if(!$("actDate"))return;
+  $("actDate").value=actDate;
+  const today=himYmd(),all=Object.entries(users),total=all.length;
+  const came=[],not=[];
+  all.forEach(([uid,u])=>(cameOn(u,actDate)?came:not).push([uid,u]));
+  const newU=all.filter(([,u])=>u.firstSeen&&himYmd(new Date(u.firstSeen))===actDate).length;
+  const pct=total?Math.round(came.length*100/total):0;
+  $("actStats").innerHTML=`<div class="stat"><b>${came.length}</b><small>Visited (${pct}%)</small></div><div class="stat"><b>${not.length}</b><small>Not visited</small></div><div class="stat"><b>${newU}</b><small>Naye users</small></div>`;
+  // last 14 days bars
+  const days=[];for(let i=13;i>=0;i--)days.push(addDays(actDate,-i));
+  const cnt=days.map(d=>all.reduce((n,[,u])=>n+(cameOn(u,d)?1:0),0)),mx=Math.max(1,...cnt);
+  $("actChart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:84px">'+days.map((d,i)=>`<div data-d="${d}" title="${d}: ${cnt[i]}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;height:100%"><small style="font-size:9px;color:var(--muted)">${cnt[i]}</small><div style="width:100%;height:${Math.max(3,Math.round(cnt[i]*60/mx))}px;border-radius:4px;background:${d===actDate?"var(--brand1)":"var(--line)"}"></div><small style="font-size:8.5px;color:var(--muted)">${d.slice(8)}</small></div>`).join("")+'</div>';
+  $("actTabCame").className="mini"+(actView==="came"?"":" secondary");
+  $("actTabNot").className="mini"+(actView==="not"?"":" secondary");
+  $("actTabCame").textContent="Visited ("+came.length+")";$("actTabNot").textContent="Not visited ("+not.length+")";
+  $("actGap").style.display=actView==="not"?"":"none";
+  const q=$("actSearch").value.trim().toLowerCase(),gap=+$("actGap").value||0;
+  let rows=(actView==="came"?came:not).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q));
+  const info=u=>{
+    if(actView==="came"){const t=u.lastSeen&&lastSeenDay(u)===actDate?new Date(u.lastSeen).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return t?"Last seen "+t:"Aaya tha"}
+    const la=lastActiveDay(u);if(!la)return "Never visited";const n=dayDiff(actDate,la);return n>0?n+" days since last visit (last: "+la+")":"Visited after this day"};
+  const gapOf=u=>{const la=lastActiveDay(u);return la?dayDiff(actDate,la):9999};
+  if(actView==="not"){rows=rows.filter(([,u])=>gapOf(u)>=gap);rows.sort((a,b)=>gapOf(a[1])-gapOf(b[1]))}
+  else rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
+  if(rows.length>300)$("actList").insertAdjacentHTML("beforeend",`<div class="state">Showing the first 300 — use search or filters (${rows.length} total)</div>`);
+}
+$("actPrev").onclick=()=>{actDate=addDays(actDate,-1);renderActivity()};
+$("actNext").onclick=()=>{if(actDate<himYmd()){actDate=addDays(actDate,1);renderActivity()}};
+$("actToday").onclick=()=>{actDate=himYmd();renderActivity()};
+$("actDate").onchange=e=>{if(e.target.value&&e.target.value<=himYmd()){actDate=e.target.value;renderActivity()}else renderActivity()};
+$("actTabCame").onclick=()=>{actView="came";renderActivity()};
+$("actTabNot").onclick=()=>{actView="not";renderActivity()};
+$("actGap").onchange=renderActivity;
+$("actSearch").oninput=renderActivity;
+$("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
+$("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
+
+/* ---------- Conversations (live, newest first, unread on top) ---------- */
+const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
+const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
+function startChats(){
+  const ref=testDb.ref("chats");
+  setTimeout(()=>{chatsReady=true},3500); // initial burst of child_added = no "new message" toasts
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
+  ref.on("child_changed",s=>{
+    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
+    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
+    chatsChanged();
+  });
+  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
+}
+function chatsChanged(){
+  $("cCount").textContent=Object.keys(chatMeta).length;
+  renderChatList();try{renderDash()}catch(e){}
+}
+function renderChatList(){
+  const rows=Object.entries(chatMeta).sort((a,b)=>String(b[1].last_timestamp||"").localeCompare(String(a[1].last_timestamp||"")));
+  const unread=rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid).length;
+  const bd=$("chatBadge");bd.textContent=unread;bd.hidden=!unread;const bd2=$("chatBadge2");if(bd2){bd2.textContent=unread;bd2.hidden=!unread}
+  $("chatUsers").innerHTML=rows.map(([uid,c])=>{
+    const nm=c.user_name||users[uid]?.name||"User",un=isUnread(c)&&uid!==activeUid;
+    return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
+  }).join("")||'<div class="empty">No conversations yet</div>';
+}
+$("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
+
+/* ---------- Open chat: ONE listener, always detached before switching ---------- */
+function closeChatListeners(){
+  if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
+  chatRef=null;chatHandler=null;
+}
+function closeChat(){
+  closeChatListeners();activeUid=null;
+  $("chatWrap").classList.remove("show-window");
+  $("chatBox").style.display="none";$("chatEmpty").style.display="flex";
+  renderChatList();
+}
+function openChat(uid){
+  closeChatListeners();
+  activeUid=uid;const my=uid;
+  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
+  $("chatWrap").classList.add("show-window");
+  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
+  $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
+  $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
+  renderChatList();
+  chatRef=testDb.ref("chats/"+uid);
+  chatHandler=s=>{
+    if(activeUid!==my)return;            // stale event from a previous chat — ignore
+    const d=s.val()||{};
+    renderMessages(d.messages||{});
+    renderPresence(d);
+    markRead(my,d);
+  };
+  chatRef.on("value",chatHandler);
+  chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
+  setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
+}
+const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
+function renderMessages(ms){
+  const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
+  const arr=Object.entries(ms).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
+  let last=null,html="";
+  arr.forEach(([k,m])=>{
+    const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
+    const img=m.link_url&&isImageUrl(m.link_url)?`<img class="photo" src="${esc(m.link_url)}" loading="lazy" alt="">`:"";
+    const lnk=m.link_url&&!isImageUrl(m.link_url)?`<a href="${esc(m.link_url)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
+    html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}<div>${esc(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
+  });
+  box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
+  if(near)box.scrollTop=box.scrollHeight;
+}
+function renderPresence(d){
+  const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
+  $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
+}
+function markRead(uid,d){
+  // guard: only write when actually unread, otherwise our own write would re-trigger this handler forever
+  if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
+    const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
+    testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
+  }
+}
+$("backToList").onclick=closeChat;
+
+/* ---------- Send / delete ---------- */
+async function sendAdmin(){
+  const uid=activeUid;if(!uid)return;            // uid is captured NOW, so a later chat switch can never redirect this message
+  const i=$("adminText"),t=i.value.trim();if(!t)return;
+  i.value="";const ts=new Date().toISOString();
+  try{
+    await testDb.ref("chats/"+uid+"/messages").push({sender:"admin",text:t,timestamp:ts,admin_read:false});
+    await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:t,last_sender:"admin",last_timestamp:ts,admin_typing:null});
+  }catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed","error")}
+}
+$("adminSend").onclick=sendAdmin;
+$("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
+$("adminText").oninput=()=>{
+  if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
+  testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
+};
+$("adminMessages").onclick=async e=>{
+  const b=e.target.closest(".b-del");
+  if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
+  const uid=activeUid,key=b.closest(".bubble").dataset.key;if(!uid||!key)return;
+  if(!await askConfirm("Delete this message?","It will also disappear for the user."))return;
+  try{
+    await testDb.ref("chats/"+uid+"/messages/"+key).remove();
+    await refreshChatMeta(testDb.ref("chats/"+uid));
+    toast("Message deleted");
+  }catch(err){toast("Delete failed","error")}
+};
+$("delChat").onclick=async()=>{
+  const uid=activeUid;if(!uid)return;
+  if(!await askConfirm("Delete this conversation?","All messages with this user will be removed."))return;
+  try{await testDb.ref("chats/"+uid).remove();toast("Conversation deleted")}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Banners ---------- */
+$("bannerForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    let url=$("bannerUrl").value.trim();
+    const f=$("bannerFile").files[0];
+    if(f){
+      url=await uploadImg(f);
+    }
+    if(!url)throw new Error("Image URL/file required");
+    await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
+    toast("Banner added");e.target.reset();renderBanners();
+  }catch(err){toast(err.message,"error")}
+};
+async function renderBanners(){
+  const s=await safe(()=>testDb.ref("banners").once("value"),null);
+  const d=s?.val()||{};
+  $("bannerList").innerHTML=Object.entries(d).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+}
+$("bannerList").onclick=async e=>{
+  const b=e.target.closest("[data-act=delb]");if(!b)return;
+  try{await testDb.ref("banners/"+b.closest("[data-id]").dataset.id).remove();renderBanners()}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Analysis ---------- */
+async function loadRatings(){
+  const rs=await safe(()=>testDb.ref("ratings").once("value"),null);
+  ratingData=rs?.val()||{};
+  const list=Object.values(ratingData).sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+  $("rCount").textContent=list.length;
+  const avg=list.length?list.reduce((a,x)=>a+(Number(x.stars)||0),0)/list.length:0;
+  $("avgRating").textContent=list.length?"· avg "+avg.toFixed(1)+" ★":"";
+  $("ratings").innerHTML=list.map(x=>`<div class="admin-row"><div><b>${esc(x.userName||"User")} <span style="color:#f5b301">${"★".repeat(Number(x.stars)||0)}</span></b><small style="display:block;color:var(--muted)">${esc(x.review||"No review")}</small></div></div>`).join("")||'<div class="empty">No ratings yet</div>';
+}
+
+/* ---------- Settings ---------- */
+async function loadSettings(){
+  const s=await safe(()=>testDb.ref("settings").once("value"),null);
+  if(!s){$("maintBtn").textContent="⚠️ Status could not be loaded — tap to check";return}
+  const d=s.val()||{};
+  $("domain").value=d.domain||"";
+  $("maintReason").value=d.maintenance?.reason||"";
+  $("maintBtn").textContent=maintLabel(!!d.maintenance?.enabled);
+}
+function maintLabel(on){return on?"✅ Turn website ON (users currently see the maintenance screen)":"⛔ Turn website OFF (start maintenance)"}
+$("settingsForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    await withTimeout(testDb.ref("settings/domain").set($("domain").value.trim()),7000);
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:!!cur.enabled,reason:$("maintReason").value.trim()}),7000);
+    toast("Settings saved");
+  }catch(err){toast("Settings save failed","error")}
+};
+$("maintBtn").onclick=async()=>{
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    const on=!cur.enabled;
+    if(!confirm(on?"Turn the website OFF? All users will see the maintenance screen.":"Turn the website back ON?"))return;
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
+    $("maintBtn").textContent=maintLabel(on);
+    toast(on?"Website OFF":"Website ON");
+  }catch(err){toast("Maintenance update failed","error")}
+};
+
+
+/* ---------- Accounts: admin ID/password banata ya reset karta hai ---------- */
+$("accGen").onclick=()=>{
+  const L="abcdefghjkmnpqrstuvwxyz",D="23456789",r=new Uint32Array(8);crypto.getRandomValues(r);
+  let p="";for(let i=0;i<5;i++)p+=L[r[i]%L.length];for(let i=5;i<8;i++)p+=D[r[i]%D.length];
+  $("accPw").value=p;
+};
+$("accForm").onsubmit=async e=>{
+  e.preventDefault();
+  const id=$("accId").value.trim(),pw=$("accPw").value,name=$("accName").value.trim();
+  const idErr=idIssue(id);if(idErr){toast(idErr,"error");return}
+  if(pw.length<6){toast("Password must be at least 6 characters","error");return}
+  const btn=$("accBtn");btn.disabled=true;btn.textContent="Working...";
+  try{
+    const r=await apiPost("/api/accounts",{loginId:id,name,password:pw});
+    if(!r.ok)throw new Error(r.error==="bad_id"?"Invalid User ID (4-24 characters, no spaces)":r.error==="bad_password"?"Password must be 6+ characters":(r.error||"error"));
+    const old=!r.created;
+    $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">ID: <b style="color:var(--text)">${esc(id)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy ID + Password</button></div>`;
+    $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nUser ID: "+id+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
+    $("accPw").value="";
+  }catch(err){
+    console.error("Account save:",err);
+    toast("❌ Could not save the account: "+(err&&err.message||"error"),"error");
+  }finally{btn.disabled=false;btn.textContent="Create account / Reset password"}
+};
+
+/* ---------- Dashboard ---------- */
+const modData={apks:{}};
+function renderDash(){
+  if(!$("dashGrid"))return;
+  const today=himYmd(),all=Object.values(users);
+  const came=all.filter(u=>cameOn(u,today)).length,fresh=all.filter(u=>u.firstSeen&&himYmd(new Date(u.firstSeen))===today).length;
+  const unread=Object.entries(chatMeta).filter(([,c])=>isUnread(c)).length;
+  const live=o=>Object.values(o).filter(x=>x.active!==false).length;
+  const cards=[["users","users","Total users",all.length],["activity","calendar","Visited today",came],["users","user","New today",fresh],["chat","chat","Unread chats",unread],["modapks","android","Total APKs",live(modData.apks)]];
+  $("dashGrid").innerHTML=cards.map(([t,i,l,n])=>`<div class="stat" data-go="${t}"><div class="si">${icon(i,20)}</div><div><b>${n}</b><small>${l}</small></div></div>`).join("");
+  document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&!b.dataset.ok){b.dataset.ok=1;const m={modapks:["plus","Add Mod APK"],chat:["chat","Open chats"]}[b.dataset.go];if(m)b.innerHTML=icon(m[0],16)+" "+m[1]}});
+  const exp=+sessionStorage.getItem("him_admin_exp")||0,left=Math.max(0,Math.round((exp-Date.now())/60000));
+  $("secStatus").innerHTML="🔐 Admin login is verified on the server (the password is not stored in the browser or database).<br>⏱️ Session expires in "+(left>=60?Math.floor(left/60)+" hours "+left%60+" min":left+" min")+".<br>🚫 4 wrong attempts lock the login for 15 minutes and send a Telegram alert.";
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
+
+/* ---------- Mod APKs (database: apks/<id> = {name, icon, url, about, size, pin, active, createdAt}) ---------- */
+const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
+const modEdit={apks:null};
+function modReset(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;
+  g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
+}
+async function modLoad(node){
+  const s=await safe(()=>testDb.ref(node).once("value"),null,12000);
+  if(!s){$(MODCFG[node].p+"List").innerHTML='<div class="empty">Failed to load</div>';return}
+  modData[node]=s.val()||{};modRender(node);try{renderDash()}catch(e){}
+}
+function modRender(node){
+  const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
+  const rows=Object.entries(modData[node]).filter(([,x])=>x&&x.name&&(!q||(x.name+" "+(x.about||"")).toLowerCase().includes(q)))
+   .sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
+  $(p+"Count").textContent="("+rows.length+")";
+  $(p+"List").innerHTML=rows.map(([id,x])=>{
+    const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url)].filter(Boolean).join(" · ");
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+  }).join("")||'<div class="empty">Nothing added yet</div>';
+}
+function modInit(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  g("File").onchange=async()=>{
+    const f=g("File").files[0];if(!f)return;
+    try{toast("Uploading the image...");const u=await uploadImg(f);g("Img").value=u;g("Prev").src=u;toast("Image upload ho gayi ✓")}
+    catch(err){toast(err.message,"error")}
+  };
+  g("Img").oninput=()=>{g("Prev").src=safeUrl(g("Img").value)||APP_LOGO};
+  g("Cancel").onclick=()=>modReset(node);
+  g("Search").oninput=()=>modRender(node);
+  g("Form").onsubmit=async e=>{
+    e.preventDefault();
+    const name=g("Name").value.trim(),url=safeUrl(g("Url").value),img=g("Img").value.trim();
+    if(!name)return toast("Enter a name","error");
+    if(!url)return toast("Enter a valid link (https://...)","error");
+    if(img&&!safeUrl(img))return toast("The image link is invalid","error");
+    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked};
+    Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
+    const btn=g("Save");btn.disabled=true;
+    try{
+      if(modEdit[node])await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
+      else await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      try{HIMData.clear()}catch(x){}
+      toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
+    }catch(err){toast("Could not save — check the Firebase rules","error")}
+    finally{btn.disabled=false}
+  };
+  g("List").onclick=async e=>{
+    const b=e.target.closest("[data-act]");if(!b)return;
+    const id=b.closest("[data-id]").dataset.id,x=modData[node][id]||{};
+    try{
+      if(b.dataset.act==="edit"){
+        modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
+        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;
+        Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
+        g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
+        g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(b.dataset.act==="del"){
+        if(!await askConfirm("Delete this item?",x.name||""))return;
+        await withTimeout(testDb.ref(node+"/"+id).remove(),8000);delete modData[node][id];toast("Deleted");
+      }else{
+        const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
+        await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);Object.assign(x,upd);
+      }
+      try{HIMData.clear()}catch(x2){}
+      modRender(node);renderDash();
+    }catch(err){toast("Could not update","error")}
+  };
+}
+modInit("apks");
+
+/* ---------- Telegram join popup settings (settings/joinPopup/main) ---------- */
+async function loadJoinPopup(){
+  const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
+  $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
+}
+$("jpForm").onsubmit=async e=>{
+  e.preventDefault();const url=safeUrl($("jpUrl").value);
+  if(!url)return toast("Enter a valid Telegram link","error");
+  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
+  catch(err){toast("Could not save","error")}
+};
+
+/* ---------- Security centre (needs admin session + SEC_VIEW_PASSWORD) ---------- */
+let secPass="",secData=null,secView="sessions",secT=null;
+function secLockUi(){secPass="";secData=null;clearTimeout(secT);$("secBody").style.display="none";$("secLock").style.display="block";$("secPass").value=""}
+function secBump(){clearTimeout(secT);secT=setTimeout(secLockUi,5*60e3)}
+async function secCall(action,extra){
+  const r=await apiPost("/api/security",Object.assign({action,secPass},extra||{}));
+  if(r.status===401&&r.error==="sec_password"){secLockUi();throw new Error("Wrong security password")}
+  if(r.status===401||r.status===403){toast("Session ended — please log in again","error");setTimeout(()=>location.replace("/"),1200);throw new Error("session")}
+  if(r.status===429)throw new Error("Too many wrong attempts. Wait "+fmtWait(r.wait));
+  if(!r.ok)throw new Error(r.error==="own_ip"?"This is YOUR current IP — it cannot be blocked":(r.error||"Failed"));
+  secBump();return r;
+}
+function shortUa(u){u=String(u||"");const os=/Android/i.test(u)?"Android":/iPhone|iPad/i.test(u)?"iOS":/Windows/i.test(u)?"Windows":/Mac/i.test(u)?"Mac":/Linux/i.test(u)?"Linux":"?";const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Firefox/i.test(u)?"Firefox":/Chrome/i.test(u)?"Chrome":/Safari/i.test(u)?"Safari":"";return os+(br?" · "+br:"")}
+async function secLoad(){
+  try{secData=await secCall("overview");secRender()}catch(e){if(e.message!=="session")toast(e.message,"error")}
+}
+$("secUnlockForm").onsubmit=async e=>{
+  e.preventDefault();const b=$("secUnlockBtn");b.disabled=true;secPass=$("secPass").value;
+  try{await secCall("unlock");$("secLock").style.display="none";$("secBody").style.display="block";$("secPass").value="";await secLoad()}
+  catch(err){if(err.message!=="session")toast(err.message,"error")}
+  b.disabled=false;
+};
+$("secRelock").onclick=secLockUi;$("secRefresh").onclick=secLoad;
+document.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{secView=b.dataset.sv;document.querySelectorAll("[data-sv]").forEach(x=>x.classList.toggle("secondary",x!==b));secRender()});
+function secBtn(act,label,attrs,cls){return `<button type="button" class="mini ${cls||"secondary"}" data-sa="${act}" ${attrs||""}>${label}</button>`}
+function secRender(){
+  if(!secData)return;const d=secData,L=$("secList"),me=d.me||{};
+  $("secInfo").innerHTML="Your IP: <b>"+esc(me.ip||"")+"</b> · it can never be blocked from here.";
+  if(secView==="sessions"){
+    L.innerHTML=d.sessions.map(s=>{const bl=s.status==="blocked";
+      return `<div class="admin-row" style="display:block"><b>${esc(s.name||s.loginId)}</b> <small style="color:var(--muted)">(${esc(s.loginId)})</small> ${bl?'<span class="tag-blocked">BLOCKED</span>':""}${s.ipBlocked?' <span class="tag-blocked">IP BLOCKED</span>':""}
+        <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Session <b>${esc(s.id)}</b> · IP <b>${esc(s.ip||"?")}</b> · ${esc(shortUa(s.ua))}<br>Login ${esc(timeAgoShort(s.createdAt))} · last seen ${esc(timeAgoShort(s.lastSeen))}</small>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
+        ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
+        ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
+        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No sessions yet</div>';
+  }else if(secView==="attempts"){
+    L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
+      <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
+      <div style="margin-top:8px">${a.blocked?secBtn("unblock_ip","Unblock IP",`data-ip="${esc(a.ip)}"`):secBtn("block_ip","Block IP",`data-ip="${esc(a.ip)}"`,"danger")}</div></div>`).join("")||'<div class="empty">No failed logins recorded</div>';
+  }else if(secView==="ips"){
+    L.innerHTML=`<form id="ipAddForm" style="display:flex;gap:8px;margin-bottom:10px"><input class="search" id="ipAdd" placeholder="IP address to block" style="flex:1" maxlength="45"><button class="mini danger" type="submit">Block</button></form>`+d.blockedIps.map(i=>`<div class="admin-row"><div><b>${esc(i.ip)}</b><small style="display:block;color:var(--muted)">${esc(i.reason||"")} · ${esc(timeAgoShort(i.at))}</small></div>${secBtn("unblock_ip","Unblock",`data-ip="${esc(i.ip)}"`)}</div>`).join("")||'<div class="empty">No blocked IPs</div>';
+    $("ipAddForm").onsubmit=async e=>{e.preventDefault();const ip=$("ipAdd").value.trim();if(!ip)return;try{await secCall("block_ip",{ip,reason:"blocked by admin"});toast("IP blocked ✓");await secLoad()}catch(err){toast(err.message,"error")}};
+  }else{
+    L.innerHTML=d.adminSessions.map(s=>`<div class="admin-row"><div><b>${esc(s.id)}</b> ${s.current?"(this session)":""} ${s.ok&&s.expiresAt>Date.now()?"":'<span class="tag-blocked">ENDED</span>'}<small style="display:block;color:var(--muted)">IP ${esc(s.ip||"?")} · ${esc(shortUa(s.ua))} · ${esc(timeAgoShort(s.createdAt))}</small></div>${s.ok&&s.expiresAt>Date.now()?secBtn("kill_admin_session","End",`data-key="${esc(s.key)}"`,"danger"):""}</div>`).join("")||'<div class="empty">Nothing</div>';
+  }
+}
+$("secList").onclick=async e=>{
+  const b=e.target.closest("[data-sa]");if(!b)return;const a=b.dataset.sa,ds=b.dataset;
+  try{
+    if(a==="delete_session"&&!await askConfirm("Delete this session?","The device will be logged out and can log in again with the password."))return;
+    if(a==="block_ip"&&!await askConfirm("Block IP "+ds.ip+"?","Everyone on this network will lose access. Mobile-data IPs are often shared by many people."))return;
+    if(a==="block_session_ip"&&!await askConfirm("Block this session AND its IP?","Everyone on that network will lose access."))return;
+    if(a==="block_account"&&!await askConfirm("Block account "+ds.login+"?","All its logins end and it cannot log in again."))return;
+    if(a==="clear_attempts"&&!await askConfirm("Clear the failed-login log?",""))return;
+    if(a==="kill_admin_session"&&!await askConfirm("End this admin login?","It is logged out at once."))return;
+    const extra=a==="block_session_ip"?{key:ds.key,alsoIp:true}:{key:ds.key,ip:ds.ip,loginId:ds.login,reason:"blocked by admin"};
+    await secCall(a==="block_session_ip"?"block_session":a,extra);toast("Done ✓");await secLoad();
+  }catch(err){if(err.message!=="session")toast(err.message,"error")}
+};
+
+/* auto-open if the browser already has a valid admin session cookie (checked by the server) */
+(async function(){
+  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
+})();
+});
+</script></body></html>
