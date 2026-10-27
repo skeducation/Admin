@@ -139,17 +139,27 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <div class="page-card"><div id="secInfo" style="color:var(--muted);font-size:12px;margin-bottom:10px"></div><div id="secList" class="admin-list"></div></div>
   </div>
 </div>
-<div class="admin-section" id="sec-chat"><div class="chat-admin" id="chatWrap">
-  <div class="chat-side"><h2>Conversations</h2><div class="chat-users" id="chatUsers"></div></div>
-  <div class="chat-window">
-    <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
-    <div id="chatBox">
-      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
-      <div class="messages" id="adminMessages"></div>
-      <div class="chat-compose"><input id="adminText" placeholder="Type a message…" autocomplete="off"><button class="primary" id="adminSend" type="button" aria-label="Send"></button></div>
+<div class="admin-section" id="sec-chat">
+  <div style="padding: 0 0 10px 0;">
+    <button class="primary" type="button" id="broadcastBtn" style="width:100%;">📢 Broadcast Message to All Users</button>
+  </div>
+  <div class="chat-admin" id="chatWrap">
+    <div class="chat-side"><h2>Conversations</h2><div class="chat-users" id="chatUsers"></div></div>
+    <div class="chat-window">
+      <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
+      <div id="chatBox">
+        <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+        <div class="messages" id="adminMessages"></div>
+        <div class="chat-compose">
+          <input type="file" id="adminFile" accept="image/*" style="display:none">
+          <button class="icon-btn" type="button" id="adminAttachBtn" title="Send Photo">📷</button>
+          <input id="adminText" placeholder="Type a message…" autocomplete="off">
+          <button class="primary" id="adminSend" type="button" aria-label="Send"></button>
+        </div>
+      </div>
     </div>
   </div>
-</div></div>
+</div>
 
 <div class="admin-section" id="sec-modapks">
 <div class="page-card" id="bulkCard"><h2>Bulk Add (many apps at once)</h2>
@@ -465,22 +475,110 @@ function markRead(uid,d){
 }
 $("backToList").onclick=closeChat;
 
-/* ---------- Send / delete ---------- */
+/* ---------- Send / delete / photo / broadcast ---------- */
+let selectedAdminImage = null;
+
+$("adminAttachBtn").onclick = () => {
+  $("adminFile").click();
+};
+
+$("adminFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    toast("Uploading image...");
+    const imageUrl = await uploadImg(file);
+    selectedAdminImage = imageUrl;
+    toast("Image attached! Now type message and send ✓");
+  } catch (err) {
+    toast(err.message, "error");
+  }
+};
+
 async function sendAdmin(){
-  const uid=activeUid;if(!uid)return;            // uid is captured NOW, so a later chat switch can never redirect this message
-  const i=$("adminText"),t=i.value.trim();if(!t)return;
-  i.value="";const ts=new Date().toISOString();
+  const uid=activeUid;if(!uid)return;
+  const i=$("adminText"),t=i.value.trim();
+  const imageUrl = selectedAdminImage;
+  
+  if(!t && !imageUrl)return;
+  
+  i.value=""; 
+  selectedAdminImage = null;
+  const ts=new Date().toISOString();
+  
+  const messageData = {
+    sender: "admin",
+    text: t,
+    timestamp: ts,
+    admin_read: false
+  };
+
+  if (imageUrl) {
+    messageData.link_url = imageUrl;
+  }
+
   try{
-    await testDb.ref("chats/"+uid+"/messages").push({sender:"admin",text:t,timestamp:ts,admin_read:false});
-    await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:t,last_sender:"admin",last_timestamp:ts,admin_typing:null});
-  }catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed","error")}
+    await testDb.ref("chats/"+uid+"/messages").push(messageData);
+    await testDb.ref("chats/"+uid).update({
+      user_name: chatMeta[uid]?.user_name||users[uid]?.name||"User",
+      last_message: t || "Photo",
+      last_sender: "admin",
+      last_timestamp: ts,
+      admin_typing: null
+    });
+  }catch(e){
+    if(activeUid===uid&&!i.value)i.value=t;
+    toast("Message send failed","error");
+  }
 }
+
 $("adminSend").onclick=sendAdmin;
 $("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
 $("adminText").oninput=()=>{
   if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
   testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
 };
+
+// Broadcast functionality
+$("broadcastBtn").onclick = async () => {
+  const messageText = prompt("Enter broadcast message for ALL users:");
+  if (!messageText || !messageText.trim()) return;
+
+  if (!confirm("Kya aap sabhi users ko yeh message bhejna chahte hain?")) return;
+
+  const ts = new Date().toISOString();
+  const allUsers = Object.keys(users || {});
+  
+  if (allUsers.length === 0) {
+    toast("Koi user nahi mila!", "error");
+    return;
+  }
+
+  toast("Broadcasting message...");
+  try {
+    const updates = {};
+    allUsers.forEach(uid => {
+      const msgRefKey = testDb.ref("chats/" + uid + "/messages").push().key;
+      updates["chats/" + uid + "/messages/" + msgRefKey] = {
+        sender: "admin",
+        text: messageText.trim(),
+        timestamp: ts,
+        admin_read: false
+      };
+      updates["chats/" + uid + "/last_message"] = messageText.trim();
+      updates["chats/" + uid + "/last_sender"] = "admin";
+      updates["chats/" + uid + "/last_timestamp"] = ts;
+      updates["chats/" + uid + "/user_name"] = users[uid]?.name || "User";
+    });
+
+    await testDb.ref().update(updates);
+    toast("Broadcast successfully sent to all users! 🎉");
+  } catch (err) {
+    console.error(err);
+    toast("Broadcast failed", "error");
+  }
+};
+
 $("adminMessages").onclick=async e=>{
   const b=e.target.closest(".b-del");
   if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
@@ -730,7 +828,7 @@ function secRender(){
         ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No user sessions (the user site does not record sessions). Admin logins and blocked IPs are in the other tabs.</div>';
   }else if(secView==="attempts"){
     L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
-      <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
+      <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")|льня||"-"}</small>
       <div style="margin-top:8px">${a.blocked?secBtn("unblock_ip","Unblock IP",`data-ip="${esc(a.ip)}"`):secBtn("block_ip","Block IP",`data-ip="${esc(a.ip)}"`,"danger")}</div></div>`).join("")||'<div class="empty">No failed logins recorded</div>';
   }else if(secView==="ips"){
     L.innerHTML=`<form id="ipAddForm" style="display:flex;gap:8px;margin-bottom:10px"><input class="search" id="ipAdd" placeholder="IP address to block" style="flex:1" maxlength="45"><button class="mini danger" type="submit">Block</button></form>`+d.blockedIps.map(i=>`<div class="admin-row"><div><b>${esc(i.ip)}</b><small style="display:block;color:var(--muted)">${esc(i.reason||"")} · ${esc(timeAgoShort(i.at))}</small></div>${secBtn("unblock_ip","Unblock",`data-ip="${esc(i.ip)}"`)}</div>`).join("")||'<div class="empty">No blocked IPs</div>';
@@ -840,7 +938,7 @@ $("bulkImport").onclick=async()=>{
 
 /* auto-open if the browser already has a valid admin session cookie (checked by the server) */
 (async function(){
-  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
+  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=audit=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
 })();
 });
 </script></body></html>
