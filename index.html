@@ -1,6 +1,124 @@
 <!doctype html><html lang="en"><head>
 <meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="nav.js"></script>
 <style>
+/* --- 5-SECOND COLORFUL SPLASH SCREEN FOR ADMIN --- */
+#splashScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #07090f;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+    transition: opacity 0.6s ease;
+}
+
+.splash-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.ring-container {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.outer-glass-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    box-shadow: 0 0 35px rgba(0, 140, 255, 0.3), inset 0 0 15px rgba(0, 242, 254, 0.2);
+}
+
+.spinning-neon-ring {
+    position: absolute;
+    width: 115px;
+    height: 115px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: #00f2fe;
+    border-left-color: #7f00ff;
+    border-right-color: #00ffcc;
+    animation: spinRing 1.4s linear infinite;
+}
+
+@keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.splash-app-icon {
+    position: relative;
+    width: 75px;
+    height: 75px;
+    background: rgba(13, 19, 34, 0.8);
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+    z-index: 2;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.splash-app-icon img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.splash-app-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #ffffff;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    font-family: sans-serif;
+    text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
+.splash-system-status {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #8b9bb4;
+    text-transform: uppercase;
+    font-family: sans-serif;
+}
+
+.splash-system-status span {
+    color: #00f2fe;
+    font-weight: 700;
+}
+
+/* --- COLORFUL THEME OVERRIDES --- */
+:root {
+    --card-border: rgba(0, 242, 254, 0.25) !important;
+    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
+}
+
+.admin .page-card, .stat, header.topbar, .atabs, .chat-admin {
+    border: 1px solid rgba(0, 242, 254, 0.25) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
+}
+
 .admin{max-width:1180px}
 .atabs{position:sticky;top:calc(56px + var(--safe-t));z-index:15;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 .atabs::-webkit-scrollbar{display:none}
@@ -99,7 +217,24 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 .qe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .qe-hint{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
 </style></head>
-<body><div class="admin">
+<body>
+
+<!-- Colorful 5-Second Splash Screen for Admin -->
+<div id="splashScreen">
+    <div class="splash-center">
+        <div class="ring-container">
+            <div class="outer-glass-ring"></div>
+            <div class="spinning-neon-ring"></div>
+            <div class="splash-app-icon">
+                <img src="icons/icon-192.png" alt="HIM APP">
+            </div>
+        </div>
+        <div class="splash-app-title">HIM ADMIN</div>
+        <div class="splash-system-status">SYSTEM ONLINE <span id="splashProgress">0%</span></div>
+    </div>
+</div>
+
+<div class="admin">
 <header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"></button><div class="brand"><img src="icons/logo-96.png" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/icon-192.png'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='index.html'" aria-label="Open website">🏠</button></div></header>
 
 <div id="login" class="login-page" style="min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)"><div class="login-card"><img src="icons/icon-512.png" alt=""><h1>Admin Panel</h1><p>Enter admin password</p><form id="adminLogin"><div class="field"><input id="apw" type="password" required placeholder="Admin password" autocomplete="current-password"></div><button class="primary">Login</button></form></div></div>
@@ -226,6 +361,27 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div id="toast"></div>
 
 <script>
+/* --- 5-SECOND PROGRESS TIMELINE LOGIC FOR ADMIN --- */
+let pCount = 0;
+const pEl = document.getElementById('splashProgress');
+const totalDuration = 5000; // 5 Seconds
+const intervalTime = 50; // Update every 50ms
+const incrementPerStep = 100 / (totalDuration / intervalTime);
+
+const pInterval = setInterval(() => {
+    pCount += incrementPerStep;
+    if (pCount >= 100) {
+        pCount = 100;
+        clearInterval(pInterval);
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            splash.style.opacity = '0';
+            setTimeout(() => splash.remove(), 600);
+        }, 200);
+    }
+    if(pEl) pEl.textContent = Math.floor(pCount) + '%';
+}, intervalTime);
+
 document.addEventListener("DOMContentLoaded",function(){
 
 themeInit();
@@ -274,8 +430,6 @@ async function adminLogout(){
   try{await firebase.auth().signOut()}catch(e){}
   sessionStorage.removeItem("him_admin_exp");location.replace("/");
 }
-/* The admin session is an HttpOnly cookie set by the server. After login the server also hands out a Firebase custom token
-   (claim admin:true) - without it the database refuses every admin read/write. Nothing here can be faked from the console. */
 async function enterPanel(exp){
   const t=await apiPost("/api/token",{});
   if(!t.ok||!t.token)throw new Error("token");
@@ -306,11 +460,10 @@ function openAdmin(){
   $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
   if(started)return;started=true;
   startUsers();
-  // heavy parts start only after the panel is visible (chats = every conversation, ratings = every rating)
   const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0};
   const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks")};
   window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
-  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 // unread badge / new-message alerts
+  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
 }
 
@@ -342,7 +495,7 @@ $("users").onclick=async e=>{
   }
 };
 
-/* ---------- Daily Activity: who came on a day / who did not ---------- */
+/* ---------- Daily Activity ---------- */
 let actDate=himYmd(),actView="came";
 const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
 const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
@@ -358,7 +511,6 @@ function renderActivity(){
   const newU=all.filter(([,u])=>u.firstSeen&&himYmd(new Date(u.firstSeen))===actDate).length;
   const pct=total?Math.round(came.length*100/total):0;
   $("actStats").innerHTML=`<div class="stat"><b>${came.length}</b><small>Visited (${pct}%)</small></div><div class="stat"><b>${not.length}</b><small>Not visited</small></div><div class="stat"><b>${newU}</b><small>Naye users</small></div>`;
-  // last 14 days bars
   const days=[];for(let i=13;i>=0;i--)days.push(addDays(actDate,-i));
   const cnt=days.map(d=>all.reduce((n,[,u])=>n+(cameOn(u,d)?1:0),0)),mx=Math.max(1,...cnt);
   $("actChart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:84px">'+days.map((d,i)=>`<div data-d="${d}" title="${d}: ${cnt[i]}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;height:100%"><small style="font-size:9px;color:var(--muted)">${cnt[i]}</small><div style="width:100%;height:${Math.max(3,Math.round(cnt[i]*60/mx))}px;border-radius:4px;background:${d===actDate?"var(--brand1)":"var(--line)"}"></div><small style="font-size:8.5px;color:var(--muted)">${d.slice(8)}</small></div>`).join("")+'</div>';
@@ -388,12 +540,12 @@ $("actSearch").oninput=renderActivity;
 $("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
 $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
 
-/* ---------- Conversations (live, newest first, unread on top) ---------- */
+/* ---------- Conversations ---------- */
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
 function startChats(){
   const ref=testDb.ref("chats");
-  setTimeout(()=>{chatsReady=true},3500); // initial burst of child_added = no "new message" toasts
+  setTimeout(()=>{chatsReady=true},3500);
   ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
   ref.on("child_changed",s=>{
     const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
@@ -417,7 +569,6 @@ function renderChatList(){
 }
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
-/* ---------- Open chat: ONE listener, always detached before switching ---------- */
 function closeChatListeners(){
   if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
   chatRef=null;chatHandler=null;
@@ -439,7 +590,7 @@ function openChat(uid){
   renderChatList();
   chatRef=testDb.ref("chats/"+uid);
   chatHandler=s=>{
-    if(activeUid!==my)return;            // stale event from a previous chat — ignore
+    if(activeUid!==my)return;
     const d=s.val()||{};
     renderMessages(d.messages||{});
     renderPresence(d);
@@ -468,7 +619,6 @@ function renderPresence(d){
   $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
 }
 function markRead(uid,d){
-  // guard: only write when actually unread, otherwise our own write would re-trigger this handler forever
   if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
     const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
     testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
@@ -476,13 +626,8 @@ function markRead(uid,d){
 }
 $("backToList").onclick=closeChat;
 
-/* ---------- Send / delete / photo / broadcast ---------- */
 let selectedAdminImage = null;
-
-$("adminAttachBtn").onclick = () => {
-  $("adminFile").click();
-};
-
+$("adminAttachBtn").onclick = () => { $("adminFile").click(); };
 $("adminFile").onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -500,24 +645,11 @@ async function sendAdmin(){
   const uid=activeUid;if(!uid)return;
   const i=$("adminText"),t=i.value.trim();
   const imageUrl = selectedAdminImage;
-  
   if(!t && !imageUrl)return;
-  
-  i.value=""; 
-  selectedAdminImage = null;
+  i.value=""; selectedAdminImage = null;
   const ts=new Date().toISOString();
-  
-  const messageData = {
-    sender: "admin",
-    text: t,
-    timestamp: ts,
-    admin_read: false
-  };
-
-  if (imageUrl) {
-    messageData.link_url = imageUrl;
-  }
-
+  const messageData = { sender: "admin", text: t, timestamp: ts, admin_read: false };
+  if (imageUrl) { messageData.link_url = imageUrl; }
   try{
     await testDb.ref("chats/"+uid+"/messages").push(messageData);
     await testDb.ref("chats/"+uid).update({
@@ -532,7 +664,6 @@ async function sendAdmin(){
     toast("Message send failed","error");
   }
 }
-
 $("adminSend").onclick=sendAdmin;
 $("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
 $("adminText").oninput=()=>{
@@ -540,101 +671,58 @@ $("adminText").oninput=()=>{
   testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
 };
 
-// Broadcast Text functionality
 $("broadcastBtn").onclick = async () => {
   const messageText = prompt("Enter broadcast message for ALL users:");
   if (!messageText || !messageText.trim()) return;
-
   if (!confirm("Kya aap sabhi users ko yeh message bhejna chahte hain?")) return;
-
   const ts = new Date().toISOString();
   const allUsers = Object.keys(users || {});
-  
-  if (allUsers.length === 0) {
-    toast("Koi user nahi mila!", "error");
-    return;
-  }
-
+  if (allUsers.length === 0) { toast("Koi user nahi mila!", "error"); return; }
   toast("Broadcasting message...");
   try {
     const updates = {};
     allUsers.forEach(uid => {
       const msgRefKey = testDb.ref("chats/" + uid + "/messages").push().key;
-      updates["chats/" + uid + "/messages/" + msgRefKey] = {
-        sender: "admin",
-        text: messageText.trim(),
-        timestamp: ts,
-        admin_read: false
-      };
+      updates["chats/" + uid + "/messages/" + msgRefKey] = { sender: "admin", text: messageText.trim(), timestamp: ts, admin_read: false };
       updates["chats/" + uid + "/last_message"] = messageText.trim();
       updates["chats/" + uid + "/last_sender"] = "admin";
       updates["chats/" + uid + "/last_timestamp"] = ts;
       updates["chats/" + uid + "/user_name"] = users[uid]?.name || "User";
     });
-
     await testDb.ref().update(updates);
     toast("Broadcast successfully sent to all users! 🎉");
-  } catch (err) {
-    console.error(err);
-    toast("Broadcast failed", "error");
-  }
+  } catch (err) { toast("Broadcast failed", "error"); }
 };
 
-// Broadcast Photo functionality (With optional caption text)
 const broadcastFileInput = document.createElement("input");
-broadcastFileInput.type = "file";
-broadcastFileInput.accept = "image/*";
-broadcastFileInput.style.display = "none";
+broadcastFileInput.type = "file"; broadcastFileInput.accept = "image/*"; broadcastFileInput.style.display = "none";
 document.body.appendChild(broadcastFileInput);
-
-$("broadcastPhotoBtn").onclick = () => {
-  broadcastFileInput.click();
-};
-
+$("broadcastPhotoBtn").onclick = () => { broadcastFileInput.click(); };
 broadcastFileInput.onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  
   const caption = prompt("Enter photo caption / message (optional):") || "";
-
   if (!confirm("Kya aap sabhi users ko yeh photo broadcast karna chahte hain?")) return;
-
   toast("Uploading broadcast photo...");
   try {
     const imageUrl = await uploadImg(file);
     const ts = new Date().toISOString();
     const allUsers = Object.keys(users || {});
-
-    if (allUsers.length === 0) {
-      toast("Koi user nahi mila!", "error");
-      return;
-    }
-
+    if (allUsers.length === 0) { toast("Koi user nahi mila!", "error"); return; }
     toast("Broadcasting photo to all users...");
     const updates = {};
     allUsers.forEach(uid => {
       const msgRefKey = testDb.ref("chats/" + uid + "/messages").push().key;
-      updates["chats/" + uid + "/messages/" + msgRefKey] = {
-        sender: "admin",
-        text: caption.trim(),
-        link_url: imageUrl,
-        timestamp: ts,
-        admin_read: false
-      };
+      updates["chats/" + uid + "/messages/" + msgRefKey] = { sender: "admin", text: caption.trim(), link_url: imageUrl, timestamp: ts, admin_read: false };
       updates["chats/" + uid + "/last_message"] = caption.trim() || "Photo";
       updates["chats/" + uid + "/last_sender"] = "admin";
       updates["chats/" + uid + "/last_timestamp"] = ts;
       updates["chats/" + uid + "/user_name"] = users[uid]?.name || "User";
     });
-
     await testDb.ref().update(updates);
     toast("Broadcast photo successfully sent to all users! 📷🎉");
-  } catch (err) {
-    console.error(err);
-    toast("Broadcast photo failed: " + (err.message || "error"), "error");
-  } finally {
-    broadcastFileInput.value = "";
-  }
+  } catch (err) { toast("Broadcast photo failed", "error"); }
+  finally { broadcastFileInput.value = ""; }
 };
 
 $("adminMessages").onclick=async e=>{
@@ -660,9 +748,7 @@ $("bannerForm").onsubmit=async e=>{
   try{
     let url=$("bannerUrl").value.trim();
     const f=$("bannerFile").files[0];
-    if(f){
-      url=await uploadImg(f);
-    }
+    if(f){ url=await uploadImg(f); }
     if(!url)throw new Error("Image URL/file required");
     await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
     toast("Banner added");e.target.reset();renderBanners();
@@ -719,8 +805,7 @@ $("maintBtn").onclick=async()=>{
   }catch(err){toast("Maintenance update failed","error")}
 };
 
-
-/* ---------- Accounts: admin ID/password banata ya reset karta hai ---------- */
+/* ---------- Accounts ---------- */
 $("accGen").onclick=()=>{
   const L="abcdefghjkmnpqrstuvwxyz",D="23456789",r=new Uint32Array(8);crypto.getRandomValues(r);
   let p="";for(let i=0;i<5;i++)p+=L[r[i]%L.length];for(let i=5;i<8;i++)p+=D[r[i]%D.length];
@@ -739,10 +824,8 @@ $("accForm").onsubmit=async e=>{
     $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">ID: <b style="color:var(--text)">${esc(id)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy ID + Password</button></div>`;
     $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nUser ID: "+id+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
     $("accPw").value="";
-  }catch(err){
-    console.error("Account save:",err);
-    toast("❌ Could not save the account: "+(err&&err.message||"error"),"error");
-  }finally{btn.disabled=false;btn.textContent="Create account / Reset password"}
+  }catch(err){ toast("❌ Could not save the account: "+(err&&err.message||"error"),"error"); }
+  finally{btn.disabled=false;btn.textContent="Create account / Reset password"}
 };
 
 /* ---------- Dashboard ---------- */
@@ -757,11 +840,11 @@ function renderDash(){
   $("dashGrid").innerHTML=cards.map(([t,i,l,n])=>`<div class="stat" data-go="${t}"><div class="si">${icon(i,20)}</div><div><b>${n}</b><small>${l}</small></div></div>`).join("");
   document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&!b.dataset.ok){b.dataset.ok=1;const m={modapks:["plus","Add Mod APK"],chat:["chat","Open chats"]}[b.dataset.go];if(m)b.innerHTML=icon(m[0],16)+" "+m[1]}});
   const exp=+sessionStorage.getItem("him_admin_exp")||0,left=Math.max(0,Math.round((exp-Date.now())/60000));
-  $("secStatus").innerHTML="🔐 Admin login is verified on the server (the password is not stored in the browser or database).<br>⏱️ Session expires in "+(left>=60?Math.floor(left/60)+" hours "+left%60+" min":left+" min")+".<br>🚫 4 wrong attempts lock the login for 15 minutes and send a Telegram alert.";
+  $("secStatus").innerHTML="🔐 Admin login is verified on the server.<br>⏱️ Session expires in "+(left>=60?Math.floor(left/60)+" hours "+left%60+" min":left+" min")+".";
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
 
-/* ---------- Mod APKs (database: apks/<id> = {name, icon, url, about, size, pin, active, createdAt}) ---------- */
+/* ---------- Mod APKs ---------- */
 const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
 const modEdit={apks:null};
 function modReset(node){
@@ -836,7 +919,7 @@ function modInit(node){
 }
 modInit("apks");
 
-/* ---------- Telegram join popup settings (settings/joinPopup/main) ---------- */
+/* ---------- Telegram Join Popup ---------- */
 async function loadJoinPopup(){
   const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
   $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
@@ -848,7 +931,7 @@ $("jpForm").onsubmit=async e=>{
   catch(err){toast("Could not save","error")}
 };
 
-/* ---------- Security centre (needs admin session + SEC_VIEW_PASSWORD) ---------- */
+/* ---------- Security Centre ---------- */
 let secPass="",secData=null,secView="sessions",secT=null;
 function secLockUi(){secPass="";secData=null;clearTimeout(secT);$("secBody").style.display="none";$("secLock").style.display="block";$("secPass").value=""}
 function secBump(){clearTimeout(secT);secT=setTimeout(secLockUi,5*60e3)}
@@ -883,7 +966,7 @@ function secRender(){
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
         ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
         ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
-        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No user sessions (the user site does not record sessions). Admin logins and blocked IPs are in the other tabs.</div>';
+        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No user sessions.</div>';
   }else if(secView==="attempts"){
     L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
       <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
@@ -898,18 +981,18 @@ function secRender(){
 $("secList").onclick=async e=>{
   const b=e.target.closest("[data-sa]");if(!b)return;const a=b.dataset.sa,ds=b.dataset;
   try{
-    if(a==="delete_session"&&!await askConfirm("Delete this session?","The device will be logged out and can log in again with the password."))return;
-    if(a==="block_ip"&&!await askConfirm("Block IP "+ds.ip+"?","Everyone on this network will lose access. Mobile-data IPs are often shared by many people."))return;
-    if(a==="block_session_ip"&&!await askConfirm("Block this session AND its IP?","Everyone on that network will lose access."))return;
-    if(a==="block_account"&&!await askConfirm("Block account "+ds.login+"?","All its logins end and it cannot log in again."))return;
+    if(a==="delete_session"&&!await askConfirm("Delete this session?",""))return;
+    if(a==="block_ip"&&!await askConfirm("Block IP "+ds.ip+"?",""))return;
+    if(a==="block_session_ip"&&!await askConfirm("Block this session AND its IP?",""))return;
+    if(a==="block_account"&&!await askConfirm("Block account "+ds.login+"?",""))return;
     if(a==="clear_attempts"&&!await askConfirm("Clear the failed-login log?",""))return;
-    if(a==="kill_admin_session"&&!await askConfirm("End this admin login?","It is logged out at once."))return;
+    if(a==="kill_admin_session"&&!await askConfirm("End this admin login?",""))return;
     const extra=a==="block_session_ip"?{key:ds.key,alsoIp:true}:{key:ds.key,ip:ds.ip,loginId:ds.login,reason:"blocked by admin"};
     await secCall(a==="block_session_ip"?"block_session":a,extra);toast("Done ✓");await secLoad();
   }catch(err){if(err.message!=="session")toast(err.message,"error")}
 };
 
-/* ---------- Bulk add apps ---------- */
+/* ---------- Bulk Add ---------- */
 function bulkNorm(o){
   const g=(...k)=>{for(const x of k){const v=o[x];if(v!=null&&String(v).trim()&&typeof v!=="object")return String(v).trim()}return""};
   return {name:g("name","title","app","appName","app_name").slice(0,80),url:g("url","link","href","download","downloadUrl","download_url"),icon:g("icon","img","image","logo","iconUrl","icon_url","thumbnail"),about:g("about","description","desc","details","info").slice(0,600),size:g("size","fileSize"),version:g("version","ver"),pin:o.pin===true||o.pin==="true"};
@@ -922,29 +1005,6 @@ function bulkParse(text){
       const arr=Array.isArray(j)?j:Object.values(j||{});
       return arr.filter(x=>x&&typeof x==="object").map(bulkNorm)}catch(e){}
   }
-  if(/<\s*(a|html|body|div|li|tr|table|section|article)\b/i.test(t)){
-    const doc=new DOMParser().parseFromString(t,"text/html");
-    doc.querySelectorAll("script,style,noscript,template").forEach(n=>n.remove());
-    const http=a=>/^https?:\/\//i.test((a.getAttribute("href")||"").trim());
-    const links=[...doc.querySelectorAll("a[href]")].filter(http),seen=new Set(),out=[];
-    const GENERIC=/^(download|get|install|click|here|link|open|apk|download now|download apk|visit|go|view|more|details|read more)$/i;
-    const hrefs=el=>new Set([...el.querySelectorAll("a[href]")].filter(http).map(a=>a.getAttribute("href").trim()));
-    links.forEach(a=>{
-      const href=a.getAttribute("href").trim();if(seen.has(href))return;seen.add(href);
-      let box=a;while(box.parentElement&&box.parentElement!==doc.body&&box.parentElement!==doc.documentElement&&hrefs(box.parentElement).size===1)box=box.parentElement;
-      const txt=el=>(el&&el.textContent||"").replace(/\s+/g," ").trim();
-      const imgEl=box.querySelector("img");
-      const cands=[a.getAttribute("title"),box.getAttribute&&box.getAttribute("data-name"),txt(box.querySelector("h1,h2,h3,h4,h5,h6")),txt(box.querySelector("[class*=name],[class*=title]")),txt(box.querySelector("strong,b")),imgEl&&imgEl.getAttribute("alt"),box!==a?txt(box).replace(txt(a),"").trim().slice(0,80):"",txt(a)].map(x=>String(x||"").trim()).filter(x=>x&&!GENERIC.test(x));
-      let name=(cands[0]||"").slice(0,80);
-      if(!name){try{name=new URL(href).hostname.replace(/^www\./,"")}catch(e){name=href.slice(0,40)}}
-      const icon=imgEl?(imgEl.getAttribute("src")||imgEl.getAttribute("data-src")||""):"";
-      let about="";const pe=[...box.querySelectorAll("p,small,[class*=desc],[class*=about]")].map(txt).find(x=>x&&x!==name&&x.length>4);if(pe)about=pe.slice(0,600);
-      const all=txt(box),sz=all.match(/\b(\d+(?:\.\d+)?)\s?(MB|GB|KB)\b/i),vr=all.match(/\bv(?:ersion)?\s?(\d+(?:\.\d+){1,3})/i);
-      out.push({name,url:href,icon:icon.trim(),about,size:sz?sz[0].replace(/\s+/,""):"",version:vr?vr[1]:"",pin:false});
-    });
-    if(out.length)return out;
-  }
-  // one app per line: Name | Link | Logo | About | Size   (columns can be in any order, links are detected)
   return t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>{
     const cells=l.split(/\s*\|\s*|\t+/).map(x=>x.trim()).filter(Boolean),urls=cells.filter(c=>/^https?:\/\//i.test(c)),rest=cells.filter(c=>!/^https?:\/\//i.test(c));
     const img=urls.find(u=>/\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(u)),url=urls.find(u=>u!==img)||urls[0];
@@ -959,14 +1019,14 @@ function bulkRender(){
     return `<div class="admin-row" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-bi="${i}" ${r.on?"checked":""} ${bad?"disabled":""}>
       <img src="${esc(safeUrl(r.icon)||APP_LOGO)}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover" onerror="this.onerror=null;this.src='${APP_LOGO}'">
       <input data-bn="${i}" value="${esc(r.name)}" maxlength="80" style="flex:1;min-width:0" placeholder="Name"></label>
-      <small style="display:block;color:var(--muted);margin:4px 0 0 0">${esc(hostOf(r.url)||r.url||"no link")}${r.size?" · "+esc(r.size):""}${dup?' · <b style="color:#f59e0b">ALREADY ADDED</b>':""}${bad?' · <b style="color:#ef4444">INVALID (name/link)</b>':""}</small></div>`}).join("")||'<div class="empty">No apps found in this file</div>';
+      <small style="display:block;color:var(--muted);margin:4px 0 0 0">${esc(hostOf(r.url)||r.url||"no link")}${r.size?" · "+esc(r.size):""}${dup?' · <b style="color:#f59e0b">ALREADY ADDED</b>':""}${bad?' · <b style="color:#ef4444">INVALID (name/link)</b>':""}</small></div>`}).join("")||'<div class="empty">No apps found</div>';
   const n=bulkRows.filter(r=>r.on).length;$("bulkInfo").textContent=bulkRows.length?bulkRows.length+" found · "+n+" selected":"";
   $("bulkImport").hidden=!bulkRows.length;$("bulkImport").textContent="Import "+n+" apps";
 }
 async function bulkPreview(){
   let text=$("bulkText").value;const f=$("bulkFile").files[0];
-  try{if(f){if(f.size>6*1024*1024)return toast("File too big (max 6 MB)","error");text=await f.text()}}catch(e){return toast("Could not read the file","error")}
-  if(!String(text).trim())return toast("Choose a file or paste something","error");
+  try{if(f){if(f.size>6*1024*1024)return toast("File too big","error");text=await f.text()}}catch(e){return toast("Could not read file","error")}
+  if(!String(text).trim())return toast("Choose a file or paste text","error");
   if(!Object.keys(modData.apks||{}).length){try{await modLoad("apks")}catch(e){}}
   const have=new Set(Object.values(modData.apks||{}).map(x=>x&&x.url)),skip=$("bulkSkip").checked;
   bulkRows=bulkParse(text).slice(0,1000).map(r=>{r.icon=safeUrl(r.icon)||"";r.url=safeUrl(r.url)||r.url;const bad=!r.name||!safeUrl(r.url);r.on=!bad&&!(skip&&have.has(r.url));return r});
@@ -978,7 +1038,7 @@ $("bulkList").onchange=e=>{const i=e.target.dataset.bi;if(i!=null){bulkRows[i].o
 $("bulkList").oninput=e=>{const i=e.target.dataset.bn;if(i!=null)bulkRows[i].name=e.target.value.trim().slice(0,80)};
 $("bulkImport").onclick=async()=>{
   const sel=bulkRows.filter(r=>r.on&&r.name&&safeUrl(r.url));if(!sel.length)return toast("Nothing selected","error");
-  if(!await askConfirm("Import "+sel.length+" apps?","They go live on the website immediately."))return;
+  if(!await askConfirm("Import "+sel.length+" apps?",""))return;
   const b=$("bulkImport");b.disabled=true;const base=testDb.ref("apks"),now=Date.now();let done=0;
   try{
     for(let s=0;s<sel.length;s+=50){
@@ -990,11 +1050,10 @@ $("bulkImport").onclick=async()=>{
     }
     try{HIMData.clear()}catch(x){}
     toast(done+" apps added ✓");bulkRows=[];$("bulkFile").value="";$("bulkText").value="";bulkRender();await modLoad("apks");
-  }catch(err){toast("Stopped after "+done+" apps — check the Firebase rules / login","error")}
+  }catch(err){toast("Import failed","error")}
   finally{b.disabled=false}
 };
 
-/* auto-open if the browser already has a valid admin session cookie (checked by the server) */
 (async function(){
   try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
 })();
