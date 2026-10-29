@@ -1,14 +1,19 @@
 <!doctype html><html lang="en"><head>
 <meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="nav.js"></script>
 <style>
-/* --- 5-SECOND COLORFUL SPLASH SCREEN FOR ADMIN --- */
+/* --- ADVANCED MULTI-LAYER TECH SPLASH SCREEN FOR ADMIN --- */
 #splashScreen {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: #07090f;
+    background-color: #030509;
+    background-image: 
+        radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(0, 242, 254, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 30px 30px, 30px 30px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -23,39 +28,47 @@
     align-items: center;
     justify-content: center;
     position: relative;
+    width: 280px;
 }
 
 .ring-container {
     position: relative;
-    width: 150px;
-    height: 150px;
+    width: 170px;
+    height: 170px;
     display: flex;
     justify-content: center;
     align-items: center;
     margin-bottom: 25px;
 }
 
-.outer-glass-ring {
+.radar-ring-1 {
     position: absolute;
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(0, 242, 254, 0.3);
-    box-shadow: 0 0 35px rgba(0, 140, 255, 0.3), inset 0 0 15px rgba(0, 242, 254, 0.2);
+    border: 1px solid rgba(0, 242, 254, 0.2);
+    box-shadow: 0 0 30px rgba(0, 242, 254, 0.1), inset 0 0 15px rgba(0, 242, 254, 0.05);
+}
+
+.radar-ring-2 {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px dashed rgba(127, 0, 255, 0.4);
+    animation: spinReverse 10s linear infinite;
 }
 
 .spinning-neon-ring {
     position: absolute;
-    width: 115px;
-    height: 115px;
+    width: 116px;
+    height: 116px;
     border-radius: 50%;
-    border: 3px solid transparent;
-    border-top-color: #00f2fe;
-    border-left-color: #7f00ff;
-    border-right-color: #00ffcc;
-    animation: spinRing 1.4s linear infinite;
+    background: conic-gradient(from 0deg, #00f2fe, #7f00ff, #00ffcc, #00f2fe);
+    -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    animation: spinRing 1.5s linear infinite;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
 }
 
 @keyframes spinRing {
@@ -63,39 +76,65 @@
     100% { transform: rotate(360deg); }
 }
 
+@keyframes spinReverse {
+    0% { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+}
+
 .splash-app-icon {
     position: relative;
-    width: 75px;
-    height: 75px;
-    background: rgba(13, 19, 34, 0.8);
+    width: 76px;
+    height: 76px;
+    background: rgba(11, 15, 25, 0.95);
     border-radius: 18px;
     display: flex;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+    box-shadow: 0 0 25px rgba(0, 242, 254, 0.4);
     z-index: 2;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(0, 242, 254, 0.5);
 }
 
 .splash-app-icon img {
-    width: 48px;
-    height: 48px;
+    width: 50px;
+    height: 50px;
     object-fit: contain;
     border-radius: 10px;
 }
 
 .splash-app-title {
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 4px;
     color: #ffffff;
-    margin-bottom: 15px;
+    margin-bottom: 20px;
     text-transform: uppercase;
     font-family: sans-serif;
     text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
 }
 
+.progress-bar-container {
+    width: 220px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.6);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7f00ff, #00f2fe);
+    box-shadow: 0 0 12px #00f2fe;
+    transition: width 0.1s linear;
+}
+
 .splash-system-status {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
     font-size: 11px;
     letter-spacing: 2px;
     color: #8b9bb4;
@@ -106,6 +145,15 @@
 .splash-system-status span {
     color: #00f2fe;
     font-weight: 700;
+}
+
+.splash-sub-text {
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+    color: #4a5d78;
+    text-transform: uppercase;
+    margin-top: 6px;
+    font-family: sans-serif;
 }
 
 /* --- COLORFUL THEME OVERRIDES --- */
@@ -219,18 +267,29 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </style></head>
 <body>
 
-<!-- Colorful 5-Second Splash Screen for Admin -->
+<!-- Advanced Multi-Layer Tech Splash Screen for Admin -->
 <div id="splashScreen">
     <div class="splash-center">
         <div class="ring-container">
-            <div class="outer-glass-ring"></div>
+            <div class="radar-ring-1"></div>
+            <div class="radar-ring-2"></div>
             <div class="spinning-neon-ring"></div>
             <div class="splash-app-icon">
                 <img src="icons/icon-192.png" alt="HIM APP">
             </div>
         </div>
         <div class="splash-app-title">HIM ADMIN</div>
-        <div class="splash-system-status">SYSTEM ONLINE <span id="splashProgress">0%</span></div>
+        
+        <!-- Progress Bar Line -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        
+        <div class="splash-system-status">
+            <span>SYSTEM ONLINE</span>
+            <span id="splashProgress">0%</span>
+        </div>
+        <div class="splash-sub-text">INITIALIZING ADMIN PANEL</div>
     </div>
 </div>
 
@@ -361,11 +420,12 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div id="toast"></div>
 
 <script>
-/* --- 5-SECOND PROGRESS TIMELINE LOGIC FOR ADMIN --- */
+/* --- PROGRESS TIMELINE & BAR FILL LOGIC FOR ADMIN --- */
 let pCount = 0;
 const pEl = document.getElementById('splashProgress');
-const totalDuration = 5000; // 5 Seconds
-const intervalTime = 50; // Update every 50ms
+const pBarFill = document.getElementById('progressBarFill');
+const totalDuration = 5000; 
+const intervalTime = 50; 
 const incrementPerStep = 100 / (totalDuration / intervalTime);
 
 const pInterval = setInterval(() => {
@@ -379,7 +439,9 @@ const pInterval = setInterval(() => {
             setTimeout(() => splash.remove(), 600);
         }, 200);
     }
-    if(pEl) pEl.textContent = Math.floor(pCount) + '%';
+    const currentPercent = Math.floor(pCount);
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
 }, intervalTime);
 
 document.addEventListener("DOMContentLoaded",function(){
