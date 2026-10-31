@@ -114,11 +114,11 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
 </div>
 
-<div class="admin-section" id="sec-users"><div class="page-card"><h2>Users</h2><div class="toolbar"><input class="search" id="userSearch" placeholder="Search by name or ID…"></div><div id="users" class="admin-list"></div></div></div>
+<div class="admin-section" id="sec-users"><div class="page-card"><h2>Users</h2><div class="toolbar"><input class="search" id="userSearch" placeholder="Search by name or Gmail…"></div><div id="users" class="admin-list"></div></div></div>
 
 <div class="admin-section" id="sec-accounts"><div class="set-grid">
-  <div class="page-card"><h2>🔑 Create a new ID / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
-  <div class="field"><label>User ID</label><input id="accId" required maxlength="24" autocapitalize="off"></div>
+  <div class="page-card"><h2>🔑 Create a new Gmail / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
+  <div class="field"><label>Gmail</label><input id="accId" type="email" required maxlength="50" autocapitalize="off" placeholder="yourname@gmail.com"></div>
   <div class="field"><label>Password</label><div style="display:flex;gap:8px"><input id="accPw" required maxlength="64"><button type="button" class="secondary" id="accGen" style="width:auto;flex-shrink:0">Auto</button></div></div>
   <button class="primary" type="submit" id="accBtn">Create account / Reset password</button></form>
   <div id="accOut"></div></div>
@@ -184,7 +184,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <button class="mini" id="actTabCame" type="button">Visited</button>
     <button class="mini secondary" id="actTabNot" type="button">Not visited</button>
     <select class="search" id="actGap" style="max-width:150px;flex:0 1 150px"><option value="0">All</option><option value="3">Absent 3+ days</option><option value="7">Absent 7+ days</option><option value="30">Absent 30+ days</option></select>
-    <input class="search" id="actSearch" placeholder="Search name / ID…" style="flex:1;min-width:120px">
+    <input class="search" id="actSearch" placeholder="Search name / Gmail…" style="flex:1;min-width:120px">
   </div>
   <div id="actList" class="admin-list" style="margin-top:10px"></div>
   <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
@@ -254,8 +254,6 @@ async function adminLogout(){
   try{await firebase.auth().signOut()}catch(e){}
   sessionStorage.removeItem("him_admin_exp");location.replace("/");
 }
-/* The admin session is an HttpOnly cookie set by the server. After login the server also hands out a Firebase custom token
-   (claim admin:true) - without it the database refuses every admin read/write. Nothing here can be faked from the console. */
 async function enterPanel(exp){
   const t=await apiPost("/api/token",{});
   if(!t.ok||!t.token)throw new Error("token");
@@ -286,11 +284,10 @@ function openAdmin(){
   $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
   if(started)return;started=true;
   startUsers();
-  // heavy parts start only after the panel is visible (chats = every conversation, ratings = every rating)
   const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0};
   const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks")};
   window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
-  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 // unread badge / new-message alerts
+  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
 }
 
@@ -302,9 +299,9 @@ function startUsers(){
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
   const q=$("userSearch").value.trim().toLowerCase();
-  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q))
+  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
 }
 $("userSearch").oninput=renderUsers;
 $("users").onclick=async e=>{
@@ -317,12 +314,12 @@ $("users").onclick=async e=>{
       else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
     }catch(err){toast("Block update failed","error")}
   }else if(b.dataset.act==="del"){
-    if(!await askConfirm("Delete this user?",u.name||u.loginId||""))return;
-    try{await testDb.ref("users/"+uid).remove()}catch(err){toast("Delete failed","error")}
+    if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
+    try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
 };
 
-/* ---------- Daily Activity: who came on a day / who did not ---------- */
+/* ---------- Daily Activity ---------- */
 let actDate=himYmd(),actView="came";
 const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
 const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
@@ -338,7 +335,6 @@ function renderActivity(){
   const newU=all.filter(([,u])=>u.firstSeen&&himYmd(new Date(u.firstSeen))===actDate).length;
   const pct=total?Math.round(came.length*100/total):0;
   $("actStats").innerHTML=`<div class="stat"><b>${came.length}</b><small>Visited (${pct}%)</small></div><div class="stat"><b>${not.length}</b><small>Not visited</small></div><div class="stat"><b>${newU}</b><small>Naye users</small></div>`;
-  // last 14 days bars
   const days=[];for(let i=13;i>=0;i--)days.push(addDays(actDate,-i));
   const cnt=days.map(d=>all.reduce((n,[,u])=>n+(cameOn(u,d)?1:0),0)),mx=Math.max(1,...cnt);
   $("actChart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:84px">'+days.map((d,i)=>`<div data-d="${d}" title="${d}: ${cnt[i]}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;height:100%"><small style="font-size:9px;color:var(--muted)">${cnt[i]}</small><div style="width:100%;height:${Math.max(3,Math.round(cnt[i]*60/mx))}px;border-radius:4px;background:${d===actDate?"var(--brand1)":"var(--line)"}"></div><small style="font-size:8.5px;color:var(--muted)">${d.slice(8)}</small></div>`).join("")+'</div>';
@@ -347,14 +343,14 @@ function renderActivity(){
   $("actTabCame").textContent="Visited ("+came.length+")";$("actTabNot").textContent="Not visited ("+not.length+")";
   $("actGap").style.display=actView==="not"?"":"none";
   const q=$("actSearch").value.trim().toLowerCase(),gap=+$("actGap").value||0;
-  let rows=(actView==="came"?came:not).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q));
+  let rows=(actView==="came"?came:not).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q));
   const info=u=>{
     if(actView==="came"){const t=u.lastSeen&&lastSeenDay(u)===actDate?new Date(u.lastSeen).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return t?"Last seen "+t:"Aaya tha"}
     const la=lastActiveDay(u);if(!la)return "Never visited";const n=dayDiff(actDate,la);return n>0?n+" days since last visit (last: "+la+")":"Visited after this day"};
   const gapOf=u=>{const la=lastActiveDay(u);return la?dayDiff(actDate,la):9999};
   if(actView==="not"){rows=rows.filter(([,u])=>gapOf(u)>=gap);rows.sort((a,b)=>gapOf(a[1])-gapOf(b[1]))}
   else rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
+  $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
   if(rows.length>300)$("actList").insertAdjacentHTML("beforeend",`<div class="state">Showing the first 300 — use search or filters (${rows.length} total)</div>`);
 }
 $("actPrev").onclick=()=>{actDate=addDays(actDate,-1);renderActivity()};
@@ -368,12 +364,12 @@ $("actSearch").oninput=renderActivity;
 $("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
 $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
 
-/* ---------- Conversations (live, newest first, unread on top) ---------- */
+/* ---------- Conversations ---------- */
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
 function startChats(){
   const ref=testDb.ref("chats");
-  setTimeout(()=>{chatsReady=true},3500); // initial burst of child_added = no "new message" toasts
+  setTimeout(()=>{chatsReady=true},3500);
   ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
   ref.on("child_changed",s=>{
     const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
@@ -397,7 +393,6 @@ function renderChatList(){
 }
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
-/* ---------- Open chat: ONE listener, always detached before switching ---------- */
 function closeChatListeners(){
   if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
   chatRef=null;chatHandler=null;
@@ -419,7 +414,7 @@ function openChat(uid){
   renderChatList();
   chatRef=testDb.ref("chats/"+uid);
   chatHandler=s=>{
-    if(activeUid!==my)return;            // stale event from a previous chat — ignore
+    if(activeUid!==my)return;            
     const d=s.val()||{};
     renderMessages(d.messages||{});
     renderPresence(d);
@@ -448,7 +443,6 @@ function renderPresence(d){
   $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
 }
 function markRead(uid,d){
-  // guard: only write when actually unread, otherwise our own write would re-trigger this handler forever
   if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
     const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
     testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
@@ -456,9 +450,8 @@ function markRead(uid,d){
 }
 $("backToList").onclick=closeChat;
 
-/* ---------- Send / delete ---------- */
 async function sendAdmin(){
-  const uid=activeUid;if(!uid)return;            // uid is captured NOW, so a later chat switch can never redirect this message
+  const uid=activeUid;if(!uid)return;            
   const i=$("adminText"),t=i.value.trim();if(!t)return;
   i.value="";const ts=new Date().toISOString();
   try{
@@ -495,9 +488,7 @@ $("bannerForm").onsubmit=async e=>{
   try{
     let url=$("bannerUrl").value.trim();
     const f=$("bannerFile").files[0];
-    if(f){
-      url=await uploadImg(f);
-    }
+    if(f){url=await uploadImg(f);}
     if(!url)throw new Error("Image URL/file required");
     await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
     toast("Banner added");e.target.reset();renderBanners();
@@ -554,8 +545,7 @@ $("maintBtn").onclick=async()=>{
   }catch(err){toast("Maintenance update failed","error")}
 };
 
-
-/* ---------- Accounts: admin ID/password banata ya reset karta hai ---------- */
+/* ---------- Accounts: Gmail & Password ---------- */
 $("accGen").onclick=()=>{
   const L="abcdefghjkmnpqrstuvwxyz",D="23456789",r=new Uint32Array(8);crypto.getRandomValues(r);
   let p="";for(let i=0;i<5;i++)p+=L[r[i]%L.length];for(let i=5;i<8;i++)p+=D[r[i]%D.length];
@@ -563,16 +553,17 @@ $("accGen").onclick=()=>{
 };
 $("accForm").onsubmit=async e=>{
   e.preventDefault();
-  const id=$("accId").value.trim(),pw=$("accPw").value,name=$("accName").value.trim();
-  const idErr=idIssue(id);if(idErr){toast(idErr,"error");return}
+  const gmail=$("accId").value.trim().toLowerCase(),pw=$("accPw").value,name=$("accName").value.trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(gmail)){toast("Please enter a valid Gmail address","error");return;}
   if(pw.length<6){toast("Password must be at least 6 characters","error");return}
   const btn=$("accBtn");btn.disabled=true;btn.textContent="Working...";
   try{
-    const r=await apiPost("/api/accounts",{loginId:id,name,password:pw});
-    if(!r.ok)throw new Error(r.error==="bad_id"?"Invalid User ID (4-24 characters, no spaces)":r.error==="bad_password"?"Password must be 6+ characters":(r.error||"error"));
+    const r=await apiPost("/api/accounts",{gmail,name,password:pw});
+    if(!r.ok)throw new Error(r.error==="bad_gmail"?"Invalid Gmail address":r.error==="bad_password"?"Password must be 6+ characters":(r.error||"error"));
     const old=!r.created;
-    $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">ID: <b style="color:var(--text)">${esc(id)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy ID + Password</button></div>`;
-    $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nUser ID: "+id+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
+    $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">Gmail: <b style="color:var(--text)">${esc(gmail)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy Gmail + Password</button></div>`;
+    $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nGmail: "+gmail+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
     $("accPw").value="";
   }catch(err){
     console.error("Account save:",err);
@@ -596,7 +587,7 @@ function renderDash(){
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
 
-/* ---------- Mod APKs (database: apks/<id> = {name, icon, url, about, size, pin, active, createdAt}) ---------- */
+/* ---------- Mod APKs ---------- */
 const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
 const modEdit={apks:null};
 function modReset(node){
@@ -671,7 +662,7 @@ function modInit(node){
 }
 modInit("apks");
 
-/* ---------- Telegram join popup settings (settings/joinPopup/main) ---------- */
+/* ---------- Telegram join popup settings ---------- */
 async function loadJoinPopup(){
   const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
   $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
@@ -683,7 +674,7 @@ $("jpForm").onsubmit=async e=>{
   catch(err){toast("Could not save","error")}
 };
 
-/* ---------- Security centre (needs admin session + SEC_VIEW_PASSWORD) ---------- */
+/* ---------- Security centre ---------- */
 let secPass="",secData=null,secView="sessions",secT=null;
 function secLockUi(){secPass="";secData=null;clearTimeout(secT);$("secBody").style.display="none";$("secLock").style.display="block";$("secPass").value=""}
 function secBump(){clearTimeout(secT);secT=setTimeout(secLockUi,5*60e3)}
@@ -713,12 +704,12 @@ function secRender(){
   $("secInfo").innerHTML="Your IP: <b>"+esc(me.ip||"")+"</b> · it can never be blocked from here.";
   if(secView==="sessions"){
     L.innerHTML=d.sessions.map(s=>{const bl=s.status==="blocked";
-      return `<div class="admin-row" style="display:block"><b>${esc(s.name||s.loginId)}</b> <small style="color:var(--muted)">(${esc(s.loginId)})</small> ${bl?'<span class="tag-blocked">BLOCKED</span>':""}${s.ipBlocked?' <span class="tag-blocked">IP BLOCKED</span>':""}
+      return `<div class="admin-row" style="display:block"><b>${esc(s.name||s.gmail||s.loginId)}</b> <small style="color:var(--muted)">(${esc(s.gmail||s.loginId)})</small> ${bl?'<span class="tag-blocked">BLOCKED</span>':""}${s.ipBlocked?' <span class="tag-blocked">IP BLOCKED</span>':""}
         <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Session <b>${esc(s.id)}</b> · IP <b>${esc(s.ip||"?")}</b> · ${esc(shortUa(s.ua))}<br>Login ${esc(timeAgoShort(s.createdAt))} · last seen ${esc(timeAgoShort(s.lastSeen))}</small>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
         ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
         ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
-        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No sessions yet</div>';
+        ${secBtn("block_account","Block account",`data-login="${esc(s.gmail||s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No sessions yet</div>';
   }else if(secView==="attempts"){
     L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
       <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
@@ -744,7 +735,6 @@ $("secList").onclick=async e=>{
   }catch(err){if(err.message!=="session")toast(err.message,"error")}
 };
 
-/* auto-open if the browser already has a valid admin session cookie (checked by the server) */
 (async function(){
   try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
 })();
