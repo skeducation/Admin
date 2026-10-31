@@ -65,7 +65,7 @@ function getUserId(){
   return id;
 }
 function getUserName(){ return localStorage.getItem("him_user_name")||""; }
-function getUserLoginId(){ return ""; }
+function getUserLoginId(){ return localStorage.getItem("him_user_gmail") || ""; }
 function getSid(){ return ""; }
 function setSession(){}
 function logoutSession(){}
@@ -89,14 +89,13 @@ async function checkPassword(pw,acc){
   return{ok:safeEq(await hashPassword(pw),acc&&acc.passwordHash),legacy:true};
 }
 const COMMON_PW=["123456","1234567","12345678","123456789","password","qwerty","111111","000000","abc123","iloveyou","123123","password1","skeducation"];
-/* User ID: anything is allowed (letters, digits, symbols, any language) except spaces. 4-24 characters. */
+
+/* Gmail Validation replace kiya gaya hai User ID validation ki jagah */
 function idIssue(id){
-  id=String(id==null?"":id);
-  if(!id)return"Enter a User ID.";
-  if(/\s/.test(id))return"User ID cannot contain spaces.";
-  if(/[\u0000-\u001f\u007f]/.test(id))return"User ID contains an invalid character.";
-  var n=[...id].length;
-  if(n<4||n>24)return"User ID must be 4-24 characters.";
+  id=String(id==null?"":id).trim().toLowerCase();
+  if(!id)return"Enter a Gmail address.";
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(id))return"Please enter a valid Gmail address.";
   return"";
 }
 function passwordIssue(pw,id,name){
@@ -134,7 +133,6 @@ function toast(msg,type="ok",ms){
   let el=document.getElementById("toast");
   if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
   el.className="toast "+type;el.textContent=msg;el.classList.add("show");
-  // error messages (long, important) stay on screen longer so the user can actually read them
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),ms||(type==="error"?8000:2800));
 }
 async function apiPost(url,body){
@@ -144,19 +142,16 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
-// Signup/login fail hone par user ko asli wajah (slow network / permission) batane ke liye
 function authFailMsg(err){
   const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
   if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
-  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create an ID and password for you.";
+  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create a Gmail and password for you.";
   if(!navigator.onLine)return "📵 No internet. Check your connection.";
   return "";
 }
 async function notifyTelegram(type,p){
-  // Telegram token / chat id live ONLY on the server (Vercel env). Nothing is sent from the browser directly.
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
-/* Image upload goes through the server (/api/upload-image, key = IMGBB_API_KEY env, admin session required) */
 async function uploadImageFile(file){
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
   const r=await fetch("/api/upload-image",{method:"POST",credentials:"same-origin",headers:{"Content-Type":file.type||"application/octet-stream","X-Requested-With":"him-admin"},body:file});
@@ -164,7 +159,6 @@ async function uploadImageFile(file){
   if(r.ok&&j.ok&&j.url)return j.url;
   throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
 }
-/* Tells the user WHY the database is not answering (and finds the right databaseURL if the configured one is wrong) */
 async function dbPing(base){
   try{
     const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
@@ -177,7 +171,6 @@ async function dbDiagnose(){
   const st=await dbPing(cur);
   if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
   if(st===200)return "⏳ Database is reachable but slow. Please try again.";
-  // configured URL does not answer: try the other URLs Firebase uses (default US, Singapore, Europe)
   const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
   const res=await Promise.all(alt.map(async u=>[u,await dbPing(u)]));
   const hit=res.find(x=>x[1]===200||x[1]===401||x[1]===403);
@@ -191,19 +184,18 @@ async function authFailMsgAsync(err){
   if(/timed out/i.test(m))return await dbDiagnose();
   return authFailMsg(err);
 }
-function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||"")||/ibb\.co|imgbb\.com/i.test(url||"");}
+function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$|ibb\.co|imgbb\.com/i.test(url||"");}
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 async function registerUser(force){
-  // Marks the user as "seen". Throttled: at most once per 10 min per device (and always once per new day).
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
   if(!force&&dayDone&&Date.now()-last<600000)return;
   if(!testDb)return;
-  localStorage.setItem("him_reg_t",String(Date.now())); // set first so parallel calls don't double write
+  localStorage.setItem("him_reg_t",String(Date.now()));
   try{
     const uid=getUserId(),name=getUserName(),loginId=getUserLoginId(),now=new Date().toISOString();
     const ref=testDb.ref("users/"+uid),upd={name,loginId,lastSeen:now};
-    upd["days/"+today]=1; // daily activity log used by Admin > Daily Activity
+    upd["days/"+today]=1;
     if(localStorage.getItem("him_first_done")!=="1"){
       const old=(await withTimeout(ref.once("value"))).val()||{};
       upd.userId=uid;upd.firstSeen=old.firstSeen||now;
@@ -236,7 +228,7 @@ function watchBlocked(){
 function shareUrl(){return withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin);}
 
 function themeInit(){
-  const t=localStorage.getItem("him_theme")||(null)||"dark";
+  const t=localStorage.getItem("him_theme")||"dark";
   document.documentElement.dataset.theme=t;
 }
 function toggleTheme(){
@@ -256,10 +248,8 @@ function updateThemeButtons(){
 }
 document.addEventListener("DOMContentLoaded",themeInit);
 
-/* Chat helpers shared by admin + user pages */
 function isoMax(a,b){return (a||"")>(b||"")?a:b}
 async function refreshChatMeta(chatRef){
-  // After a message is deleted, keep the chat-list preview (last_message etc.) in sync.
   const snap=await chatRef.child("messages").once("value"),ms=Object.values(snap.val()||{});
   if(!ms.length)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
   ms.sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp)));
@@ -274,8 +264,6 @@ function timeAgoShort(iso){
   return d.toLocaleDateString([],{day:"numeric",month:"short"});
 }
 
-
-// Run non-critical work after the page has painted (keeps first load fast)
 function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
 function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
 function retryBtn(){
@@ -288,8 +276,6 @@ const SKELS={
   row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
 };
 
-
-/* ---------- Favourite APKs (per user): local first, synced to favorites/<uid>/<apkId> ---------- */
 function favKey(){ return "him_fav_"+getUserId(); }
 function getFavs(){ try{ return JSON.parse(localStorage.getItem(favKey())||"[]"); }catch(e){ return []; } }
 function setFavs(a){ try{ localStorage.setItem(favKey(),JSON.stringify(a)); }catch(e){} }
@@ -301,21 +287,18 @@ function toggleFav(id){
   try{ if(testDb)testDb.ref("favorites/"+getUserId()+"/"+id).set(i>-1?null:true).catch(()=>{}); }catch(e){}
   return i===-1;
 }
-// Merge what the database has (other devices) into this device, once per page open.
 function syncFavs(cb){
   try{
     if(!testDb)return;
     withTimeout(testDb.ref("favorites/"+getUserId()).once("value"),9000).then(s=>{
       const remote=Object.keys(s.val()||{}),local=getFavs(),all=Array.from(new Set(local.concat(remote)));
       if(all.length!==local.length){setFavs(all);if(cb)cb()}
-      // push local-only favourites up
       local.filter(x=>remote.indexOf(x)<0).forEach(x=>testDb.ref("favorites/"+getUserId()+"/"+x).set(true).catch(()=>{}));
     }).catch(()=>{});
   }catch(e){}
 }
 function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}); }
 
-/* ---------- APK card + list helpers (shared by ALL APK and FAVOURITE APK) ---------- */
 function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id);
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
@@ -332,7 +315,6 @@ function bindApkList(list){
     if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
   });
 }
-/* every external link opens in Chrome / the phone browser, never inside the app */
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
   if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
