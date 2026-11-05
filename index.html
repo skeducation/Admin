@@ -420,7 +420,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="toolbar"><input class="search" id="tsSearch" placeholder="Search..."><select id="tsFilter"></select></div><div id="tsList" class="admin-list"></div></div>
 <div class="page-card"><h2>⚠️ Question Reports <span id="tsRepCount" style="color:var(--muted);font-weight:500"></span></h2><div id="tsReps" class="admin-list"></div></div>
 <div class="page-card"><h2>📚 Series &amp; Subjects</h2>
-<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Choose a series to edit it, or "New series". One subject per line:<br><b>key | Name | emoji | #color | catKey:Category, catKey2:Category 2</b> (emoji, colour and categories are optional).</p>
+<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Choose a series to edit it, or "Add New Series". One subject per line:<br><b>key | Name | emoji | #color | catKey:Category, catKey2:Category 2</b> (emoji, colour and categories are optional).</p>
 <div class="field"><label>Series</label><select id="tsSerSel"></select></div>
 <div class="field"><label>Key (class number or short name)</label><input id="tsSerKey" maxlength="20" placeholder="e.g. 11 or neet"></div>
 <div class="field"><label>Title</label><input id="tsSerLabel" maxlength="30" placeholder="Class 11th"></div>
@@ -1152,40 +1152,101 @@ $("bulkImport").onclick=async()=>{
 const TS_DEF={"10":{label:"Class 10th",subjects:[["science","Science"],["sst","Social Science"],["hindi","Hindi"],["sanskrit","Sanskrit"],["math","Math"]]},"12":{label:"Class 12th",subjects:[["hindi","Hindi"],["english","English"],["math","Math"],["physics","Physics"],["chemistry","Chemistry"],["biology","Biology"]]}};
 let tsRaw={},tsMeta={},tsReps={},tsStage=[],tsEditKey="";
 const tsRe=/^[a-z0-9_-]{1,24}$/,tsCol=c=>/^#[0-9a-f]{6}$/i.test(c||"");
-function tsSeries(){ // merged view: built-ins + admin series -> {key:{label,tag,emoji,color,subjects:[{key,name,emoji,color,subs:[{key,name}]}]}}
+
+function tsSeries(){ 
   const m={};
-  Object.keys(TS_DEF).forEach(k=>{m[k]={label:TS_DEF[k].label,tag:"",emoji:"",color:"",builtin:1,subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],emoji:"",color:"",subs:[]}))}});
+  Object.keys(TS_DEF).forEach(k=>{
+    m[k]={
+      label:TS_DEF[k].label,
+      tag:"",
+      emoji:"📚",
+      color:"#5B7CFA",
+      builtin:1,
+      subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],emoji:"",color:"",subs:[]}))
+    };
+  });
   Object.keys(tsRaw).forEach(k=>{
-    const s=tsRaw[k];if(!s||typeof s!=="object")return;
-    if(s.deleted){delete m[k];return}
-    let l=s.subjects;if(l&&!Array.isArray(l))l=Object.values(l);
+    const s=tsRaw[k];
+    if(!s||typeof s!=="object")return;
+    if(s.deleted){delete m[k];return;}
+    let l=s.subjects;
+    if(l&&!Array.isArray(l))l=Object.values(l);
     const b=m[k]||{label:k,tag:"",emoji:"",color:"",subjects:[]};
-    m[k]={label:s.label||b.label,tag:s.tag!=null?s.tag:b.tag,emoji:s.emoji||b.emoji,color:s.color||b.color,builtin:TS_DEF[k]?1:0,createdAt:s.createdAt,
-      subjects:Array.isArray(l)?l.filter(x=>x&&x.key&&x.name).map(x=>{let sb=x.subs;if(sb&&!Array.isArray(sb))sb=Object.values(sb);return{key:String(x.key),name:String(x.name),emoji:x.emoji||"",color:x.color||"",subs:Array.isArray(sb)?sb.filter(y=>y&&y.key).map(y=>({key:String(y.key),name:String(y.name||y.key)})):[]}}):b.subjects};
+    m[k]={
+      label:s.label||b.label,
+      tag:s.tag!=null?s.tag:b.tag,
+      emoji:s.emoji||b.emoji||"🎓",
+      color:s.color||b.color||"#5B7CFA",
+      builtin:TS_DEF[k]?1:0,
+      createdAt:s.createdAt,
+      subjects:Array.isArray(l)?l.filter(x=>x&&x.key&&x.name).map(x=>{
+        let sb=x.subs;
+        if(sb&&!Array.isArray(sb))sb=Object.values(sb);
+        return{
+          key:String(x.key),
+          name:String(x.name),
+          emoji:x.emoji||"",
+          color:x.color||"",
+          subs:Array.isArray(sb)?sb.filter(y=>y&&y.key).map(y=>({key:String(y.key),name:String(y.name||y.key)})):[]
+        };
+      }):b.subjects
+    };
   });
   return m;
 }
-const tsFix=(c,s)=>String(c)==="10"&&/^(physics|chemistry|biology)$/.test(s)?"science":s;
-async function tsLoad(){
-  const [a,b,c]=await Promise.all([safe(()=>testDb.ref("testSeries").once("value"),null,12000),safe(()=>testDb.ref("testMeta").once("value"),null,12000),safe(()=>testDb.ref("testReports").once("value"),null,12000)]);
-  if(!a||!b){$("tsList").innerHTML='<div class="empty">Failed to load (check the Firebase rules)</div>';return}
-  tsRaw=a.val()||{};tsMeta=b.val()||{};tsReps=(c&&c.val())||{};
-  tsFillCls();tsFillFilter();tsFillSer();tsRenderList();tsRenderReps();
-}
-function tsOpts(sel,arr,keep){const v=keep?sel.value:"";sel.innerHTML=arr.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");if(v&&arr.some(x=>x[0]===v))sel.value=v}
-function tsFillCls(){const m=tsSeries();tsOpts($("tsCls"),Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"]),1);tsFillSub()}
-function tsFillSub(){const s=tsSeries()[$("tsCls").value];tsOpts($("tsSub"),s?s.subjects.map(x=>[x.key,x.name]):[],1);tsFillCat()}
-function tsFillCat(){const s=tsSeries()[$("tsCls").value],j=s&&s.subjects.find(x=>x.key===$("tsSub").value),subs=j?j.subs:[];$("tsCatBox").hidden=!subs.length;tsOpts($("tsCat"),subs.map(x=>[x.key,x.name]),1)}
-function tsFillFilter(){const m=tsSeries();tsOpts($("tsFilter"),[["","All classes"]].concat(Object.keys(m).map(k=>[k,m[k].label])),1)}
-$("tsCls").onchange=tsFillSub;$("tsSub").onchange=tsFillCat;
 
-/* ----- add tests: preview first, nothing saved until Save ----- */
+const tsFix=(c,s)=>String(c)==="10"&&/^(physics|chemistry|biology)$/.test(s)?"science":s;
+
+async function tsLoad(){
+  const [a,b,c]=await Promise.all([
+    safe(()=>testDb.ref("testSeries").once("value"),null,12000),
+    safe(()=>testDb.ref("testMeta").once("value"),null,12000),
+    safe(()=>testDb.ref("testReports").once("value"),null,12000)
+  ]);
+  if(!a||!b){$("tsList").innerHTML='<div class="empty">Failed to load (check Firebase rules)</div>';return;}
+  tsRaw=a.val()||{};
+  tsMeta=b.val()||{};
+  tsReps=(c&&c.val())||{};
+  tsFillCls();
+  tsFillFilter();
+  tsFillSer();
+  tsRenderList();
+  tsRenderReps();
+}
+
+function tsOpts(sel,arr,keep){
+  const v=keep?sel.value:"";
+  sel.innerHTML=arr.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
+  if(v&&arr.some(x=>x[0]===v))sel.value=v;
+}
+
+function tsFillCls(){
+  const m=tsSeries();
+  tsOpts($("tsCls"),Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"]),1);
+  tsFillSub();
+}
+function tsFillSub(){
+  const s=tsSeries()[$("tsCls").value];
+  tsOpts($("tsSub"),s?s.subjects.map(x=>[x.key,x.name]):[],1);
+  tsFillCat();
+}
+function tsFillCat(){
+  const s=tsSeries()[$("tsCls").value],j=s&&s.subjects.find(x=>x.key===$("tsSub").value),subs=j?j.subs:[];
+  $("tsCatBox").hidden=!subs.length;
+  tsOpts($("tsCat"),subs.map(x=>[x.key,x.name]),1);
+}
+
+$("tsCls").onchange=tsFillSub;
+$("tsSub").onchange=tsFillCat;
+
+/* ----- Add Tests Preview ----- */
 const tsLetters="ABCDEF";
 function tsPrevHtml(r){
-  if(r.err)return `<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b><div style="color:var(--danger);font-size:12.5px;margin-top:4px">❌ ${esc(r.err)}</div></div>`;
+  if(r.err)return`<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b><div style="color:var(--danger);font-size:12.5px;margin-top:4px">❌ ${esc(r.err)}</div></div>`;
   const qs=r.qs.slice(0,3).map((q,i)=>`<div style="font-size:12.5px;margin-top:6px">Q${i+1}. ${esc(q.q.slice(0,140))}<br><span style="color:var(--success)">✔ ${tsLetters[q.a]}) ${esc(q.o[q.a].slice(0,80))}</span></div>`).join("");
-  return `<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b> <small style="color:var(--muted)">· ${r.qs.length} questions${r.src?" · "+esc(r.src):""}</small>${r.note?`<div style="color:var(--muted);font-size:12px">ℹ️ ${esc(r.note)}</div>`:""}${r.warn.length?`<div style="color:#f5a524;font-size:12px">⚠️ ${r.warn.length} skipped: ${esc(r.warn.slice(0,3).join(" | "))}</div>`:""}${qs}</div>`;
+  return`<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b> <small style="color:var(--muted)">· ${r.qs.length} questions${r.src?" · "+esc(r.src):""}</small>${r.note?`<div style="color:var(--muted);font-size:12px">ℹ️ ${esc(r.note)}</div>`:""}${r.warn.length?`<div style="color:#f5a524;font-size:12px">⚠️ ${r.warn.length} skipped: ${esc(r.warn.slice(0,3).join(" | "))}</div>`:""}${qs}</div>`;
 }
+
 $("tsPreview").onclick=async()=>{
   if(typeof parseQuizFile!=="function")return toast("quiz-parser.js did not load","error");
   const files=[...$("tsFile").files],text=$("tsText").value.trim(),chap=$("tsChap").value.trim(),items=[];
@@ -1200,10 +1261,12 @@ $("tsPreview").onclick=async()=>{
   $("tsInfo").textContent=ok.length+" of "+tsStage.length+" ready. Check the green ✔ answers, then press Save.";
   $("tsSave").hidden=!ok.length;$("tsSave").textContent="Save "+ok.length+" test"+(ok.length>1?"s":"");
 };
+
 $("tsSample").onclick=()=>{
   const s=JSON.stringify([{question:"2 + 2 = ?",options:["3","4","5","6"],answer:"B",explanation:"2 + 2 = 4"},{question:"Capital of Bihar?",options:["Patna","Gaya","Ranchi","Delhi"],answer:0}],null,2);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"application/json"}));a.download="sample-test.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+
 $("tsSave").onclick=async()=>{
   const cls=$("tsCls").value,subject=$("tsSub").value,sub=$("tsCatBox").hidden?"":$("tsCat").value,dur=Math.round(+$("tsDur").value||0),ok=tsStage.filter(x=>!x.err);
   if(!cls||!subject||!ok.length)return toast("Choose class and subject","error");
@@ -1218,17 +1281,17 @@ $("tsSave").onclick=async()=>{
     toast(ok.length+" test"+(ok.length>1?"s":"")+" saved ✓");
     tsStage=[];$("tsPrev").innerHTML="";$("tsInfo").textContent="";$("tsSave").hidden=true;$("tsFile").value="";$("tsText").value="";$("tsChap").value="";
     await tsLoad();
-  }catch(e){toast("Could not save — check the Firebase rules","error")}finally{b.disabled=false}
+  }catch(e){toast("Could not save — check Firebase rules","error")}finally{b.disabled=false}
 };
 
-/* ----- test list ----- */
+/* ----- Test List ----- */
 function tsRenderList(){
   const q=$("tsSearch").value.trim().toLowerCase(),f=$("tsFilter").value;
   const rows=Object.entries(tsMeta).filter(([,t])=>t&&t.cls&&t.subject&&(!f||String(t.cls)===f)&&(!q||(t.chapter+" "+t.subject).toLowerCase().includes(q)))
     .sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
   $("tsCount").textContent="("+rows.length+")";
   $("tsList").innerHTML=rows.slice(0,150).map(([id,t])=>{const on=t.active!==false;
-    return `<div class="admin-row" data-id="${esc(id)}" style="display:block"><div><b>${esc(t.chapter||"Test")}</b> ${on?"":'<span class="tag-blocked">HIDDEN</span>'}<br><small style="color:var(--muted)">${esc(t.cls)} / ${esc(tsFix(t.cls,t.subject))}${t.sub?" / "+esc(t.sub):""} · ${t.count||"?"} Q · ⏱ ${t.duration?t.duration+" min":"auto"}</small></div>
+    return`<div class="admin-row" data-id="${esc(id)}" style="display:block"><div><b>${esc(t.chapter||"Test")}</b> ${on?"":'<span class="tag-blocked">HIDDEN</span>'}<br><small style="color:var(--muted)">${esc(t.cls)} / ${esc(tsFix(t.cls,t.subject))}${t.sub?" / "+esc(t.sub):""} · ${t.count||"?"} Q · ⏱ ${t.duration?t.duration+" min":"auto"}</small></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="mini secondary" data-act="tog">${on?"Hide":"Show"}</button><button class="mini secondary" data-act="dur">Time</button><button class="mini secondary" data-act="board">Reset board</button><button class="mini danger" data-act="del">Delete</button></div></div>`}).join("")||'<div class="empty">No tests yet</div>';
 }
 $("tsSearch").oninput=tsRenderList;$("tsFilter").onchange=tsRenderList;
@@ -1242,15 +1305,15 @@ $("tsList").onclick=async e=>{
     else if(b.dataset.act==="del"){if(!await askConfirm("Delete this test?",(t.chapter||"")+" — questions, leaderboard and reports will be removed."))return;
       await testDb.ref().update({["testMeta/"+id]:null,["testQs/"+id]:null,["testBoard/"+id]:null,["testReports/"+id]:null});delete tsMeta[id];delete tsReps[id];toast("Deleted ✓");tsRenderReps()}
     tsRenderList();
-  }catch(err){toast("Failed — check the Firebase rules","error")}
+  }catch(err){toast("Failed — check Firebase rules","error")}
 };
 
-/* ----- question reports ----- */
+/* ----- Question Reports ----- */
 function tsRenderReps(){
   const rows=[];Object.entries(tsReps).forEach(([tid,g])=>Object.entries(g||{}).forEach(([rid,r])=>{if(r&&!r.resolved)rows.push([tid,rid,r])}));
   rows.sort((a,b)=>(b[2].at||0)-(a[2].at||0));$("tsRepCount").textContent="("+rows.length+")";
   $("tsReps").innerHTML=rows.slice(0,100).map(([tid,rid,r])=>`<div class="admin-row" data-t="${esc(tid)}" data-r="${esc(rid)}" style="display:block"><b>${esc(r.type||"report")}</b> <small style="color:var(--muted)">· ${esc((tsMeta[tid]&&tsMeta[tid].chapter)||r.test||"")} · Q${(+r.qi||0)+1} · ${esc(r.name||"")}</small>
-    <div style="font-size:12.5px;margin-top:6px">${esc(r.q||"")}</div>${(r.opts||[]).map((o,i)=>`<div style="font-size:12px;color:${i===r.a?"var(--success)":"var(--muted)"}">${tsLetters[i]}) ${esc(o)}${i===r.a?" ✔":""}</div>`).join("")}${r.note?`<div style="font-size:12.5px;margin-top:4px">📝 ${esc(r.note)}</div>`:""}
+    <div style="font-size:12.5px;margin-top:6px">${esc(r.q||"")}</div>${(r.opts||[]).map((o,i)=>`<div style="font-size:12.5px;color:${i===r.a?"var(--success)":"var(--muted)"}">${tsLetters[i]}) ${esc(o)}${i===r.a?" ✔":""}</div>`).join("")}${r.note?`<div style="font-size:12.5px;margin-top:4px">📝 ${esc(r.note)}</div>`:""}
     <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-act="res">✅ Resolve</button><button class="mini danger" data-act="rdel">Delete</button></div></div>`).join("")||'<div class="empty">No open reports 🎉</div>';
 }
 $("tsReps").onclick=async e=>{
@@ -1259,51 +1322,110 @@ $("tsReps").onclick=async e=>{
     if(b.dataset.act==="res"){await testDb.ref(ref).update({resolved:true,resolvedAt:Date.now(),resolvedBy:"admin"});tsReps[tid][rid].resolved=true}
     else{await testDb.ref(ref).remove();delete tsReps[tid][rid]}
     tsRenderReps();
-  }catch(err){toast("Failed — check the Firebase rules","error")}
+  }catch(err){toast("Failed — check Firebase rules","error")}
 };
 
-/* ----- series & subjects editor ----- */
+/* ----- Series & Subjects / Subcategories Editor ----- */
 function tsFillSer(){
   const m=tsSeries(),keys=Object.keys(m);
-  Object.keys(TS_DEF).forEach(k=>{if(!m[k])keys.push(k)});
-  $("tsSerSel").innerHTML='<option value="">➕ New series</option>'+keys.map(k=>`<option value="${esc(k)}">${esc((m[k]||TS_DEF[k]).label)} (${esc(k)})${m[k]?"":" — hidden"}</option>`).join("");
-  $("tsSerSel").value=keys.includes(tsEditKey)?tsEditKey:"";tsSerForm();
+  Object.keys(TS_DEF).forEach(k=>{if(!keys.includes(k))keys.push(k)});
+  $("tsSerSel").innerHTML='<option value="">➕ Add New Series</option>'+keys.map(k=>`<option value="${esc(k)}">${esc((m[k]||TS_DEF[k]).label)} (${esc(k)})</option>`).join("");
+  $("tsSerSel").value=keys.includes(tsEditKey)?tsEditKey:"";
+  tsSerForm();
 }
+
 function tsSerForm(){
-  const k=$("tsSerSel").value;tsEditKey=k;const s=k?(tsSeries()[k]||{label:TS_DEF[k].label,tag:"",emoji:"",color:"",subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],subs:[]}))}):{label:"",tag:"",emoji:"",color:"",subjects:[]};
-  $("tsSerKey").value=k;$("tsSerKey").disabled=!!k;$("tsSerLabel").value=s.label||"";$("tsSerTag").value=s.tag||"";$("tsSerEmoji").value=s.emoji||"";$("tsSerColor").value=s.color||"";
-  $("tsSerSubs").value=s.subjects.map(x=>[x.key,x.name,x.emoji||"",x.color||"",(x.subs||[]).map(y=>y.key+":"+y.name).join(", ")].join(" | ").replace(/( \| )+$/,"")).join("\n");
-  $("tsSerDel").textContent=k&&TS_DEF[k]?"Hide":"Delete";$("tsSerDel").hidden=!k;
+  const k=$("tsSerSel").value;
+  tsEditKey=k;
+  const s=k?(tsSeries()[k]||{label:"",tag:"",emoji:"",color:"",subjects:[]}):{label:"",tag:"",emoji:"",color:"",subjects:[]};
+  $("tsSerKey").value=k;
+  $("tsSerKey").disabled=!!k && !!TS_DEF[k]; 
+  $("tsSerLabel").value=s.label||"";
+  $("tsSerTag").value=s.tag||"";
+  $("tsSerEmoji").value=s.emoji||"";
+  $("tsSerColor").value=s.color||"";
+  
+  $("tsSerSubs").value=s.subjects.map(x=>[
+    x.key,
+    x.name,
+    x.emoji||"",
+    x.color||"",
+    (x.subs||[]).map(y=>y.key+":"+y.name).join(", ")
+  ].join(" | ").replace(/( \| )+$/,"")).join("\n");
+  
+  $("tsSerDel").textContent=k&&TS_DEF[k]?"Hide":"Delete";
+  $("tsSerDel").hidden=!k;
 }
+
 $("tsSerSel").onchange=tsSerForm;
+
 $("tsSerSave").onclick=async()=>{
   const key=($("tsSerKey").value||"").trim().toLowerCase(),label=$("tsSerLabel").value.trim();
-  if(!/^[a-z0-9_-]{1,20}$/.test(key))return toast("Key: a-z, 0-9, - _ (max 20)","error");
+  if(!/^[a-z0-9_-]{1,20}$/.test(key))return toast("Series Key: a-z, 0-9, - _ (max 20 chars)","error");
   if(!label)return toast("Enter a title","error");
   const col=$("tsSerColor").value.trim();if(col&&!tsCol(col))return toast("Colour must look like #5B7CFA","error");
+  
   const subjects=[],seen={};
   for(const line of $("tsSerSubs").value.split("\n").map(x=>x.trim()).filter(Boolean)){
     const p=line.split("|").map(x=>x.trim()),k=(p[0]||"").toLowerCase();
-    if(!tsRe.test(k)||!p[1])return toast("Subject line is wrong: "+line.slice(0,40),"error");
-    if(seen[k])return toast("Repeated subject key: "+k,"error");seen[k]=1;
+    if(!tsRe.test(k)||!p[1])return toast("Subject format wrong in line: "+line.slice(0,40),"error");
+    if(seen[k])return toast("Repeated subject key: "+k,"error");
+    seen[k]=1;
     if(p[3]&&!tsCol(p[3]))return toast("Bad colour in: "+k,"error");
+    
     const subs=[];
-    if(p[4])for(const c of p[4].split(",").map(x=>x.trim()).filter(Boolean)){const i=c.indexOf(":"),ck=(i>0?c.slice(0,i):c).trim().toLowerCase(),cn=(i>0?c.slice(i+1):c).trim();if(!tsRe.test(ck)||!cn)return toast("Category is wrong: "+c,"error");subs.push({key:ck,name:cn.slice(0,40)})}
-    const o={key:k,name:p[1].slice(0,40)};if(p[2])o.emoji=p[2].slice(0,4);if(p[3])o.color=p[3];if(subs.length)o.subs=subs;subjects.push(o);
+    if(p[4]) {
+      for(const c of p[4].split(",").map(x=>x.trim()).filter(Boolean)){
+        const i=c.indexOf(":"),ck=(i>0?c.slice(0,i):c).trim().toLowerCase(),cn=(i>0?c.slice(i+1):c).trim();
+        if(!tsRe.test(ck)||!cn)return toast("Subcategory format wrong: "+c,"error");
+        subs.push({key:ck,name:cn.slice(0,40)});
+      }
+    }
+    const o={key:k,name:p[1].slice(0,40)};
+    if(p[2])o.emoji=p[2].slice(0,4);
+    if(p[3])o.color=p[3];
+    if(subs.length)o.subs=subs;
+    subjects.push(o);
   }
   if(!subjects.length)return toast("Add at least one subject","error");
-  const rec={label:label.slice(0,30),tag:$("tsSerTag").value.trim().slice(0,30),emoji:$("tsSerEmoji").value.trim().slice(0,4),subjects,createdAt:(tsRaw[key]&&tsRaw[key].createdAt)||new Date().toISOString()};
+  
+  const rec={
+    label:label.slice(0,30),
+    tag:$("tsSerTag").value.trim().slice(0,30),
+    emoji:$("tsSerEmoji").value.trim().slice(0,4)|| "🎓",
+    subjects,
+    createdAt:(tsRaw[key]&&tsRaw[key].createdAt)||new Date().toISOString()
+  };
   if(col)rec.color=col;
-  try{await withTimeout(testDb.ref("testSeries/"+key).set(rec),8000);tsRaw[key]=rec;tsEditKey=key;toast("Series saved ✓");tsFillCls();tsFillFilter();tsFillSer()}
-  catch(e){toast("Could not save — check the Firebase rules","error")}
+  
+  try{
+    await withTimeout(testDb.ref("testSeries/"+key).set(rec),8000);
+    tsRaw[key]=rec;
+    tsEditKey=key;
+    toast("Series saved successfully ✓");
+    tsFillCls();
+    tsFillFilter();
+    tsFillSer();
+  }catch(e){
+    toast("Could not save — check Firebase rules","error");
+  }
 };
+
 $("tsSerDel").onclick=async()=>{
-  const k=$("tsSerSel").value;if(!k)return;const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k).length;
-  if(!await askConfirm((TS_DEF[k]?"Hide":"Delete")+" this series?",n?n+" test(s) stay in the database but users will not see them.":"",TS_DEF[k]?"Hide":"Delete"))return;
+  const k=$("tsSerSel").value;if(!k)return;
+  const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k).length;
+  if(!await askConfirm((TS_DEF[k]?"Hide":"Delete")+" this series?",n?n+" test(s) will be hidden or removed.":"",TS_DEF[k]?"Hide":"Delete"))return;
   try{
     if(TS_DEF[k])await testDb.ref("testSeries/"+k).set({deleted:true,createdAt:(tsRaw[k]&&tsRaw[k].createdAt)||new Date().toISOString()});
     else await testDb.ref("testSeries/"+k).remove();
-    if(TS_DEF[k])tsRaw[k]={deleted:true};else delete tsRaw[k];tsEditKey="";toast("Done ✓");tsFillCls();tsFillFilter();tsFillSer();
-  }catch(e){toast("Failed — check the Firebase rules","error")}
+    if(TS_DEF[k])tsRaw[k]={deleted:true};else delete tsRaw[k];
+    tsEditKey="";
+    toast("Done ✓");
+    tsFillCls();
+    tsFillFilter();
+    tsFillSer();
+  }catch(e){
+    toast("Failed — check Firebase rules","error");
+  }
 };
 </script></body></html>
