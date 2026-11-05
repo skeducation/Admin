@@ -13,3 +13,14 @@ STEP B — Firebase console > Authentication > "Get started" (ek baar).
 STEP C — Vercel me baaki env: .env file Import karo (ADMIN_PASSWORD aur SEC_VIEW_PASSWORD usme diye hain, chahe to badal lo). Redeploy.
 STEP D — Sab deploy hone ke baad firebase-rules.json Firebase > Realtime Database > Rules me Publish karo.
 Optional env: ADMIN_ALLOWED_IPS, ADMIN_SESSION_HOURS, ADMIN_BIND_IP, MAX_ADMIN_FAILS.
+
+--- TELEGRAM CONTROL + TEST SERIES (naya) ---
+1. Vercel (ADMIN project) env add karo:
+     TELEGRAM_ADMIN_IDS=111111111,222222222      (2 admins ke Telegram ID; ID pata nahi to bot ko /id bhejo)
+     TELEGRAM_WEBHOOK_SECRET=<koi random A-Z a-z 0-9 _ - string>
+   TELEGRAM_BOT_TOKEN aur TELEGRAM_CHAT_ID pehle se hain (wahi bot jo notification bhejta hai).
+2. Redeploy, phir browser me ek baar kholo (TOKEN, ADMIN-DOMAIN, SECRET badlo):
+   https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<ADMIN-DOMAIN>/api/tgbot&secret_token=<SECRET>&allowed_updates=%5B%22message%22,%22callback_query%22%5D
+3. firebase-rules.json ko Firebase > Realtime Database > Rules me Publish karo (naye nodes + indexOn).
+4. Dono admin bot ko /start bhejein. Admin panel me naya tab: "Test Series".
+Bot commands: /help

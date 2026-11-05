@@ -98,7 +98,10 @@
         "blocked": {
           ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
         }
-      }
+      },
+      ".indexOn": [
+        "lastSeen"
+      ]
     },
     "chats": {
       ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
@@ -138,7 +141,50 @@
             ".validate": "newData.hasChildren(['sender','timestamp']) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000))"
           }
         }
+      },
+      ".indexOn": [
+        "last_timestamp"
+      ]
+    },
+    "testSeries": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "testMeta": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "testQs": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "testReports": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "tsUsers": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".indexOn": [
+        "points"
+      ]
+    },
+    "testBoard": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$t": {
+        ".indexOn": [
+          "score"
+        ]
       }
+    },
+    "tgbot": {
+      ".read": false,
+      ".write": false
+    },
+    "tgbot_log": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": false
     }
   }
 }
