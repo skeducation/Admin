@@ -359,14 +359,55 @@ async function handle(u) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { ok: false });
-  const secret = String(process.env.TELEGRAM_WEBHOOK_SECRET || '');
-  if (!secret || !TOKEN()) return send(res, 503, { ok: false, error: 'env_missing' });
-  if (!safeEq((req.headers || {})['x-telegram-bot-api-secret-token'] || '', secret)) return send(res, 403, { ok: false });
+  // Telegram sends webhook updates only as POST requests.
+  if (req.method !== 'POST') {
+    return send(res, 405, { ok: false, error: 'method_not_allowed' });
+  }
+
+  // Never print or return secret values. Return only the names of missing settings.
+  const secret = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  const token = TOKEN().trim();
+  const adminIds = admins();
+  const missing = [];
+  if (!token) missing.push('TELEGRAM_BOT_TOKEN');
+  if (!secret) missing.push('TELEGRAM_WEBHOOK_SECRET');
+  if (!adminIds.length) missing.push('TELEGRAM_ADMIN_IDS');
+
+  // A 503 here means Vercel Production Environment Variables are incomplete.
+  if (missing.length) {
+    console.error('tgbot configuration missing:', missing.join(', '));
+    return send(res, 503, { ok: false, error: 'env_missing', missing });
+  }
+
+  const suppliedSecret = String(
+    (req.headers || {})['x-telegram-bot-api-secret-token'] || ''
+  );
+  if (!safeEq(suppliedSecret, secret)) {
+    return send(res, 403, { ok: false, error: 'invalid_webhook_secret' });
+  }
+
   try {
-    const u = await readJson(req), uid = +u.update_id;
-    if (uid) { const last = +(await dbGet('tgbot/last')) || 0; if (uid <= last) return send(res, 200, { ok: true, dup: true }); await dbSet('tgbot/last', uid); }
+    const u = await readJson(req);
+    if (!u || typeof u !== 'object' || !Number.isFinite(Number(u.update_id))) {
+      return send(res, 400, { ok: false, error: 'invalid_update' });
+    }
+
+    const uid = Number(u.update_id);
+
+    // Ignore already processed updates. Save the ID only AFTER handling succeeds;
+    // otherwise a temporary DB/API failure could permanently discard the update.
+    const last = Number(await dbGet('tgbot/last')) || 0;
+    if (uid <= last) {
+      return send(res, 200, { ok: true, duplicate: true });
+    }
+
     await handle(u);
-  } catch (e) { console.error('tgbot fatal', e && e.message); }
-  return send(res, 200, { ok: true });
+    await dbSet('tgbot/last', uid);
+
+    return send(res, 200, { ok: true });
+  } catch (e) {
+    // A non-2xx response tells Telegram to retry the update after a temporary failure.
+    console.error('tgbot fatal:', e && e.message ? e.message : 'unknown_error');
+    return send(res, 500, { ok: false, error: 'webhook_processing_failed' });
+  }
 }
