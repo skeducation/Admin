@@ -88,7 +88,7 @@ async function chatSay(uid, text) {
 
 /* ---------------- commands ---------------- */
 const HELP = [
-  '🛠 HIM APP — control (2 admins)',
+  '🛠 HIM APP — control (OWNER👑)',
   '',
   '/stats — users, today, tests, open reports',
   '/users — latest users (Block / Unblock buttons)   /find <text>',
@@ -107,7 +107,34 @@ const HELP = [
   '/board <testId> — top 10',
   '/reports — open question reports (Resolve button)',
   '/id — your Telegram ID'
-].join('\n');
+] .join('\n');
+
+async function welcomeMenu(chat) {
+  const text = [
+    '<b>⚡ SK EDUCATION</b>',
+    '<i>ADMIN CONTROL CENTER</i>',
+    '',
+    '👋 <b>Welcome, Admin!</b>',
+    'Your control panel is ready. Choose a section below to manage the platform.',
+    '',
+    '📊 <b>Dashboard</b>  · Users, tests & reports',
+    '👥 <b>User Manager</b>  · Find, block & unblock',
+    '💬 <b>Chat Center</b>  · Read and reply to users',
+    '🧪 <b>Test Manager</b>  · Tests & leaderboard',
+    '📱 <b>APK Manager</b>  · Add, hide, pin & delete',
+    '⚠️ <b>Reports</b>  · Review question reports',
+    '',
+    '💡 <i>Use /help to view all commands.</i>',
+    '',
+    '<b>⚡ POWERED BY HIMANSHU × SK</b>'
+  ].join('\n');
+  const keyboard = [
+    [btn('📊 Dashboard', 'm:stats'), btn('👥 Users', 'm:users')],
+    [btn('💬 Chats', 'm:chats'), btn('🧪 Test Series', 'm:tests')],
+    [btn('📱 APK Manager', 'm:apks'), btn('⚠️ Reports', 'm:reports')]
+  ];
+  await api('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: keyboard } });
+}
 
 async function cmdStats(chat) {
   const [users, meta, rep, maint] = await Promise.all([dbGet('users'), dbGet('testMeta'), dbGet('testReports'), dbGet('settings/maintenance')]);
@@ -262,9 +289,10 @@ async function onCommand(msg, from) {
   if (!m) return;
   const cmd = m[1].toLowerCase(), arg = (m[2] || '').trim();
   switch (cmd) {
-    case 'start': case 'help': case 'menu':
-      await api('setMyCommands', { commands: [['stats', 'Users & tests summary'], ['users', 'Latest users'], ['chats', 'Unread chats'], ['maint', 'Maintenance on/off'], ['apks', 'Mod APKs'], ['series', 'Test series keys'], ['tests', 'Tests list'], ['reports', 'Open question reports'], ['help', 'All commands']].map((c) => ({ command: c[0], description: c[1] })) });
-      return say(chat, HELP, [[btn('📊 Stats', 'm:stats'), btn('👥 Users', 'm:users'), btn('💬 Chats', 'm:chats')], [btn('🧪 Tests', 'm:tests'), btn('⚠️ Reports', 'm:reports'), btn('📱 APKs', 'm:apks')]]);
+    case 'start': case 'menu':
+      await api('setMyCommands', { commands: [['start', 'Open admin control panel'], ['stats', 'Users & tests summary'], ['users', 'Latest users'], ['find', 'Search users'], ['chats', 'Unread chats'], ['say', 'Message a user'], ['maint', 'Maintenance on/off'], ['apks', 'Manage APKs'], ['addapk', 'Add an APK'], ['series', 'Test series keys'], ['tests', 'Tests list'], ['addtest', 'Add a test'], ['dur', 'Change test duration'], ['board', 'Test leaderboard'], ['reports', 'Open question reports'], ['id', 'Show your Telegram ID'], ['help', 'All commands']].map((c) => ({ command: c[0], description: c[1] })) });
+      return welcomeMenu(chat);
+    case 'help': return say(chat, HELP);
     case 'id': return say(chat, 'Your Telegram ID: ' + from.id);
     case 'stats': return cmdStats(chat);
     case 'users': return cmdUsers(chat, '');
