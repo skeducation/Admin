@@ -264,6 +264,48 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 .qe-prev{margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px;font-size:13px}
 .qe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .qe-hint{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
+/* --- Test Series: modes, subcategories, series, bulk add --- */
+#sec-testseries .seg{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:4px}
+#sec-testseries .seg button{flex:1 1 110px;border:0;background:none;color:var(--muted);font-weight:700;font-size:12.5px;border-radius:12px;min-height:40px;cursor:pointer}
+#sec-testseries .seg button.on{background:linear-gradient(135deg,var(--brand1),#8B5CF6);color:#fff;box-shadow:0 8px 18px -10px var(--brand1)}
+#sec-testseries .cat-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#sec-testseries form.cat-add{display:flex;gap:10px;margin:4px 0 8px}
+#sec-testseries .cat-add input{flex:1;min-width:0}
+#sec-testseries .cat-add button{flex:0 0 auto;width:auto;padding:0 24px}
+#sec-testseries .cat-dot{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);flex-shrink:0}
+#sec-testseries .mod-row{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+#sec-testseries .mod-row .meta{min-width:0}
+#sec-testseries .mod-row .meta b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-testseries .mod-row .meta small{display:block;color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-testseries .mini-actions{display:flex;gap:6px;flex-shrink:0}
+#sec-testseries .sr-form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#sec-testseries .mpill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--brand1) 13%,transparent);color:var(--brand1)}
+#sec-testseries .mpill.g{background:color-mix(in srgb,var(--success) 15%,transparent);color:var(--success)}
+#sec-testseries .mpill.y{background:rgba(245,179,1,.15);color:#b7791f}
+#sec-testseries .mpill.r{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger)}
+#sec-testseries .bk-drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:26px 14px;margin-bottom:14px;border:2px dashed color-mix(in srgb,var(--brand1) 55%,var(--line));border-radius:18px;background:color-mix(in srgb,var(--brand1) 7%,var(--surface2));cursor:pointer}
+#sec-testseries .bk-drop.on{background:color-mix(in srgb,var(--brand1) 15%,var(--surface2));border-color:var(--brand1)}
+#sec-testseries .bk-drop-ic{font-size:34px;line-height:1}
+#sec-testseries .bk-drop b{font-size:15px}
+#sec-testseries .bk-drop small{color:var(--muted);font-size:11.5px}
+#sec-testseries .bk-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+#sec-testseries .bk-row{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#sec-testseries .bk-row.bad{border-color:color-mix(in srgb,var(--danger) 55%,var(--line))}
+#sec-testseries .bk-row.done{opacity:.6}
+#sec-testseries .bk-top{display:flex;align-items:center;gap:8px}
+#sec-testseries .bk-fn{flex:1;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-testseries .bk-ch{width:100%;font-weight:700}
+#sec-testseries .bk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#sec-testseries .bk-meta select{flex:1 1 130px;min-width:0}
+#sec-testseries .bk-err{font-size:12px;color:var(--danger);line-height:1.5}
+#sec-testseries .bk-prev summary{font-size:11.5px;color:var(--brand1);cursor:pointer;font-weight:600}
+#sec-testseries .bk-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-bottom:12px}
+#sec-testseries .bk-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#5B7CFA,#34B47C);transition:width .3s}
+#sec-testseries .bk-actions{display:flex;gap:10px;flex-wrap:wrap}
+#sec-testseries .bk-actions .primary{flex:1 1 200px}
+#sec-testseries .dur-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#sec-testseries .dur-chips button{flex:1 1 60px;min-height:38px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface2);color:var(--text);font-weight:700;font-size:12.5px;cursor:pointer}
+@media(max-width:640px){#sec-testseries .cat-pick,#sec-testseries .sr-form{grid-template-columns:1fr}#sec-testseries .seg button{flex:1 1 45%}#sec-testseries .bk-actions>*{flex:1 1 100%}}
 </style></head>
 <body>
 
@@ -405,31 +447,52 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </div></div>
 
 <div class="admin-section" id="sec-testseries">
-<div class="page-card"><h2>🧪 Add Test</h2>
-<div class="field"><label>Class / Series</label><select id="tsCls"></select></div>
-<div class="field"><label>Subject</label><select id="tsSub"></select></div>
-<div class="field" id="tsCatBox" hidden><label>Category</label><select id="tsCat"></select></div>
-<div class="field"><label>Chapter / test name (for one file or pasted text)</label><input id="tsChap" maxlength="90" placeholder="e.g. Light - Reflection"></div>
-<div class="field"><label>Time in minutes (empty = 1 minute per question)</label><input id="tsDur" type="number" min="1" max="600" placeholder="e.g. 20"></div>
+<div class="seg" id="tsMode"><button type="button" data-m="bulk" class="on">⚡ Bulk add</button><button type="button" data-m="single">Single add</button><button type="button" data-m="cats">🗂 Subcategories</button><button type="button" data-m="series">Series</button></div>
+
+<div class="page-card" id="tsBulkCard">
+<h2>⚡ Bulk add</h2>
+<form id="bkForm">
+<div class="field"><label>Category / Series *</label><select id="bkCls"></select></div>
+<div class="field"><label>Default subject</label><select id="bkSub"></select></div>
+<div class="field" id="bkSubCatF" hidden><label>Default subcategory</label><select id="bkSubCat"></select></div>
+<div class="field"><label>Time for the whole quiz (minutes)</label><input id="bkDur" type="number" inputmode="numeric" min="1" max="600" placeholder="e.g. 10, 30, 60 (empty = auto)"><div class="dur-chips" data-for="bkDur"><button type="button" data-v="1">1 min</button><button type="button" data-v="10">10 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="60">60 min</button></div></div>
+<div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="bkReplace" type="checkbox" style="width:auto" checked> Replace existing chapters</label></div>
+<label class="bk-drop" id="bkDrop"><input id="bkFiles" type="file" multiple hidden><span class="bk-drop-ic">📂</span><b>Choose files</b><small>.json .html .txt .csv .php — one test per file</small></label>
+<div id="bkList" class="bk-list"></div>
+<div id="bkProg" class="bk-prog" hidden><i></i></div>
+<div class="bk-actions"><button class="primary" id="bkGo" type="submit" disabled>⬆ Upload all</button><button class="secondary" id="bkClear" type="button" disabled>Clear list</button></div>
+</form></div>
+
+<div class="page-card" id="tsSingleCard" style="display:none"><h2>Test Series upload</h2>
+<div class="field"><label>Category / Series *</label><select id="tsCls"></select></div>
+<div class="field"><label>Subject *</label><select id="tsSub"></select></div>
+<div class="field" id="tsCatBox" hidden><label>Subcategory</label><select id="tsCat"></select></div>
+<div class="field"><label>Chapter name (for one file or pasted text)</label><input id="tsChap" maxlength="90" placeholder="e.g. Light - Reflection"></div>
+<div class="field"><label>Time for the whole quiz (minutes)</label><input id="tsDur" type="number" inputmode="numeric" min="1" max="600" placeholder="e.g. 20 (empty = 1 minute per question)"><div class="dur-chips" data-for="tsDur"><button type="button" data-v="1">1 min</button><button type="button" data-v="10">10 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="60">60 min</button></div></div>
 <div class="field"><label>File(s): .json .html .txt .csv .php — several files = one test per file (file name = test name)</label><input id="tsFile" type="file" multiple accept=".json,.html,.htm,.txt,.csv,.tsv,.php,.js,text/*,application/json"></div>
 <div class="field"><label>Or paste (JSON, or Q1. ... A) ... Answer: B)</label><textarea id="tsText" rows="4"></textarea></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsPreview">Preview</button><button class="mini secondary" type="button" id="tsSample">Sample JSON</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsPreview">Preview</button><button class="mini secondary" type="button" id="tsSample">⬇ Sample JSON</button></div>
 <div id="tsInfo" style="color:var(--muted);font-size:12.5px;margin:10px 0"></div><div id="tsPrev" class="admin-list"></div>
 <button class="primary" type="button" id="tsSave" hidden style="margin-top:10px">Save test(s)</button></div>
+
+<div class="page-card" id="tsCatCard" style="display:none"><h2>🗂 Subcategories</h2><p class="field-hint" style="margin:0 0 12px;color:var(--muted);font-size:12.5px;line-height:1.6">Add subcategories inside a subject, for example Hindi → Poetry, Prose, Grammar. When uploading a test, choose the category, then the subject, then the subcategory.</p>
+<div class="cat-pick"><div class="field"><label>Category</label><select id="ctCls"></select></div><div class="field"><label>Subject</label><select id="ctSub"></select></div></div>
+<form id="ctForm" class="cat-add"><input id="ctName" maxlength="120" placeholder="New subcategory (e.g. Poetry)" required autocomplete="off"><button class="primary" type="submit" id="ctAdd">Add</button></form>
+<div class="field-hint" style="margin:-4px 0 12px;color:var(--muted);font-size:12px">Tip: type several names separated by commas to add them together.</div>
+<div id="ctList" class="admin-list"></div></div>
+
+<div class="page-card" id="tsSeriesCard" style="display:none"><h2 id="srTitle">🗂 Add series</h2><form id="srForm" class="sr-form">
+<div class="field"><label>Series name *</label><input id="srName" required maxlength="40" placeholder="e.g. Class 11th / NEET"></div>
+<div class="field"><label>Tag line</label><input id="srTag" maxlength="50" placeholder="e.g. Bihar Board"></div>
+<div class="field"><label>Emoji</label><input id="srEmoji" maxlength="4" placeholder="🎓"></div>
+<div class="field"><label>Color</label><input id="srColor" type="color" value="#5B7CFA" style="height:44px;padding:4px"></div>
+<div class="field" style="grid-column:1/-1"><label>Subjects * (comma separated)</label><textarea id="srSubs" rows="3" required placeholder="📐 Math, 📖 Hindi, 🔬 Science"></textarea></div>
+<div class="bk-actions" style="grid-column:1/-1"><button class="primary" id="srSave" type="submit">Add series</button><button class="secondary" id="srCancel" type="button" hidden>Cancel</button></div></form></div>
+<div class="page-card" id="srListCard" style="display:none"><h2>All series <span id="srCount" style="color:var(--muted);font-weight:500"></span></h2><div id="srList" class="admin-list"></div></div>
+
 <div class="page-card"><h2>All Tests <span id="tsCount" style="color:var(--muted);font-weight:500"></span></h2>
 <div class="toolbar"><input class="search" id="tsSearch" placeholder="Search..."><select id="tsFilter"></select></div><div id="tsList" class="admin-list"></div></div>
 <div class="page-card"><h2>⚠️ Question Reports <span id="tsRepCount" style="color:var(--muted);font-weight:500"></span></h2><div id="tsReps" class="admin-list"></div></div>
-<div class="page-card"><h2>📚 Series &amp; Subjects</h2>
-<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Choose a series to edit it, or "Add New Series". One subject per line:<br><b>key | Name | emoji | #color | catKey:Category, catKey2:Category 2</b> (emoji, colour and categories are optional).</p>
-<div class="field"><label>Series</label><select id="tsSerSel"></select></div>
-<div class="field"><label>Key (class number or short name)</label><input id="tsSerKey" maxlength="20" placeholder="e.g. 11 or neet"></div>
-<div class="field"><label>Title</label><input id="tsSerLabel" maxlength="30" placeholder="Class 11th"></div>
-<div class="field"><label>Tag (small text)</label><input id="tsSerTag" maxlength="30" placeholder="Bihar Board"></div>
-<div class="field"><label>Emoji</label><input id="tsSerEmoji" maxlength="4" placeholder="🎓"></div>
-<div class="field"><label>Colour (#RRGGBB)</label><input id="tsSerColor" maxlength="7" placeholder="#5B7CFA"></div>
-<div class="field"><label>Subjects</label><textarea id="tsSerSubs" rows="6" placeholder="math | Math | ➗ | #5B7CFA&#10;hindi | Hindi | 📖 | #E5484D | poetry:Poetry, prose:Prose"></textarea></div>
-<div class="field"><label>Quick add subcategory (subject key : category key : category name)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tsQuickCat" placeholder="science : physics : Physics" style="flex:1;min-width:180px"><button class="mini secondary" type="button" id="tsQuickCatAdd">Add subcategory</button></div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsSerSave">Save series</button><button class="mini secondary" type="button" id="tsNewSer">＋ New series</button><button class="mini danger" type="button" id="tsSerDel">Hide / Delete</button></div></div>
 </div>
 <div class="admin-section" id="sec-settings"><div class="set-grid">
   <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
@@ -550,7 +613,7 @@ function openAdmin(){
   if(started)return;started=true;
   startUsers();
   const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0,testseries:0};
-  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>window.tsLoad&&window.tsLoad()};
+  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>tsLoad()};
   window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
   watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
@@ -1143,20 +1206,10 @@ $("bulkImport").onclick=async()=>{
   finally{b.disabled=false}
 };
 
-(async function(){
-  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
-})();
-});
-</script>
-<script>
+
 /* ---------- TEST SERIES (admin) ---------- */
-(function(){
-const $=id=>document.getElementById(id);
-async function safe(fn,fallback=null,timeout=9000){
-  try{return await withTimeout(Promise.resolve().then(fn),timeout)}
-  catch(err){console.error("TS load error:",err);return fallback}
-}
 const TS_DEF={"10":{label:"Class 10th",subjects:[["science","Science"],["sst","Social Science"],["hindi","Hindi"],["sanskrit","Sanskrit"],["math","Math"]]},"12":{label:"Class 12th",subjects:[["hindi","Hindi"],["english","English"],["math","Math"],["physics","Physics"],["chemistry","Chemistry"],["biology","Biology"]]}};
+const TS_STYLE={science:["🔬","#34B47C"],sst:["🌍","#F5A524"],hindi:["📖","#EC4899"],sanskrit:["🕉️","#F97316"],math:["📐","#06B6D4"],english:["🔤","#8B5CF6"],physics:["⚛️","#5B7CFA"],chemistry:["🧪","#F5A524"],biology:["🧬","#34B47C"]};
 let tsRaw={},tsMeta={},tsReps={},tsStage=[],tsEditKey="";
 const tsRe=/^[a-z0-9_-]{1,24}$/,tsCol=c=>/^#[0-9a-f]{6}$/i.test(c||"");
 
@@ -1169,7 +1222,7 @@ function tsSeries(){
       emoji:"📚",
       color:"#5B7CFA",
       builtin:1,
-      subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],emoji:"",color:"",subs:[]}))
+      subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],emoji:(TS_STYLE[x[0]]||[])[0]||"",color:(TS_STYLE[x[0]]||[])[1]||"",subs:[]}))
     };
   });
   Object.keys(tsRaw).forEach(k=>{
@@ -1230,14 +1283,14 @@ function tsOpts(sel,arr,keep){
 function tsFillFilter(){
   const sel=$("tsFilter"),old=sel.value;
   const series=tsSeries();
-  const opts=[['','All classes'],...Object.keys(series).map(k=>[String(k),series[k].label+" ("+k+")"])];
+  const opts=[['','All series'],...Object.keys(series).map(k=>[String(k),series[k].label])];
   sel.innerHTML=opts.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
   if(opts.some(x=>x[0]===old))sel.value=old;
 }
 
 function tsFillCls(){
   const m=tsSeries();
-  tsOpts($("tsCls"),[["","Select class / series"],...Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"])],1);
+  tsOpts($("tsCls"),[["","Select category / series"],...Object.keys(m).map(k=>[k,m[k].label])],1);
   tsFillSub();
 }
 function tsFillSub(){
@@ -1306,7 +1359,7 @@ function tsRenderList(){
     .sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
   $("tsCount").textContent="("+rows.length+")";
   $("tsList").innerHTML=rows.slice(0,150).map(([id,t])=>{const on=t.active!==false;
-    return`<div class="admin-row" data-id="${esc(id)}" style="display:block"><div><b>${esc(t.chapter||"Test")}</b> ${on?"":'<span class="tag-blocked">HIDDEN</span>'}<br><small style="color:var(--muted)">${esc(t.cls)} / ${esc(tsFix(t.cls,t.subject))}${t.sub?" / "+esc(t.sub):""} · ${t.count||"?"} Q · ⏱ ${t.duration?t.duration+" min":"auto"}</small></div>
+    return`<div class="admin-row" data-id="${esc(id)}" style="display:block"><div><b>${esc(t.chapter||"Test")}</b> ${on?"":'<span class="tag-blocked">HIDDEN</span>'}<br><small style="color:var(--muted)">${esc(tsLbl(String(t.cls)))} • ${esc(tsSubjNm(t.cls,t.subject))}${t.sub&&tsSubNm(String(t.cls),tsFix(t.cls,t.subject),t.sub)?" › "+esc(tsSubNm(String(t.cls),tsFix(t.cls,t.subject),t.sub)):""} · ${t.count||"?"} Q · ⏱ ${t.duration?t.duration+" min":"auto"}</small></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="mini secondary" data-act="tog">${on?"Hide":"Show"}</button><button class="mini secondary" data-act="dur">Time</button><button class="mini secondary" data-act="board">Reset board</button><button class="mini danger" data-act="del">Delete</button></div></div>`}).join("")||'<div class="empty">No tests yet</div>';
 }
 $("tsSearch").oninput=tsRenderList;$("tsFilter").onchange=tsRenderList;
@@ -1340,130 +1393,289 @@ $("tsReps").onclick=async e=>{
   }catch(err){toast("Failed — check Firebase rules","error")}
 };
 
-/* ----- Series & Subjects / Subcategories Editor ----- */
+/* ----- Modes · Subcategories · Series · Bulk add ----- */
+const SR_PAL=["#5B7CFA","#F5A524","#34B47C","#EC4899","#F97316","#06B6D4","#8B5CF6","#EF4444"];
+const tsSubjOf=c=>{const s=tsSeries()[c];return s?s.subjects:[]};
+const tsSubsOf=(c,sk)=>{const j=tsSubjOf(c).find(x=>x.key===sk);return j?j.subs:[]};
+const tsSubNm=(c,sk,k)=>{const f=tsSubsOf(c,sk).find(x=>x.key===k);return f?f.name:""};
+const tsLbl=c=>{const s=tsSeries()[c];return s?s.label:"Series "+c};
+const tsSubjNm=(c,sk)=>{const k=tsFix(c,sk),f=tsSubjOf(c).find(x=>x.key===k);return f?f.name:k};
+const subOpts=(c,sk,sel,none)=>'<option value="">'+esc(none||"None")+'</option>'+tsSubsOf(c,sk).map(x=>`<option value="${esc(x.key)}"${x.key===sel?" selected":""}>${esc(x.name)}</option>`).join("");
+const subjOpts=(c,sel)=>tsSubjOf(c).map(s=>`<option value="${esc(s.key)}"${s.key===sel?" selected":""}>${esc((s.emoji||(TS_STYLE[s.key]||[])[0]||"📝")+" "+s.name)}</option>`).join("");
+const clsOpts=()=>{const m=tsSeries();return Object.keys(m).map(k=>`<option value="${esc(k)}">${esc(m[k].label)}</option>`).join("")};
+const readDur=id=>{const raw=$(id).value.trim();if(!raw)return 0;const n=Math.round(+raw);return n>=1&&n<=600?n:null};
+const qRich=s=>typeof quizRich==="function"?quizRich(s):esc(s);
+const clearCache=()=>{try{HIMData.clear()}catch(x){}};
+
+document.querySelectorAll("#sec-testseries .dur-chips").forEach(box=>box.addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$(box.dataset.for).value=b.dataset.v}));
+
+function tsModeSet(m){
+  $("tsBulkCard").style.display=m==="bulk"?"":"none";
+  $("tsSingleCard").style.display=m==="single"?"":"none";
+  $("tsSeriesCard").style.display=$("srListCard").style.display=m==="series"?"":"none";
+  $("tsCatCard").style.display=m==="cats"?"":"none";
+  if(m==="cats"){ctFillSub();ctRender()}
+  document.querySelectorAll("#tsMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+}
+$("tsMode").onclick=e=>{const b=e.target.closest("button[data-m]");if(b)tsModeSet(b.dataset.m)};
+
+/* testSeries/<id> = {label,tag,emoji,color,createdAt,subjects:[{key,name,emoji,color,subs:[{key,name}]}]} */
+function srSerialize(k){
+  const c=tsSeries()[k],old=(tsRaw[k]&&typeof tsRaw[k]==="object"&&!tsRaw[k].deleted)?tsRaw[k]:{},built=!!TS_DEF[k];
+  const o={label:c.label,tag:c.tag||"",createdAt:old.createdAt||(built?"":new Date().toISOString()),
+    subjects:c.subjects.map(x=>{const st=TS_STYLE[x.key]||[],r={key:x.key,name:x.name,emoji:x.emoji||st[0]||"📝",color:x.color||st[1]||"#5B7CFA"};if(x.subs&&x.subs.length)r.subs=x.subs.map(y=>({key:y.key,name:y.name}));return r})};
+  if(!built||old.color)o.color=old.color||c.color||"#5B7CFA";
+  if(!built||old.emoji)o.emoji=old.emoji||c.emoji||"📚";
+  return o;
+}
+async function srPersist(k,mutate){
+  const rec=srSerialize(k);if(mutate)mutate(rec);
+  await withTimeout(testDb.ref("testSeries/"+k).set(rec),10000);
+  tsRaw[k]=rec;clearCache();return rec;
+}
+const srErr=e=>/permission/i.test(String(e&&e.message))?"Firebase rules blocked the write (testSeries)":"Could not save";
+function tsRefreshAll(){tsFillCls();tsFillFilter();tsFillSer();tsRenderList()}
+
+/* ---- Subcategories manager ---- */
+function ctFillSub(){
+  const cur=$("ctSub").value,list=tsSubjOf($("ctCls").value);
+  $("ctSub").innerHTML=subjOpts($("ctCls").value);
+  if(list.some(s=>s.key===cur))$("ctSub").value=cur;
+}
+function ctRender(){
+  const k=$("ctCls").value,sk=$("ctSub").value,subs=tsSubsOf(k,sk);
+  $("ctList").innerHTML=subs.map(x=>{const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k&&tsFix(t.cls,t.subject)===sk&&t.sub===x.key).length;
+    return `<div class="admin-row" data-k="${esc(x.key)}"><div class="mod-row"><div class="cat-dot">${esc(String(x.name).charAt(0).toUpperCase())}</div><div class="meta"><b>${esc(x.name)}</b><small>${n} test${n===1?"":"s"}</small></div></div><div class="mini-actions"><button class="mini danger" data-act="del" type="button" title="Delete subcategory" aria-label="Delete subcategory">🗑</button></div></div>`}).join("")||'<div class="empty">No subcategories in this subject yet</div>';
+}
+$("ctCls").onchange=()=>{ctFillSub();ctRender()};$("ctSub").onchange=ctRender;
+$("ctForm").onsubmit=async e=>{
+  e.preventDefault();
+  const k=$("ctCls").value,sk=$("ctSub").value;
+  if(!k||!sk||!tsSubjOf(k).some(x=>x.key===sk))return toast("Select a category and a subject first","error");
+  const have=tsSubsOf(k,sk).map(x=>({key:x.key,name:x.name})),names=$("ctName").value.split(/[,\n]+/).map(x=>x.trim().slice(0,30)).filter(Boolean);
+  if(!names.length)return;
+  let added=0;
+  names.forEach(nm=>{
+    if(have.some(x=>x.name.toLowerCase()===nm.toLowerCase()))return;
+    let key=nm.toLowerCase().replace(/[^a-z0-9]+/g,"")||("c"+Date.now().toString(36)+added);
+    while(have.some(x=>x.key===key))key+="x";
+    have.push({key,name:nm});added++;
+  });
+  if(!added)return toast("Those subcategories already exist","error");
+  $("ctAdd").disabled=true;
+  try{await srPersist(k,rec=>{rec.subjects.find(x=>x.key===sk).subs=have});$("ctName").value="";toast(added+" subcategor"+(added>1?"ies":"y")+" added ✓")}
+  catch(err){toast(srErr(err),"error")}
+  $("ctAdd").disabled=false;tsRefreshAll();
+};
+$("ctList").onclick=async e=>{
+  const b=e.target.closest("[data-act=del]");if(!b)return;
+  const k=$("ctCls").value,sk=$("ctSub").value,key=b.closest("[data-k]").dataset.k,sub=tsSubsOf(k,sk).find(x=>x.key===key);
+  if(!sub)return;
+  const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k&&tsFix(t.cls,t.subject)===sk&&t.sub===key).length;
+  if(!await askConfirm('Delete subcategory "'+sub.name+'"?',n?n+" test"+(n>1?"s":"")+' will stay in the subject without a subcategory.':"This subcategory has no tests.","Delete"))return;
+  try{await srPersist(k,rec=>{const s=rec.subjects.find(x=>x.key===sk);s.subs=(s.subs||[]).filter(x=>x.key!==key);if(!s.subs.length)delete s.subs});toast("Subcategory deleted ✓")}
+  catch(err){toast("Could not delete","error")}
+  tsRefreshAll();
+};
+
+/* ---- Series manager ---- */
+let srEdit=null;
+function srParse(text,old){
+  const used=new Set(),out=[];
+  String(text).split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).forEach((raw,i)=>{
+    const m=raw.match(/^((?:\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)+)\s*(.*)$/u),name=(m?m[2]:raw).trim();
+    if(!name)return;
+    const prev=old.find(s=>s.name.toLowerCase()===name.toLowerCase());
+    let key=prev?prev.key:(name.toLowerCase().replace(/[^a-z0-9]+/g,"")||"s"+(i+1));
+    while(used.has(key))key+="x";used.add(key);
+    const o={key,name:name.slice(0,30),emoji:m?m[1]:((prev&&prev.emoji)||(TS_STYLE[key]||[])[0]||"📝"),color:(prev&&prev.color)||(TS_STYLE[key]||[])[1]||SR_PAL[out.length%SR_PAL.length]};
+    if(prev&&prev.subs&&prev.subs.length)o.subs=prev.subs.map(x=>({key:x.key,name:x.name}));
+    out.push(o);
+  });
+  return out.slice(0,24);
+}
+function srReset(){srEdit=null;$("srForm").reset();$("srColor").value="#5B7CFA";$("srTitle").textContent="🗂 Add series";$("srSave").textContent="Add series";$("srCancel").hidden=true}
+function srRender(){
+  const m=tsSeries(),keys=Object.keys(m);$("srCount").textContent="("+keys.length+")";
+  $("srList").innerHTML=keys.map(k=>{
+    const c=m[k],n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k).length,col=tsCol(c.color)?c.color:"#5B7CFA";
+    return `<div class="admin-row" data-k="${esc(k)}"><div class="mod-row"><div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,${col},#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;color:#fff;font-weight:800">${c.builtin?esc(k):esc(c.emoji||"📚")}</div><div class="meta"><b>${esc(c.label)}</b><small>${c.subjects.length} subjects • ${n} tests${c.builtin?" • Default":""}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="edit" type="button" title="Edit">✏️</button><button class="mini danger" data-act="del" type="button" title="Delete">🗑</button></div></div>`}).join("")||'<div class="empty">No series</div>';
+}
+$("srForm").onsubmit=async e=>{
+  e.preventDefault();
+  const m=tsSeries(),label=$("srName").value.trim(),subs=srParse($("srSubs").value,srEdit&&m[srEdit]?m[srEdit].subjects:[]);
+  if(!label||!subs.length)return toast("Enter a name and subjects","error");
+  const id=srEdit||testDb.ref("testSeries").push().key,old=(tsRaw[id]&&!tsRaw[id].deleted)?tsRaw[id]:{};
+  const data={label:label.slice(0,40),tag:$("srTag").value.trim().slice(0,50),emoji:($("srEmoji").value.trim()||"📚").slice(0,4),color:$("srColor").value,subjects:subs,createdAt:old.createdAt||new Date().toISOString()};
+  $("srSave").disabled=true;
+  try{
+    await withTimeout(testDb.ref("testSeries/"+id).set(data),10000);
+    tsRaw[id]=data;clearCache();
+    toast(srEdit?"Series updated ✓":"Series added ✓");srReset();tsRefreshAll();
+  }catch(err){toast(srErr(err),"error")}
+  $("srSave").disabled=false;
+};
+$("srCancel").onclick=srReset;
+$("srList").onclick=async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const k=b.closest("[data-k]").dataset.k,c=tsSeries()[k];if(!c)return;
+  if(b.dataset.act==="edit"){
+    srEdit=k;$("srName").value=c.label;$("srTag").value=c.tag||"";$("srEmoji").value=c.builtin&&!(tsRaw[k]&&tsRaw[k].emoji)?"":(c.emoji||"");$("srColor").value=tsCol(c.color)?c.color:"#5B7CFA";
+    $("srSubs").value=c.subjects.map(s=>(s.emoji||(TS_STYLE[s.key]||[])[0]||"📝")+" "+s.name).join(", ");
+    $("srTitle").textContent="✏️ Edit series";$("srSave").textContent="Save changes";$("srCancel").hidden=false;
+    $("srForm").scrollIntoView({behavior:"smooth",block:"center"});return;
+  }
+  const ids=Object.keys(tsMeta).filter(id=>tsMeta[id]&&String(tsMeta[id].cls)===k);
+  if(!await askConfirm("Delete "+c.label+"?",ids.length+" test"+(ids.length===1?"":"s")+" will be deleted too.","Delete"))return;
+  try{
+    for(let i=0;i<ids.length;i+=20){
+      const up={};ids.slice(i,i+20).forEach(id=>{up["testMeta/"+id]=null;up["testQs/"+id]=null;up["testBoard/"+id]=null});
+      await withTimeout(testDb.ref().update(up),20000);
+      ids.slice(i,i+20).forEach(id=>{delete tsMeta[id]});
+    }
+    if(TS_DEF[k]){const d={deleted:true,createdAt:(tsRaw[k]&&tsRaw[k].createdAt)||new Date().toISOString()};await withTimeout(testDb.ref("testSeries/"+k).set(d),10000);tsRaw[k]=d}
+    else{await withTimeout(testDb.ref("testSeries/"+k).remove(),10000);delete tsRaw[k]}
+    if(srEdit===k)srReset();clearCache();
+    toast("Series deleted ✓");tsRefreshAll();tsRenderReps();
+  }catch(err){toast("Could not delete","error")}
+};
+
+/* ---- Series dropdowns for bulk add / subcategories (called from tsLoad) ---- */
 function tsFillSer(){
-  const m=tsSeries(),keys=Object.keys(m);
-  $("tsSerSel").innerHTML='<option value="">➕ Add New Series</option>'+keys.map(k=>`<option value="${esc(k)}">${esc((m[k]||TS_DEF[k]).label)} (${esc(k)})</option>`).join("");
-  $("tsSerSel").value=keys.includes(tsEditKey)?tsEditKey:"";
-  tsSerForm();
+  const keep=id=>{const el=$(id),v=el.value;el.innerHTML=clsOpts();el.value=[...el.options].some(o=>o.value===v)?v:((el.options[0]||{}).value||"")};
+  keep("bkCls");keep("ctCls");
+  bkFillSub();ctFillSub();ctRender();srRender();
 }
 
-function tsSerForm(){
-  const k=$("tsSerSel").value;
-  tsEditKey=k;
-  const s=k?(tsSeries()[k]||{label:"",tag:"",emoji:"",color:"",subjects:[]}):{label:"",tag:"",emoji:"",color:"",subjects:[]};
-  $("tsSerKey").value=k;
-  $("tsSerKey").disabled=!!k && !!TS_DEF[k]; 
-  $("tsSerLabel").value=s.label||"";
-  $("tsSerTag").value=s.tag||"";
-  $("tsSerEmoji").value=s.emoji||"";
-  $("tsSerColor").value=s.color||"";
-  
-  $("tsSerSubs").value=s.subjects.map(x=>[
-    x.key,
-    x.name,
-    x.emoji||"",
-    x.color||"",
-    (x.subs||[]).map(y=>y.key+":"+y.name).join(", ")
-  ].join(" | ").replace(/( \| )+$/,"")).join("\n");
-  
-  $("tsSerDel").textContent=k&&TS_DEF[k]?"Hide":"Delete";
-  $("tsSerDel").hidden=!k;
+/* ---- Bulk add: many files -> many tests (testMeta/<id> + testQs/<id>) ---- */
+const BK_KW=[["sst",/social|sst|samajik|सामाजिक|history|itihas|इतिहास|geograph|bhugol|भूगोल|civics|economics|political|राजनीति|अर्थशास्त्र/i],["physics",/phys|bhautik|भौतिक/i],["chemistry",/chem|rasayan|रसायन/i],["biology",/bio|jeev|जीव/i],["science",/science|sci\b|vigyan|विज्ञान|phys|chem|bio|भौतिक|रसायन|जीव/i],["sanskrit",/sanskrit|sanskrt|संस्कृत/i],["hindi",/hindi|हिन्दी|हिंदी/i],["english",/engl/i],["math",/math|ganit|गणित/i]];
+let bkItems=[],bkBusy=false;
+function bkDetect(name){const subs=tsSubjOf($("bkCls").value).map(s=>s.key);for(const [k,re] of BK_KW)if(re.test(name)&&subs.includes(k))return k;return null}
+function bkChapter(fn){
+  let n=fn.replace(/\.[a-z0-9]+$/i,"").replace(/[_]+/g," ").replace(/\b(no ?images?|with ?images?|final|copy|new)\b/gi," ");
+  for(const [,re] of BK_KW)n=n.replace(new RegExp("^\\s*(?:"+re.source+")[a-z]*[\\s\\-:.]*","i"),"");
+  n=n.replace(/\s+/g," ").trim().replace(/^ch(?:apter)?[\s.\-]*(\d+)(?:\s*[-:]\s*|\s+)?(.*)$/i,(m,d,rest)=>"Chapter "+d+(rest.trim()?" - "+rest.trim():""));
+  return (n||fn.replace(/\.[a-z0-9]+$/i,"")).trim().slice(0,90);
 }
-
-$("tsSerSel").onchange=tsSerForm;
-$("tsNewSer").onclick=()=>{$("tsSerSel").value="";tsSerForm();$("tsSerKey").focus()};
-$("tsQuickCatAdd").onclick=()=>{
-  const raw=$("tsQuickCat").value.trim();
-  const p=raw.split(":").map(x=>x.trim());
-  if(p.length<3||!p[0]||!p[1]||!p.slice(2).join(":").trim())return toast("Format: subjectKey : categoryKey : category name","error");
-  const [subjectKey,catKey]=p,catName=p.slice(2).join(":").trim();
-  if(!tsRe.test(subjectKey.toLowerCase())||!tsRe.test(catKey.toLowerCase()))return toast("Use a-z, 0-9, _ or - for keys","error");
-  const lines=$("tsSerSubs").value.split("\n");let found=false;
-  for(let i=0;i<lines.length;i++){
-    const cells=lines[i].split("|").map(x=>x.trim());
-    if((cells[0]||"").toLowerCase()===subjectKey.toLowerCase()){
-      const cats=(cells[4]||"").split(",").map(x=>x.trim()).filter(Boolean);
-      if(cats.some(x=>x.split(":")[0].trim().toLowerCase()===catKey.toLowerCase()))return toast("This subcategory key already exists","error");
-      cats.push(catKey.toLowerCase()+":"+catName);
-      while(cells.length<5)cells.push("");cells[4]=cats.join(", ");lines[i]=cells.join(" | ");found=true;break;
+const bkKey=(c,s,ch,sc)=>c+"|"+s+"|"+(sc||"")+"|"+String(ch||"").trim().toLowerCase();
+function bkFind(cls,sub,ch,sc){const k=bkKey(cls,sub,ch,sc);for(const [id,t] of Object.entries(tsMeta))if(t&&bkKey(String(t.cls),tsFix(t.cls,t.subject),t.chapter,t.sub)===k)return {id,t};return null}
+function bkState(it){
+  if(it.state==="done")return ["g","✅ uploaded"];
+  if(it.state==="up")return ["","⏳ uploading..."];
+  if(it.state==="fail")return ["r","❌ "+(it.msg||"fail")];
+  if(it.err)return ["r","❌ "+it.err];
+  const ch=it.chapter.trim();if(!ch)return ["r","⚠ enter a chapter name"];
+  const cls=$("bkCls").value,k=bkKey(cls,it.subject,ch,it.sc);
+  if(bkItems.some(x=>x!==it&&!x.err&&x.state!=="done"&&bkKey(cls,x.subject,x.chapter,x.sc)===k&&bkItems.indexOf(x)<bkItems.indexOf(it)))return ["r","⚠ same chapter appears twice in the list — rename one"];
+  const ex=bkFind(cls,it.subject,ch,it.sc);
+  if(ex)return $("bkReplace").checked?["y","🔄 will replace"]:["","⏭ skip (already exists)"];
+  return ["g","✨ new"];
+}
+const bkReady=it=>{if(it.err||it.state==="done"||it.state==="up")return false;const s=bkState(it)[1];return s.startsWith("✨")||s.startsWith("🔄")||it.state==="fail"};
+function bkFooter(){
+  const n=bkItems.filter(bkReady).length;
+  $("bkGo").disabled=bkBusy||!n;$("bkGo").textContent=bkBusy?"⏳ Uploading...":(n?"⬆ Upload "+n+" test"+(n>1?"s":""):"⬆ Upload all");
+  $("bkClear").disabled=bkBusy||!bkItems.length;
+}
+function bkPaint(it){
+  const row=$("bkList").querySelector(`[data-i="${bkItems.indexOf(it)}"]`);if(!row)return;
+  const st=bkState(it),b=row.querySelector(".bk-st");if(b){b.className="mpill bk-st "+st[0];b.textContent=st[1]}
+  row.classList.toggle("bad",st[0]==="r"&&!!it.err);row.classList.toggle("done",it.state==="done");
+  bkFooter();
+}
+function bkRender(){
+  const cls=$("bkCls").value;
+  $("bkList").innerHTML=bkItems.map((it,i)=>{
+    const q=it.parsed?it.parsed.questions[0]:null,st=bkState(it),w=it.parsed?(it.parsed.warnings||[]):[];
+    return `<div class="bk-row${it.err?" bad":""}" data-i="${i}"><div class="bk-top"><div class="bk-fn">📄 ${esc(it.name)}</div><button type="button" class="mini danger" data-act="rm" title="Remove" aria-label="Remove">✕</button></div>
+    ${it.err?`<div class="bk-err">${esc(it.err)}</div>`:`<input class="bk-ch" value="${esc(it.chapter)}" maxlength="90" placeholder="Chapter name" ${bkBusy?"disabled":""}>
+    <div class="bk-meta"><select class="bk-sb" aria-label="Subject">${subjOpts(cls,it.subject)}</select>${tsSubsOf(cls,it.subject).length?`<select class="bk-sc" aria-label="Subcategory">${subOpts(cls,it.subject,it.sc,"No subcategory")}</select>`:""}<span class="mpill g">${it.parsed.questions.length} Q</span>${w.length?`<span class="mpill y">${w.length} skip</span>`:""}<span class="mpill bk-st ${st[0]}">${esc(st[1])}</span></div>
+    <details class="bk-prev"><summary>Preview</summary>${q?`<div style="font-size:12.5px;margin-top:6px"><b>${qRich(q.q)}</b>${q.o.map((t,k)=>`<div style="padding:2px 0;${k===q.a?"color:var(--success);font-weight:700":"color:var(--muted)"}">${"ABCDEF"[k]}. ${qRich(t)}${k===q.a?" ✓":""}</div>`).join("")}</div>`:""}${w.length?`<div style="font-size:12px;color:var(--danger);margin-top:6px">${w.slice(0,4).map(esc).join("<br>")}${w.length>4?"<br>...":""}</div>`:""}</details>`}</div>`}).join("");
+  bkFooter();
+}
+function bkFillSubCat(){const c=$("bkCls").value,sb=$("bkSub").value,has=tsSubsOf(c,sb).length>0;$("bkSubCatF").hidden=!has;$("bkSubCat").innerHTML=has?subOpts(c,sb,"","None (no subcategory)"):""}
+function bkFillSub(){const c=$("bkCls").value,cur=$("bkSub").value;$("bkSub").innerHTML=subjOpts(c);if(tsSubjOf(c).some(s=>s.key===cur))$("bkSub").value=cur;bkFillSubCat()}
+const bkDefSc=it=>{const l=tsSubsOf($("bkCls").value,it.subject);return !$("bkSubCatF").hidden&&l.some(x=>x.key===$("bkSubCat").value)?$("bkSubCat").value:""};
+$("bkCls").onchange=()=>{bkFillSub();bkItems.forEach(it=>{it.det=bkDetect(it.name);it.subject=it.det||$("bkSub").value;it.sc=bkDefSc(it)});bkRender()};
+$("bkSub").onchange=()=>{bkFillSubCat();bkItems.forEach(it=>{if(!it.det&&!it.manual)it.subject=$("bkSub").value;if(!it.scManual)it.sc=bkDefSc(it)});bkRender()};
+$("bkSubCat").onchange=()=>{bkItems.forEach(it=>{if(!it.scManual)it.sc=bkDefSc(it)});bkRender()};
+$("bkReplace").onchange=()=>bkItems.forEach(bkPaint);
+async function bkAdd(files){
+  files=[...files].filter(f=>f&&f.name);if(!files.length)return;
+  if(typeof parseQuizFile!=="function")return toast("quiz-parser.js did not load","error");
+  if(!$("bkCls").value)return toast("Create or choose a series first","error");
+  files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}));
+  $("bkGo").disabled=true;$("bkGo").textContent="⏳ Reading files...";
+  for(const f of files){
+    if(bkItems.some(x=>x.name===f.name&&x.size===f.size))continue;
+    const it={name:f.name,size:f.size,det:bkDetect(f.name),manual:false,state:"",chapter:bkChapter(f.name)};
+    it.subject=it.det||$("bkSub").value;it.sc=bkDefSc(it);
+    try{
+      if(f.size>5*1024*1024)throw new Error("File is larger than 5 MB");
+      it.parsed=parseQuizFile(await f.text(),f.name);
+      if(!it.parsed||!it.parsed.questions||!it.parsed.questions.length)throw new Error("No questions found");
+    }catch(e){it.err=String(e&&e.message||e).slice(0,160)}
+    bkItems.push(it);
+  }
+  bkRender();
+  const ok=bkItems.filter(x=>!x.err).length,bad=bkItems.length-ok;
+  toast(ok+" file ready"+(bad?" • "+bad+" had no questions":""),bad&&!ok?"error":undefined);
+}
+$("bkFiles").onchange=async e=>{await bkAdd(e.target.files);e.target.value=""};
+const bkDrop=$("bkDrop");
+["dragenter","dragover"].forEach(ev=>bkDrop.addEventListener(ev,e=>{e.preventDefault();bkDrop.classList.add("on")}));
+["dragleave","drop"].forEach(ev=>bkDrop.addEventListener(ev,e=>{e.preventDefault();bkDrop.classList.remove("on")}));
+bkDrop.addEventListener("drop",e=>bkAdd(e.dataTransfer.files));
+$("bkList").addEventListener("input",e=>{
+  const row=e.target.closest(".bk-row");if(!row||!e.target.classList.contains("bk-ch"))return;
+  bkItems[+row.dataset.i].chapter=e.target.value;bkItems.forEach(bkPaint);
+});
+$("bkList").addEventListener("change",e=>{
+  const row=e.target.closest(".bk-row");if(!row)return;
+  const it=bkItems[+row.dataset.i];
+  if(e.target.classList.contains("bk-sb")){it.subject=e.target.value;it.manual=true;it.sc=bkDefSc(it);it.scManual=false;bkRender()}
+  else if(e.target.classList.contains("bk-sc")){it.sc=e.target.value;it.scManual=true;bkItems.forEach(bkPaint)}
+});
+$("bkList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-act=rm]");if(!b||bkBusy)return;
+  bkItems.splice(+b.closest(".bk-row").dataset.i,1);bkRender();
+});
+$("bkClear").onclick=()=>{if(bkBusy)return;bkItems=[];bkRender();$("bkProg").hidden=true};
+$("bkForm").onsubmit=async e=>{
+  e.preventDefault();if(bkBusy)return;
+  const todo=bkItems.filter(bkReady);if(!todo.length)return;
+  const cls=$("bkCls").value,dur=readDur("bkDur"),base=Date.now(),prog=$("bkProg");
+  if(dur===null)return toast("Quiz time must be 1 to 600 minutes","error");
+  bkBusy=true;prog.hidden=false;prog.firstElementChild.style.width="0%";bkRender();
+  let ok=0,fail=0,fresh=0;
+  for(let n=0;n<todo.length;n++){
+    const it=todo[n];it.state="up";bkPaint(it);
+    try{
+      const ch=it.chapter.trim().slice(0,90),ex=bkFind(cls,it.subject,ch,it.sc),id=ex?ex.id:testDb.ref("testMeta").push().key,old=ex?ex.t:{};
+      const count=it.parsed.questions.length;
+      const meta=Object.assign({},old,{cls,subject:it.subject,chapter:ch,count,active:old.active!==false,createdAt:old.createdAt||new Date(base-(fresh++)*1000).toISOString()});
+      if(it.sc)meta.sub=it.sc;else delete meta.sub;
+      if(dur)meta.duration=dur;
+      const up={};up["testMeta/"+id]=meta;up["testQs/"+id]=it.parsed.questions;
+      try{await withTimeout(testDb.ref().update(up),30000)}
+      catch(er){if(/timed out/i.test(String(er&&er.message)))await withTimeout(testDb.ref().update(up),30000);else throw er}
+      tsMeta[id]=meta;it.state="done";ok++;
+    }catch(err){
+      console.error("Bulk upload:",err);const m=String(err&&err.message||err);
+      it.state="fail";it.msg=/permission/i.test(m)?"Firebase rules blocked the write":/timed out/i.test(m)?"slow network — please try again":m.slice(0,70);fail++;
     }
+    bkPaint(it);prog.firstElementChild.style.width=Math.round((n+1)/todo.length*100)+"%";
   }
-  if(!found)return toast("Subject key not found. Add that subject line first.","error");
-  $("tsSerSubs").value=lines.join("\n");$("tsQuickCat").value="";toast("Subcategory added to draft. Press Save series.");
+  bkBusy=false;clearCache();
+  bkItems=bkItems.filter(x=>x.state!=="done");bkRender();
+  setTimeout(()=>{if(!bkBusy)prog.hidden=true},1500);
+  toast(ok+" test uploaded ✓"+(fail?" • "+fail+" failed (see the list)":""),fail&&!ok?"error":undefined);
+  tsLoad();
 };
 
-$("tsSerSave").onclick=async()=>{
-  const key=($("tsSerKey").value||"").trim().toLowerCase(),label=$("tsSerLabel").value.trim();
-  if(!/^[a-z0-9_-]{1,20}$/.test(key))return toast("Series Key: a-z, 0-9, - _ (max 20 chars)","error");
-  if(!label)return toast("Enter a title","error");
-  const col=$("tsSerColor").value.trim();if(col&&!tsCol(col))return toast("Colour must look like #5B7CFA","error");
-  
-  const subjects=[],seen={};
-  for(const line of $("tsSerSubs").value.split("\n").map(x=>x.trim()).filter(Boolean)){
-    const p=line.split("|").map(x=>x.trim()),k=(p[0]||"").toLowerCase();
-    if(!tsRe.test(k)||!p[1])return toast("Subject format wrong in line: "+line.slice(0,40),"error");
-    if(seen[k])return toast("Repeated subject key: "+k,"error");
-    seen[k]=1;
-    if(p[3]&&!tsCol(p[3]))return toast("Bad colour in: "+k,"error");
-    
-    const subs=[];
-    if(p[4]) {
-      for(const c of p[4].split(",").map(x=>x.trim()).filter(Boolean)){
-        const i=c.indexOf(":"),ck=(i>0?c.slice(0,i):c).trim().toLowerCase(),cn=(i>0?c.slice(i+1):c).trim();
-        if(!tsRe.test(ck)||!cn)return toast("Subcategory format wrong: "+c,"error");
-        subs.push({key:ck,name:cn.slice(0,40)});
-      }
-    }
-    const o={key:k,name:p[1].slice(0,40)};
-    if(p[2])o.emoji=p[2].slice(0,4);
-    if(p[3])o.color=p[3];
-    if(subs.length)o.subs=subs;
-    subjects.push(o);
-  }
-  if(!subjects.length)return toast("Add at least one subject","error");
-  
-  const rec={
-    label:label.slice(0,30),
-    tag:$("tsSerTag").value.trim().slice(0,30),
-    emoji:$("tsSerEmoji").value.trim().slice(0,4)|| "🎓",
-    subjects,
-    createdAt:(tsRaw[key]&&tsRaw[key].createdAt)||new Date().toISOString()
-  };
-  if(col)rec.color=col;
-  
-  try{
-    await withTimeout(testDb.ref("testSeries/"+key).set(rec),8000);
-    tsRaw[key]=rec;
-    tsEditKey=key;
-    toast("Series saved successfully ✓");
-    tsFillCls();
-    tsFillFilter();
-    tsFillSer();
-  }catch(e){
-    toast("Could not save — check Firebase rules","error");
-  }
-};
-
-$("tsSerDel").onclick=async()=>{
-  const k=$("tsSerSel").value;if(!k)return;
-  const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k).length;
-  if(!await askConfirm((TS_DEF[k]?"Hide":"Delete")+" this series?",n?n+" test(s) will be hidden or removed.":"",TS_DEF[k]?"Hide":"Delete"))return;
-  try{
-    if(TS_DEF[k])await testDb.ref("testSeries/"+k).set({deleted:true,createdAt:(tsRaw[k]&&tsRaw[k].createdAt)||new Date().toISOString()});
-    else await testDb.ref("testSeries/"+k).remove();
-    if(TS_DEF[k])tsRaw[k]={deleted:true};else delete tsRaw[k];
-    tsEditKey="";
-    toast("Done ✓");
-    tsFillCls();
-    tsFillFilter();
-    tsFillSer();
-  }catch(e){
-    toast("Failed — check Firebase rules","error");
-  }
-};
-
-/* expose for the first script's lazy loader */
-window.tsLoad=tsLoad;
+(async function(){
+  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
 })();
-</script></body></html>
+});
+</script>
+</body></html>
