@@ -1,0 +1,1469 @@
+<!doctype html><html lang="en"><head>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="nav.js"></script><script defer src="quiz-parser.js"></script>
+<style>
+/* --- ADVANCED MULTI-LAYER TECH SPLASH SCREEN FOR ADMIN --- */
+#splashScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #030509;
+    background-image: 
+        radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(0, 242, 254, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 30px 30px, 30px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+    transition: opacity 0.6s ease;
+}
+
+.splash-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 280px;
+}
+
+.ring-container {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.radar-ring-1 {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 242, 254, 0.2);
+    box-shadow: 0 0 30px rgba(0, 242, 254, 0.1), inset 0 0 15px rgba(0, 242, 254, 0.05);
+}
+
+.radar-ring-2 {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px dashed rgba(127, 0, 255, 0.4);
+    animation: spinReverse 10s linear infinite;
+}
+
+.spinning-neon-ring {
+    position: absolute;
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #00f2fe, #7f00ff, #00ffcc, #00f2fe);
+    -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    animation: spinRing 1.5s linear infinite;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
+}
+
+@keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+    0% { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+}
+
+.splash-app-icon {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    background: rgba(11, 15, 25, 0.95);
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 25px rgba(0, 242, 254, 0.4);
+    z-index: 2;
+    border: 1px solid rgba(0, 242, 254, 0.5);
+}
+
+.splash-app-icon img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.splash-app-title {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: #ffffff;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    font-family: sans-serif;
+    text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
+.progress-bar-container {
+    width: 220px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.6);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7f00ff, #00f2fe);
+    box-shadow: 0 0 12px #00f2fe;
+    transition: width 0.1s linear;
+}
+
+.splash-system-status {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #8b9bb4;
+    text-transform: uppercase;
+    font-family: sans-serif;
+}
+
+.splash-system-status span {
+    color: #00f2fe;
+    font-weight: 700;
+}
+
+.splash-sub-text {
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+    color: #4a5d78;
+    text-transform: uppercase;
+    margin-top: 6px;
+    font-family: sans-serif;
+}
+
+/* --- COLORFUL THEME OVERRIDES --- */
+:root {
+    --card-border: rgba(0, 242, 254, 0.25) !important;
+    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
+}
+
+.admin .page-card, .stat, header.topbar, .atabs, .chat-admin {
+    border: 1px solid rgba(0, 242, 254, 0.25) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
+}
+
+.admin{max-width:1180px}
+.atabs{position:sticky;top:calc(56px + var(--safe-t));z-index:15;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.atabs::-webkit-scrollbar{display:none}
+.atab{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;position:relative;transition:background .15s,color .15s}
+.atab:hover{background:var(--surface2);color:var(--text)}
+.atab.active{background:color-mix(in srgb,var(--brand1) 14%,transparent);color:var(--brand1)}
+.tab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tab-badge[hidden]{display:none}
+.abody{padding:18px 16px calc(40px + var(--safe-b))}
+.admin-section{display:none}.admin-section.active{display:block}
+.toolbar{display:flex;gap:10px;margin-bottom:12px}
+.av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);font-weight:700;font-size:14px}
+.urow{display:flex;align-items:center;gap:12px}
+.urow .meta{min-width:0}
+.urow b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow small{display:block;color:var(--muted);font-size:11.5px}
+.tag-blocked{color:var(--danger);font-weight:700}
+.admin .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.admin>div#panel{padding:0}
+.admin .stat{text-align:left;padding:18px 14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 14px;display:flex;align-items:center;gap:14px}
+.stat .si{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 13%,transparent);color:var(--brand1);flex-shrink:0}
+.stat b{display:block;font-size:24px;font-weight:700;line-height:1.1}
+.stat small{color:var(--muted);font-size:12px}
+.chat-admin{display:grid;grid-template-columns:320px 1fr;gap:0;height:calc(100vh - 210px);height:calc(100dvh - 210px);min-height:420px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.chat-side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.chat-side h2{font-size:14px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chat-users{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:0;padding:0}
+.chat-user{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 16px;gap:12px}
+.chat-user::before{display:none}
+.chat-user:hover{background:var(--surface2)}
+.chat-user.active{background:color-mix(in srgb,var(--brand1) 10%,transparent);box-shadow:inset 3px 0 0 var(--brand1)}
+.chat-user .cu-main{min-width:0;flex:1}
+.chat-user .cu-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chat-user b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-user .cu-time{font-size:10.5px;color:var(--muted);flex-shrink:0}
+.chat-user small{max-width:none;margin-top:2px;font-size:12px}
+.chat-user.unread b,.chat-user.unread small{color:var(--text);font-weight:700}
+.chat-user.unread .cu-time{color:var(--brand1);font-weight:700}
+.udot{width:9px;height:9px;border-radius:50%;background:var(--brand1);flex-shrink:0}
+.chat-window{border:0;border-radius:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+.chat-head{flex-direction:row;align-items:center;gap:10px;padding:10px 14px}
+.chat-head .grow{flex:1;min-width:0}
+.chat-head b{font-size:14px}
+.chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px}
+#chatBox{display:none;flex-direction:column;flex:1;min-height:0}
+.bubble{position:relative;padding-right:12px}
+.bubble .b-del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:7px;border:0;background:rgba(0,0,0,.22);color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer}
+.bubble:hover .b-del,.bubble.sel .b-del{display:flex}
+.bubble:not(.me) .b-del{background:var(--surface2);color:var(--danger)}
+.bubble .reply{font-size:10.5px;opacity:.75;border-left:3px solid currentColor;padding-left:7px;margin-bottom:5px}
+.bubble .photo{max-width:230px;max-height:260px;border-radius:10px;display:block;margin-bottom:5px}
+#backToList{display:none}
+@media (max-width:720px){
+  .admin .stat-grid{grid-template-columns:1fr}
+  .chat-users{max-height:none}
+  .chat-admin{grid-template-columns:1fr;height:calc(100vh - 190px);height:calc(100dvh - 190px)}
+  .chat-admin .chat-window{display:none}
+  .chat-admin.show-window .chat-side{display:none}
+  .chat-admin.show-window .chat-window{display:flex}
+  #backToList{display:flex}
+  .bubble .b-del{display:flex}
+}
+@media (min-width:600px){.abody form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}.abody form .field:has(textarea),.abody form button{grid-column:1/-1}}
+.page-card h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.admin-list{max-height:none}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.set-grid{grid-template-columns:1fr}}
+.admin-row{flex-wrap:wrap}.admin-row>*{min-width:0}
+.abody table{display:block;max-width:100%;overflow-x:auto}
+.atab{min-height:44px}
+@media (orientation:landscape) and (max-height:480px){.chat-admin{height:calc(100dvh - 130px)}.atabs{top:calc(48px + var(--safe-t))}}
+html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
+
+/* ---- Question editor (admin) ---- */
+.qe-ov{position:fixed;inset:0;z-index:900;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.qe-ov[hidden]{display:none}
+.qe-box{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:820px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+.qe-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.qe-title{min-width:0}.qe-title b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qe-title small{color:var(--muted);font-size:11.5px}
+.qe-tool{padding:10px 16px;border-bottom:1px solid var(--line)}.qe-tool input{width:100%}
+.qe-body{overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.qe-item{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.qe-item.on{border-color:var(--brand1)}
+.qe-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.qe-top b{font-size:12px;color:var(--brand1)}
+.qe-q{font-size:14px;line-height:1.5;word-break:break-word}.qe-q img{max-width:100%;height:auto}
+.qe-opts{margin-top:8px;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.qe-opts div.ok{color:var(--success);font-weight:600}
+.qe-opts img,.qe-prev img{max-width:100%;height:auto}
+.qe-or{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.qe-or input[type=radio]{margin-top:12px;width:auto;flex-shrink:0}
+.qe-or textarea{flex:1;min-height:42px}
+.qe-or .mini{margin-top:4px}
+.qe-prev{margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px;font-size:13px}
+.qe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qe-hint{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
+</style></head>
+<body>
+
+<!-- Advanced Multi-Layer Tech Splash Screen for Admin -->
+<div id="splashScreen">
+    <div class="splash-center">
+        <div class="ring-container">
+            <div class="radar-ring-1"></div>
+            <div class="radar-ring-2"></div>
+            <div class="spinning-neon-ring"></div>
+            <div class="splash-app-icon">
+                <img src="icons/icon-192.png" alt="HIM APP">
+            </div>
+        </div>
+        <div class="splash-app-title">HIM ADMIN</div>
+        
+        <!-- Progress Bar Line -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        
+        <div class="splash-system-status">
+            <span>SYSTEM ONLINE</span>
+            <span id="splashProgress">0%</span>
+        </div>
+        <div class="splash-sub-text">INITIALIZING ADMIN PANEL</div>
+    </div>
+</div>
+
+<div class="admin">
+<header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"></button><div class="brand"><img src="icons/logo-96.png" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/icon-192.png'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='index.html'" aria-label="Open website">🏠</button></div></header>
+
+<div id="login" class="login-page" style="min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)"><div class="login-card"><img src="icons/icon-512.png" alt=""><h1>Admin Panel</h1><p>Enter admin password</p><form id="adminLogin"><div class="field"><input id="apw" type="password" required placeholder="Admin password" autocomplete="current-password"></div><button class="primary">Login</button></form></div></div>
+
+<div id="panel" style="display:none">
+<nav class="atabs" id="atabs" aria-label="Admin sections"></nav>
+<div class="abody">
+
+<div class="admin-section active" id="sec-dashboard">
+  <div class="dash-grid" id="dashGrid"></div>
+  <div class="page-card"><h2>Quick actions</h2><div class="quick-actions"><button class="primary" type="button" data-go="modapks"></button><button class="secondary" type="button" data-go="chat"></button></div></div>
+  <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
+</div>
+
+<div class="admin-section" id="sec-users"><div class="page-card"><h2>Users</h2><div class="toolbar"><input class="search" id="userSearch" placeholder="Search by name or ID…"></div><div id="users" class="admin-list"></div></div></div>
+
+<div class="admin-section" id="sec-accounts"><div class="set-grid">
+  <div class="page-card"><h2>🔑 Create a new ID / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
+  <div class="field"><label>User ID</label><input id="accId" required maxlength="24" autocapitalize="off"></div>
+  <div class="field"><label>Password</label><div style="display:flex;gap:8px"><input id="accPw" required maxlength="64"><button type="button" class="secondary" id="accGen" style="width:auto;flex-shrink:0">Auto</button></div></div>
+  <button class="primary" type="submit" id="accBtn">Create account / Reset password</button></form>
+  <div id="accOut"></div></div>
+</div></div>
+<div class="admin-section" id="sec-security">
+  <div class="page-card" id="secLock"><h2>🛡️ Security Centre</h2>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 12px">Login sessions, IP addresses and failed logins are protected by a second, separate password (<b>SEC_VIEW_PASSWORD</b> environment variable). It is never saved in the browser and locks again after 5 minutes of inactivity.</p>
+    <form id="secUnlockForm" autocomplete="off"><div class="field"><input id="secPass" type="password" placeholder="Security password" required maxlength="200" autocomplete="off"></div><button class="primary" type="submit" id="secUnlockBtn">Unlock</button></form></div>
+  <div id="secBody" style="display:none">
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+      <button class="mini" type="button" data-sv="sessions">User sessions</button>
+      <button class="mini secondary" type="button" data-sv="attempts">Failed logins</button>
+      <button class="mini secondary" type="button" data-sv="ips">Blocked IPs</button>
+      <button class="mini secondary" type="button" data-sv="admins">Admin logins</button>
+      <button class="mini secondary" type="button" id="secRefresh">Refresh</button>
+      <button class="mini secondary" type="button" id="secRelock">Lock</button>
+    </div>
+    <div class="page-card"><div id="secInfo" style="color:var(--muted);font-size:12px;margin-bottom:10px"></div><div id="secList" class="admin-list"></div></div>
+  </div>
+</div>
+<div class="admin-section" id="sec-chat">
+  <div style="padding: 0 0 10px 0; display:flex; gap:10px; align-items:center;">
+    <button class="primary" type="button" id="broadcastBtn" style="flex:1;">📢 Broadcast Message to All Users</button>
+    <button class="secondary" type="button" id="broadcastPhotoBtn" style="white-space:nowrap;">📷 Broadcast Photo</button>
+  </div>
+  <div class="chat-admin" id="chatWrap">
+    <div class="chat-side"><h2>Conversations</h2><div class="chat-users" id="chatUsers"></div></div>
+    <div class="chat-window">
+      <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
+      <div id="chatBox">
+        <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+        <div class="messages" id="adminMessages"></div>
+        <div class="chat-compose">
+          <input type="file" id="adminFile" accept="image/*" style="display:none">
+          <button class="icon-btn" type="button" id="adminAttachBtn" title="Send Photo">📷</button>
+          <input id="adminText" placeholder="Type a message…" autocomplete="off">
+          <button class="primary" id="adminSend" type="button" aria-label="Send"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="admin-section" id="sec-modapks">
+<div class="page-card" id="bulkCard"><h2>Bulk Add (many apps at once)</h2>
+<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Upload a <b>.html</b> or <b>.json</b> file (or paste text). Old database export also works: Firebase &gt; Realtime Database &gt; ⋮ &gt; Export JSON. You always get a <b>preview</b> first, nothing is saved until you press Import.</p>
+<div class="field"><label>File (.html / .json / .txt)</label><input id="bulkFile" type="file" accept=".html,.htm,.json,.txt,text/html,application/json,text/plain"></div>
+<div class="field"><label>Or paste (HTML, JSON, or one app per line: Name | Link | Logo link | About | Size)</label><textarea id="bulkText" rows="4" placeholder="App name | https://link.com/app.apk | https://logo.png | About | 25 MB"></textarea></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bulkSkip" checked> Skip apps whose link already exists</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="bulkPreview">Preview</button><button class="mini secondary" type="button" id="bulkAll">Select all / none</button></div>
+<div id="bulkInfo" style="color:var(--muted);font-size:12.5px;margin:10px 0"></div>
+<div id="bulkList" class="admin-list"></div>
+<button class="primary" type="button" id="bulkImport" hidden style="margin-top:10px">Import selected</button></div>
+<div class="page-card"><h2 id="apkFormTitle">Add Mod APK</h2><form id="apkForm">
+<div class="field"><label>Name *</label><input id="apkName" required maxlength="80" placeholder="App name"></div>
+<div class="field"><label>Logo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
+<div class="field"><label>Or logo link</label><div class="icon-prev"><img id="apkPrev" src="icons/icon-192.png" alt=""><input id="apkImg" placeholder="https://... (optional)" style="flex:1;min-width:0"></div></div>
+<div class="field"><label>Link *</label><input id="apkUrl" required placeholder="https://... (opens in Chrome)"></div>
+<div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
+<div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div>
+<div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div>
+<button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
+</form></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+</div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner image file</label><input id="bannerFile" type="file" accept="image/*"></div><div class="field"><label>Or image URL</label><input id="bannerUrl" type="url" placeholder="https://..."></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+
+<div class="admin-section" id="sec-analysis">
+  <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
+  <div class="page-card"><h2>Ratings &amp; Reviews</h2><div id="ratings" class="admin-list"></div></div>
+</div>
+
+<div class="admin-section" id="sec-activity"><div class="page-card"><h2>Daily Activity</h2>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini secondary" id="actPrev" type="button" aria-label="Previous day">◀</button>
+    <input class="search" id="actDate" type="date" style="max-width:170px;flex:0 1 170px">
+    <button class="mini secondary" id="actNext" type="button" aria-label="Next day">▶</button>
+    <button class="mini secondary" id="actToday" type="button">Aaj</button>
+  </div>
+  <div class="stat-grid" id="actStats" style="margin:12px 0"></div>
+  <div id="actChart" style="margin-bottom:14px"></div>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini" id="actTabCame" type="button">Visited</button>
+    <button class="mini secondary" id="actTabNot" type="button">Not visited</button>
+    <select class="search" id="actGap" style="max-width:150px;flex:0 1 150px"><option value="0">All</option><option value="3">Absent 3+ days</option><option value="7">Absent 7+ days</option><option value="30">Absent 30+ days</option></select>
+    <input class="search" id="actSearch" placeholder="Search name / ID…" style="flex:1;min-width:120px">
+  </div>
+  <div id="actList" class="admin-list" style="margin-top:10px"></div>
+  <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
+</div></div>
+
+<div class="admin-section" id="sec-testseries">
+<div class="page-card"><h2>🧪 Add Test</h2>
+<div class="field"><label>Class / Series</label><select id="tsCls"></select></div>
+<div class="field"><label>Subject</label><select id="tsSub"></select></div>
+<div class="field" id="tsCatBox" hidden><label>Category</label><select id="tsCat"></select></div>
+<div class="field"><label>Chapter / test name (for one file or pasted text)</label><input id="tsChap" maxlength="90" placeholder="e.g. Light - Reflection"></div>
+<div class="field"><label>Time in minutes (empty = 1 minute per question)</label><input id="tsDur" type="number" min="1" max="600" placeholder="e.g. 20"></div>
+<div class="field"><label>File(s): .json .html .txt .csv .php — several files = one test per file (file name = test name)</label><input id="tsFile" type="file" multiple accept=".json,.html,.htm,.txt,.csv,.tsv,.php,.js,text/*,application/json"></div>
+<div class="field"><label>Or paste (JSON, or Q1. ... A) ... Answer: B)</label><textarea id="tsText" rows="4"></textarea></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsPreview">Preview</button><button class="mini secondary" type="button" id="tsSample">Sample JSON</button></div>
+<div id="tsInfo" style="color:var(--muted);font-size:12.5px;margin:10px 0"></div><div id="tsPrev" class="admin-list"></div>
+<button class="primary" type="button" id="tsSave" hidden style="margin-top:10px">Save test(s)</button></div>
+<div class="page-card"><h2>All Tests <span id="tsCount" style="color:var(--muted);font-weight:500"></span></h2>
+<div class="toolbar"><input class="search" id="tsSearch" placeholder="Search..."><select id="tsFilter"></select></div><div id="tsList" class="admin-list"></div></div>
+<div class="page-card"><h2>⚠️ Question Reports <span id="tsRepCount" style="color:var(--muted);font-weight:500"></span></h2><div id="tsReps" class="admin-list"></div></div>
+<div class="page-card"><h2>📚 Series &amp; Subjects</h2>
+<p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Choose a series to edit it, or "Add New Series". One subject per line:<br><b>key | Name | emoji | #color | catKey:Category, catKey2:Category 2</b> (emoji, colour and categories are optional).</p>
+<div class="field"><label>Series</label><select id="tsSerSel"></select></div>
+<div class="field"><label>Key (class number or short name)</label><input id="tsSerKey" maxlength="20" placeholder="e.g. 11 or neet"></div>
+<div class="field"><label>Title</label><input id="tsSerLabel" maxlength="30" placeholder="Class 11th"></div>
+<div class="field"><label>Tag (small text)</label><input id="tsSerTag" maxlength="30" placeholder="Bihar Board"></div>
+<div class="field"><label>Emoji</label><input id="tsSerEmoji" maxlength="4" placeholder="🎓"></div>
+<div class="field"><label>Colour (#RRGGBB)</label><input id="tsSerColor" maxlength="7" placeholder="#5B7CFA"></div>
+<div class="field"><label>Subjects</label><textarea id="tsSerSubs" rows="6" placeholder="math | Math | ➗ | #5B7CFA&#10;hindi | Hindi | 📖 | #E5484D | poetry:Poetry, prose:Prose"></textarea></div>
+<div class="field"><label>Quick add subcategory (subject key : category key : category name)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tsQuickCat" placeholder="science : physics : Physics" style="flex:1;min-width:180px"><button class="mini secondary" type="button" id="tsQuickCatAdd">Add subcategory</button></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsSerSave">Save series</button><button class="mini secondary" type="button" id="tsNewSer">＋ New series</button><button class="mini danger" type="button" id="tsSerDel">Hide / Delete</button></div></div>
+</div>
+<div class="admin-section" id="sec-settings"><div class="set-grid">
+  <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
+  <div><div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
+  <div class="page-card"><h2>Telegram Join Popup</h2>  <form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div>
+  <div class="field"><label>Telegram link</label><input id="jpUrl" placeholder="https://t.me/..."></div>
+  <div class="field"><label>Title</label><input id="jpTitle" maxlength="60"></div>
+  <div class="field"><label>Message</label><textarea id="jpText" rows="2" maxlength="160"></textarea></div>
+  <button class="primary" type="submit">Save popup</button></form></div>
+  <div class="page-card"><h2>Account</h2><button class="danger" style="width:100%" id="logoutBtn" type="button"></button></div></div>
+</div></div>
+
+</div></div></div>
+<div class="adm-ov" id="admOv"></div><nav class="adm-bar" id="admBar" aria-label="Quick navigation"></nav>
+<div id="toast"></div>
+
+<script>
+/* --- PROGRESS TIMELINE & BAR FILL LOGIC FOR ADMIN --- */
+let pCount = 0;
+const pEl = document.getElementById('splashProgress');
+const pBarFill = document.getElementById('progressBarFill');
+const totalDuration = 5000; 
+const intervalTime = 50; 
+const incrementPerStep = 100 / (totalDuration / intervalTime);
+
+const pInterval = setInterval(() => {
+    pCount += incrementPerStep;
+    if (pCount >= 100) {
+        pCount = 100;
+        clearInterval(pInterval);
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            splash.style.opacity = '0';
+            setTimeout(() => splash.remove(), 600);
+        }, 200);
+    }
+    const currentPercent = Math.floor(pCount);
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
+}, intervalTime);
+
+document.addEventListener("DOMContentLoaded",function(){
+
+themeInit();
+const $=id=>document.getElementById(id);
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["testseries","Test Series","edit"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,typingT=0;
+
+/* ---------- static icons ---------- */
+$("atabs").innerHTML=TABS.map(([k,l,i])=>`<button class="atab${k==="dashboard"?" active":""}" data-tab="${k}" type="button">${icon(i,17)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge" hidden>0</i>':""}</button>`).join("");
+$("emptyIco").innerHTML=icon("chat",34);
+$("admMenu").innerHTML=icon("menu",20);
+$("admBar").innerHTML=[["dashboard","Home","home"],["users","Users","users"],["modapks","APKs","android"],["chat","Chat","chat"],["more","More","menu"]].map(([k,l,i])=>`<button type="button" data-tab="${k}" class="${k==="dashboard"?"active":""}">${icon(i,20)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge2" hidden>0</i>':""}</button>`).join("");
+$("admMenu").onclick=()=>admDrawer(!document.documentElement.classList.contains("adm-drawer"));
+$("admOv").onclick=()=>admDrawer(false);
+$("admBar").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(b.dataset.tab==="more")admDrawer(true);else setTab(b.dataset.tab)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")admDrawer(false)});
+$("adminSend").innerHTML=icon("send",17);
+$("delChat").innerHTML=icon("trash",17);
+$("logoutBtn").innerHTML=icon("logout",17)+" Logout";
+$("siU").innerHTML=icon("users",20);$("siC").innerHTML=icon("chat",20);$("siR").innerHTML=icon("star",20);
+
+const TAB_NAME=Object.fromEntries(TABS.map(x=>[x[0],x[1]]));
+function admDrawer(open){document.documentElement.classList.toggle("adm-drawer",!!open)}
+function setTab(t){
+  if(window._lazyLoad)_lazyLoad(t);
+  admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
+  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat"].includes(t))));
+  scrollTo(0,0);
+  if(t==="dashboard")try{renderDash()}catch(e){}
+  if(t==="activity"&&typeof renderActivity==="function")setTimeout(()=>{try{renderActivity()}catch(e){}},0);
+  document.querySelectorAll(".atab").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
+  document.querySelectorAll(".admin-section").forEach(x=>x.classList.toggle("active",x.id==="sec-"+t));
+}
+$("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
+
+async function safe(fn,fallback=null,timeout=9000){
+  try{return await withTimeout(Promise.resolve().then(fn),timeout)}
+  catch(err){console.error("Admin load error:",err);return fallback}
+}
+async function uploadImg(file){
+  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  return await uploadImageFile(file);
+}
+async function adminLogout(){
+  try{await apiPost("/api/logout",{})}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}
+  sessionStorage.removeItem("him_admin_exp");location.replace("/");
+}
+async function enterPanel(exp){
+  const t=await apiPost("/api/token",{});
+  if(!t.ok||!t.token)throw new Error("token");
+  await firebase.auth().signInWithCustomToken(t.token);
+  sessionStorage.setItem("him_admin_exp",String(exp));
+  $("apw").value="";openAdmin();
+}
+$("adminLogin").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=e.target.querySelector("button");btn.disabled=true;
+  try{
+    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
+    if(r.ok)await enterPanel(r.exp);
+    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
+    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
+    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
+    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
+    else toast("Could not log in","error");
+  }catch(err){toast("Could not log in","error")}
+  btn.disabled=false;
+};
+$("logoutBtn").onclick=adminLogout;
+let expT=null;
+function watchExpiry(){clearInterval(expT);expT=setInterval(async()=>{try{const r=await fetch("/api/me",{credentials:"same-origin"});if(r.status===401||r.status===403){toast("Session ended — please log in again","error");clearInterval(expT);setTimeout(()=>location.replace("/"),1500)}}catch(e){}},45000)}
+
+let started=false;
+function openAdmin(){
+  $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
+  if(started)return;started=true;
+  startUsers();
+  const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0,testseries:0};
+  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>window.tsLoad&&window.tsLoad()};
+  window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
+  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);
+  setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
+}
+
+/* ---------- Users (live) ---------- */
+function startUsers(){
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  testDb.ref("users").on("value",s=>{users=s.val()||{};try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}$("uCount").textContent=Object.keys(users).length;renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}},err=>{console.error(err);$("users").innerHTML='<div class="empty">Could not load users</div>'});
+}
+const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
+function renderUsers(){
+  const q=$("userSearch").value.trim().toLowerCase();
+  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q))
+   .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+}
+$("userSearch").oninput=renderUsers;
+$("users").onclick=async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const uid=b.closest("[data-uid]").dataset.uid,u=users[uid]||{};
+  if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
+  else if(b.dataset.act==="block"){
+    try{
+      if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
+      else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
+    }catch(err){toast("Block update failed","error")}
+  }else if(b.dataset.act==="del"){
+    if(!await askConfirm("Delete this user?",u.name||u.loginId||""))return;
+    try{await testDb.ref("users/"+uid).remove()}catch(err){toast("Delete failed","error")}
+  }
+};
+
+/* ---------- Daily Activity ---------- */
+let actDate=himYmd(),actView="came";
+const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
+const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
+const lastSeenDay=u=>u.lastSeen?himYmd(new Date(u.lastSeen)):"";
+const cameOn=(u,d)=>!!(u.days&&u.days[d])||lastSeenDay(u)===d;
+function lastActiveDay(u){let m=lastSeenDay(u);Object.keys(u.days||{}).forEach(k=>{if(k>m)m=k});return m}
+function renderActivity(){
+  if(!$("actDate"))return;
+  $("actDate").value=actDate;
+  const today=himYmd(),all=Object.entries(users),total=all.length;
+  const came=[],not=[];
+  all.forEach(([uid,u])=>(cameOn(u,actDate)?came:not).push([uid,u]));
+  const newU=all.filter(([,u])=>u.firstSeen&&himYmd(new Date(u.firstSeen))===actDate).length;
+  const pct=total?Math.round(came.length*100/total):0;
+  $("actStats").innerHTML=`<div class="stat"><b>${came.length}</b><small>Visited (${pct}%)</small></div><div class="stat"><b>${not.length}</b><small>Not visited</small></div><div class="stat"><b>${newU}</b><small>Naye users</small></div>`;
+  const days=[];for(let i=13;i>=0;i--)days.push(addDays(actDate,-i));
+  const cnt=days.map(d=>all.reduce((n,[,u])=>n+(cameOn(u,d)?1:0),0)),mx=Math.max(1,...cnt);
+  $("actChart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:84px">'+days.map((d,i)=>`<div data-d="${d}" title="${d}: ${cnt[i]}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;height:100%"><small style="font-size:9px;color:var(--muted)">${cnt[i]}</small><div style="width:100%;height:${Math.max(3,Math.round(cnt[i]*60/mx))}px;border-radius:4px;background:${d===actDate?"var(--brand1)":"var(--line)"}"></div><small style="font-size:8.5px;color:var(--muted)">${d.slice(8)}</small></div>`).join("")+'</div>';
+  $("actTabCame").className="mini"+(actView==="came"?"":" secondary");
+  $("actTabNot").className="mini"+(actView==="not"?"":" secondary");
+  $("actTabCame").textContent="Visited ("+came.length+")";$("actTabNot").textContent="Not visited ("+not.length+")";
+  $("actGap").style.display=actView==="not"?"":"none";
+  const q=$("actSearch").value.trim().toLowerCase(),gap=+$("actGap").value||0;
+  let rows=(actView==="came"?came:not).filter(([,u])=>!q||((u.name||"")+" "+(u.loginId||"")).toLowerCase().includes(q));
+  const info=u=>{
+    if(actView==="came"){const t=u.lastSeen&&lastSeenDay(u)===actDate?new Date(u.lastSeen).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return t?"Last seen "+t:"Aaya tha"}
+    const la=lastActiveDay(u);if(!la)return "Never visited";const n=dayDiff(actDate,la);return n>0?n+" days since last visit (last: "+la+")":"Visited after this day"};
+  const gapOf=u=>{const la=lastActiveDay(u);return la?dayDiff(actDate,la):9999};
+  if(actView==="not"){rows=rows.filter(([,u])=>gapOf(u)>=gap);rows.sort((a,b)=>gapOf(a[1])-gapOf(b[1]))}
+  else rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.loginId||"User")}</b><small>${esc(u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
+  if(rows.length>300)$("actList").insertAdjacentHTML("beforeend",`<div class="state">Showing the first 300 — use search or filters (${rows.length} total)</div>`);
+}
+$("actPrev").onclick=()=>{actDate=addDays(actDate,-1);renderActivity()};
+$("actNext").onclick=()=>{if(actDate<himYmd()){actDate=addDays(actDate,1);renderActivity()}};
+$("actToday").onclick=()=>{actDate=himYmd();renderActivity()};
+$("actDate").onchange=e=>{if(e.target.value&&e.target.value<=himYmd()){actDate=e.target.value;renderActivity()}else renderActivity()};
+$("actTabCame").onclick=()=>{actView="came";renderActivity()};
+$("actTabNot").onclick=()=>{actView="not";renderActivity()};
+$("actGap").onchange=renderActivity;
+$("actSearch").oninput=renderActivity;
+$("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
+$("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
+
+/* ---------- Conversations ---------- */
+const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
+const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
+function startChats(){
+  const ref=testDb.ref("chats");
+  setTimeout(()=>{chatsReady=true},3500);
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
+  ref.on("child_changed",s=>{
+    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
+    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
+    chatsChanged();
+  });
+  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
+}
+function chatsChanged(){
+  $("cCount").textContent=Object.keys(chatMeta).length;
+  renderChatList();try{renderDash()}catch(e){}
+}
+function renderChatList(){
+  const rows=Object.entries(chatMeta).sort((a,b)=>String(b[1].last_timestamp||"").localeCompare(String(a[1].last_timestamp||"")));
+  const unread=rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid).length;
+  const bd=$("chatBadge");bd.textContent=unread;bd.hidden=!unread;const bd2=$("chatBadge2");if(bd2){bd2.textContent=unread;bd2.hidden=!unread}
+  $("chatUsers").innerHTML=rows.map(([uid,c])=>{
+    const nm=c.user_name||users[uid]?.name||"User",un=isUnread(c)&&uid!==activeUid;
+    return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
+  }).join("")||'<div class="empty">No conversations yet</div>';
+}
+$("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
+
+function closeChatListeners(){
+  if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
+  chatRef=null;chatHandler=null;
+}
+function closeChat(){
+  closeChatListeners();activeUid=null;
+  $("chatWrap").classList.remove("show-window");
+  $("chatBox").style.display="none";$("chatEmpty").style.display="flex";
+  renderChatList();
+}
+function openChat(uid){
+  closeChatListeners();
+  activeUid=uid;const my=uid;
+  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
+  $("chatWrap").classList.add("show-window");
+  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
+  $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
+  $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
+  renderChatList();
+  chatRef=testDb.ref("chats/"+uid);
+  chatHandler=s=>{
+    if(activeUid!==my)return;
+    const d=s.val()||{};
+    renderMessages(d.messages||{});
+    renderPresence(d);
+    markRead(my,d);
+  };
+  chatRef.on("value",chatHandler);
+  chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
+  setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
+}
+const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
+function renderMessages(ms){
+  const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
+  const arr=Object.entries(ms).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
+  let last=null,html="";
+  arr.forEach(([k,m])=>{
+    const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
+    const img=m.link_url&&isImageUrl(m.link_url)?`<img class="photo" src="${esc(m.link_url)}" loading="lazy" alt="">`:"";
+    const lnk=m.link_url&&!isImageUrl(m.link_url)?`<a href="${esc(m.link_url)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
+    html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}<div>${esc(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small><button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
+  });
+  box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
+  if(near)box.scrollTop=box.scrollHeight;
+}
+function renderPresence(d){
+  const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
+  $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
+}
+function markRead(uid,d){
+  if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
+    const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
+    testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
+  }
+}
+$("backToList").onclick=closeChat;
+
+let selectedAdminImage = null;
+$("adminAttachBtn").onclick = () => { $("adminFile").click(); };
+$("adminFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    toast("Uploading image...");
+    const imageUrl = await uploadImg(file);
+    selectedAdminImage = imageUrl;
+    toast("Image attached! Now type message and send ✓");
+  } catch (err) {
+    toast(err.message, "error");
+  }
+};
+
+async function sendAdmin(){
+  const uid=activeUid;if(!uid)return;
+  const i=$("adminText"),t=i.value.trim();
+  const imageUrl = selectedAdminImage;
+  if(!t && !imageUrl)return;
+  i.value=""; selectedAdminImage = null;
+  const ts=new Date().toISOString();
+  const messageData = { sender: "admin", text: t, timestamp: ts, admin_read: false };
+  if (imageUrl) { messageData.link_url = imageUrl; }
+  try{
+    await testDb.ref("chats/"+uid+"/messages").push(messageData);
+    await testDb.ref("chats/"+uid).update({
+      user_name: chatMeta[uid]?.user_name||users[uid]?.name||"User",
+      last_message: t || "Photo",
+      last_sender: "admin",
+      last_timestamp: ts,
+      admin_typing: null
+    });
+  }catch(e){
+    if(activeUid===uid&&!i.value)i.value=t;
+    toast("Message send failed","error");
+  }
+}
+$("adminSend").onclick=sendAdmin;
+$("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
+$("adminText").oninput=()=>{
+  if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
+  testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
+};
+
+$("broadcastBtn").onclick = async () => {
+  const messageText = prompt("Enter broadcast message for ALL users:");
+  if (!messageText || !messageText.trim()) return;
+  if (!confirm("Kya aap sabhi users ko yeh message bhejna chahte hain?")) return;
+  const ts = new Date().toISOString();
+  const allUsers = Object.keys(users || {});
+  if (allUsers.length === 0) { toast("Koi user nahi mila!", "error"); return; }
+  toast("Broadcasting message...");
+  try {
+    const updates = {};
+    allUsers.forEach(uid => {
+      const msgRefKey = testDb.ref("chats/" + uid + "/messages").push().key;
+      updates["chats/" + uid + "/messages/" + msgRefKey] = { sender: "admin", text: messageText.trim(), timestamp: ts, admin_read: false };
+      updates["chats/" + uid + "/last_message"] = messageText.trim();
+      updates["chats/" + uid + "/last_sender"] = "admin";
+      updates["chats/" + uid + "/last_timestamp"] = ts;
+      updates["chats/" + uid + "/user_name"] = users[uid]?.name || "User";
+    });
+    await testDb.ref().update(updates);
+    toast("Broadcast successfully sent to all users! 🎉");
+  } catch (err) { toast("Broadcast failed", "error"); }
+};
+
+const broadcastFileInput = document.createElement("input");
+broadcastFileInput.type = "file"; broadcastFileInput.accept = "image/*"; broadcastFileInput.style.display = "none";
+document.body.appendChild(broadcastFileInput);
+$("broadcastPhotoBtn").onclick = () => { broadcastFileInput.click(); };
+broadcastFileInput.onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const caption = prompt("Enter photo caption / message (optional):") || "";
+  if (!confirm("Kya aap sabhi users ko yeh photo broadcast karna chahte hain?")) return;
+  toast("Uploading broadcast photo...");
+  try {
+    const imageUrl = await uploadImg(file);
+    const ts = new Date().toISOString();
+    const allUsers = Object.keys(users || {});
+    if (allUsers.length === 0) { toast("Koi user nahi mila!", "error"); return; }
+    toast("Broadcasting photo to all users...");
+    const updates = {};
+    allUsers.forEach(uid => {
+      const msgRefKey = testDb.ref("chats/" + uid + "/messages").push().key;
+      updates["chats/" + uid + "/messages/" + msgRefKey] = { sender: "admin", text: caption.trim(), link_url: imageUrl, timestamp: ts, admin_read: false };
+      updates["chats/" + uid + "/last_message"] = caption.trim() || "Photo";
+      updates["chats/" + uid + "/last_sender"] = "admin";
+      updates["chats/" + uid + "/last_timestamp"] = ts;
+      updates["chats/" + uid + "/user_name"] = users[uid]?.name || "User";
+    });
+    await testDb.ref().update(updates);
+    toast("Broadcast photo successfully sent to all users! 📷🎉");
+  } catch (err) { toast("Broadcast photo failed", "error"); }
+  finally { broadcastFileInput.value = ""; }
+};
+
+$("adminMessages").onclick=async e=>{
+  const b=e.target.closest(".b-del");
+  if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
+  const uid=activeUid,key=b.closest(".bubble").dataset.key;if(!uid||!key)return;
+  if(!await askConfirm("Delete this message?","It will also disappear for the user."))return;
+  try{
+    await testDb.ref("chats/"+uid+"/messages/"+key).remove();
+    await refreshChatMeta(testDb.ref("chats/"+uid));
+    toast("Message deleted");
+  }catch(err){toast("Delete failed","error")}
+};
+$("delChat").onclick=async()=>{
+  const uid=activeUid;if(!uid)return;
+  if(!await askConfirm("Delete this conversation?","All messages with this user will be removed."))return;
+  try{await testDb.ref("chats/"+uid).remove();toast("Conversation deleted")}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Banners ---------- */
+$("bannerForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    let url=$("bannerUrl").value.trim();
+    const f=$("bannerFile").files[0];
+    if(f){ url=await uploadImg(f); }
+    if(!url)throw new Error("Image URL/file required");
+    await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
+    toast("Banner added");e.target.reset();renderBanners();
+  }catch(err){toast(err.message,"error")}
+};
+async function renderBanners(){
+  const s=await safe(()=>testDb.ref("banners").once("value"),null);
+  const d=s?.val()||{};
+  $("bannerList").innerHTML=Object.entries(d).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+}
+$("bannerList").onclick=async e=>{
+  const b=e.target.closest("[data-act=delb]");if(!b)return;
+  try{await testDb.ref("banners/"+b.closest("[data-id]").dataset.id).remove();renderBanners()}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Analysis ---------- */
+async function loadRatings(){
+  const rs=await safe(()=>testDb.ref("ratings").once("value"),null);
+  ratingData=rs?.val()||{};
+  const list=Object.values(ratingData).sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+  $("rCount").textContent=list.length;
+  const avg=list.length?list.reduce((a,x)=>a+(Number(x.stars)||0),0)/list.length:0;
+  $("avgRating").textContent=list.length?"· avg "+avg.toFixed(1)+" ★":"";
+  $("ratings").innerHTML=list.map(x=>`<div class="admin-row"><div><b>${esc(x.userName||"User")} <span style="color:#f5b301">${"★".repeat(Number(x.stars)||0)}</span></b><small style="display:block;color:var(--muted)">${esc(x.review||"No review")}</small></div></div>`).join("")||'<div class="empty">No ratings yet</div>';
+}
+
+/* ---------- Settings ---------- */
+async function loadSettings(){
+  const s=await safe(()=>testDb.ref("settings").once("value"),null);
+  if(!s){$("maintBtn").textContent="⚠️ Status could not be loaded — tap to check";return}
+  const d=s.val()||{};
+  $("domain").value=d.domain||"";
+  $("maintReason").value=d.maintenance?.reason||"";
+  $("maintBtn").textContent=maintLabel(!!d.maintenance?.enabled);
+}
+function maintLabel(on){return on?"✅ Turn website ON (users currently see the maintenance screen)":"⛔ Turn website OFF (start maintenance)"}
+$("settingsForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    await withTimeout(testDb.ref("settings/domain").set($("domain").value.trim()),7000);
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:!!cur.enabled,reason:$("maintReason").value.trim()}),7000);
+    toast("Settings saved");
+  }catch(err){toast("Settings save failed","error")}
+};
+$("maintBtn").onclick=async()=>{
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    const on=!cur.enabled;
+    if(!confirm(on?"Turn the website OFF? All users will see the maintenance screen.":"Turn the website back ON?"))return;
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
+    $("maintBtn").textContent=maintLabel(on);
+    toast(on?"Website OFF":"Website ON");
+  }catch(err){toast("Maintenance update failed","error")}
+};
+
+/* ---------- Accounts ---------- */
+$("accGen").onclick=()=>{
+  const L="abcdefghjkmnpqrstuvwxyz",D="23456789",r=new Uint32Array(8);crypto.getRandomValues(r);
+  let p="";for(let i=0;i<5;i++)p+=L[r[i]%L.length];for(let i=5;i<8;i++)p+=D[r[i]%D.length];
+  $("accPw").value=p;
+};
+$("accForm").onsubmit=async e=>{
+  e.preventDefault();
+  const id=$("accId").value.trim(),pw=$("accPw").value,name=$("accName").value.trim();
+  const idErr=idIssue(id);if(idErr){toast(idErr,"error");return}
+  if(pw.length<6){toast("Password must be at least 6 characters","error");return}
+  const btn=$("accBtn");btn.disabled=true;btn.textContent="Working...";
+  try{
+    const r=await apiPost("/api/accounts",{loginId:id,name,password:pw});
+    if(!r.ok)throw new Error(r.error==="bad_id"?"Invalid User ID (4-24 characters, no spaces)":r.error==="bad_password"?"Password must be 6+ characters":(r.error||"error"));
+    const old=!r.created;
+    $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">ID: <b style="color:var(--text)">${esc(id)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy ID + Password</button></div>`;
+    $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nUser ID: "+id+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
+    $("accPw").value="";
+  }catch(err){ toast("❌ Could not save the account: "+(err&&err.message||"error"),"error"); }
+  finally{btn.disabled=false;btn.textContent="Create account / Reset password"}
+};
+
+/* ---------- Dashboard ---------- */
+const modData={apks:{}};
+function renderDash(){
+  if(!$("dashGrid"))return;
+  const today=himYmd(),all=Object.values(users);
+  const came=all.filter(u=>cameOn(u,today)).length,fresh=all.filter(u=>u.firstSeen&&himYmd(new Date(u.firstSeen))===today).length;
+  const unread=Object.entries(chatMeta).filter(([,c])=>isUnread(c)).length;
+  const live=o=>Object.values(o).filter(x=>x.active!==false).length;
+  const cards=[["users","users","Total users",all.length],["activity","calendar","Visited today",came],["users","user","New today",fresh],["chat","chat","Unread chats",unread],["modapks","android","Total APKs",live(modData.apks)]];
+  $("dashGrid").innerHTML=cards.map(([t,i,l,n])=>`<div class="stat" data-go="${t}"><div class="si">${icon(i,20)}</div><div><b>${n}</b><small>${l}</small></div></div>`).join("");
+  document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&!b.dataset.ok){b.dataset.ok=1;const m={modapks:["plus","Add Mod APK"],chat:["chat","Open chats"]}[b.dataset.go];if(m)b.innerHTML=icon(m[0],16)+" "+m[1]}});
+  const exp=+sessionStorage.getItem("him_admin_exp")||0,left=Math.max(0,Math.round((exp-Date.now())/60000));
+  $("secStatus").innerHTML="🔐 Admin login is verified on the server.<br>⏱️ Session expires in "+(left>=60?Math.floor(left/60)+" hours "+left%60+" min":left+" min")+".";
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
+
+/* ---------- Mod APKs ---------- */
+const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
+const modEdit={apks:null};
+function modReset(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;
+  g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
+}
+async function modLoad(node){
+  const s=await safe(()=>testDb.ref(node).once("value"),null,12000);
+  if(!s){$(MODCFG[node].p+"List").innerHTML='<div class="empty">Failed to load</div>';return}
+  modData[node]=s.val()||{};modRender(node);try{renderDash()}catch(e){}
+}
+function modRender(node){
+  const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
+  const rows=Object.entries(modData[node]).filter(([,x])=>x&&x.name&&(!q||(x.name+" "+(x.about||"")).toLowerCase().includes(q)))
+   .sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
+  $(p+"Count").textContent="("+rows.length+")";
+  $(p+"List").innerHTML=rows.map(([id,x])=>{
+    const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url)].filter(Boolean).join(" · ");
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+  }).join("")||'<div class="empty">Nothing added yet</div>';
+}
+function modInit(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  g("File").onchange=async()=>{
+    const f=g("File").files[0];if(!f)return;
+    try{toast("Uploading the image...");const u=await uploadImg(f);g("Img").value=u;g("Prev").src=u;toast("Image upload ho gayi ✓")}
+    catch(err){toast(err.message,"error")}
+  };
+  g("Img").oninput=()=>{g("Prev").src=safeUrl(g("Img").value)||APP_LOGO};
+  g("Cancel").onclick=()=>modReset(node);
+  g("Search").oninput=()=>modRender(node);
+  g("Form").onsubmit=async e=>{
+    e.preventDefault();
+    const name=g("Name").value.trim(),url=safeUrl(g("Url").value),img=g("Img").value.trim();
+    if(!name)return toast("Enter a name","error");
+    if(!url)return toast("Enter a valid link (https://...)","error");
+    if(img&&!safeUrl(img))return toast("The image link is invalid","error");
+    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked};
+    Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
+    const btn=g("Save");btn.disabled=true;
+    try{
+      if(modEdit[node])await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
+      else await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      try{HIMData.clear()}catch(x){}
+      toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
+    }catch(err){toast("Could not save — check the Firebase rules","error")}
+    finally{btn.disabled=false}
+  };
+  g("List").onclick=async e=>{
+    const b=e.target.closest("[data-act]");if(!b)return;
+    const id=b.closest("[data-id]").dataset.id,x=modData[node][id]||{};
+    try{
+      if(b.dataset.act==="edit"){
+        modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
+        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;
+        Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
+        g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
+        g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(b.dataset.act==="del"){
+        if(!await askConfirm("Delete this item?",x.name||""))return;
+        await withTimeout(testDb.ref(node+"/"+id).remove(),8000);delete modData[node][id];toast("Deleted");
+      }else{
+        const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
+        await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);Object.assign(x,upd);
+      }
+      try{HIMData.clear()}catch(x2){}
+      modRender(node);renderDash();
+    }catch(err){toast("Could not update","error")}
+  };
+}
+modInit("apks");
+
+/* ---------- Telegram Join Popup ---------- */
+async function loadJoinPopup(){
+  const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
+  $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
+}
+$("jpForm").onsubmit=async e=>{
+  e.preventDefault();const url=safeUrl($("jpUrl").value);
+  if(!url)return toast("Enter a valid Telegram link","error");
+  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
+  catch(err){toast("Could not save","error")}
+};
+
+/* ---------- Security Centre ---------- */
+let secPass="",secData=null,secView="sessions",secT=null;
+function secLockUi(){secPass="";secData=null;clearTimeout(secT);$("secBody").style.display="none";$("secLock").style.display="block";$("secPass").value=""}
+function secBump(){clearTimeout(secT);secT=setTimeout(secLockUi,5*60e3)}
+async function secCall(action,extra){
+  const r=await apiPost("/api/security",Object.assign({action,secPass},extra||{}));
+  if(r.status===401&&r.error==="sec_password"){secLockUi();throw new Error("Wrong security password")}
+  if(r.status===401||r.status===403){toast("Session ended — please log in again","error");setTimeout(()=>location.replace("/"),1200);throw new Error("session")}
+  if(r.status===429)throw new Error("Too many wrong attempts. Wait "+fmtWait(r.wait));
+  if(!r.ok)throw new Error(r.error==="own_ip"?"This is YOUR current IP — it cannot be blocked":(r.error||"Failed"));
+  secBump();return r;
+}
+function shortUa(u){u=String(u||"");const os=/Android/i.test(u)?"Android":/iPhone|iPad/i.test(u)?"iOS":/Windows/i.test(u)?"Windows":/Mac/i.test(u)?"Mac":/Linux/i.test(u)?"Linux":"?";const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Firefox/i.test(u)?"Firefox":/Chrome/i.test(u)?"Chrome":/Safari/i.test(u)?"Safari":"";return os+(br?" · "+br:"")}
+async function secLoad(){
+  try{secData=await secCall("overview");secRender()}catch(e){if(e.message!=="session")toast(e.message,"error")}
+}
+$("secUnlockForm").onsubmit=async e=>{
+  e.preventDefault();const b=$("secUnlockBtn");b.disabled=true;secPass=$("secPass").value;
+  try{await secCall("unlock");$("secLock").style.display="none";$("secBody").style.display="block";$("secPass").value="";await secLoad()}
+  catch(err){if(err.message!=="session")toast(err.message,"error")}
+  b.disabled=false;
+};
+$("secRelock").onclick=secLockUi;$("secRefresh").onclick=secLoad;
+document.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{secView=b.dataset.sv;document.querySelectorAll("[data-sv]").forEach(x=>x.classList.toggle("secondary",x!==b));secRender()});
+function secBtn(act,label,attrs,cls){return `<button type="button" class="mini ${cls||"secondary"}" data-sa="${act}" ${attrs||""}>${label}</button>`}
+function secRender(){
+  if(!secData)return;const d=secData,L=$("secList"),me=d.me||{};
+  $("secInfo").innerHTML="Your IP: <b>"+esc(me.ip||"")+"</b> · it can never be blocked from here.";
+  if(secView==="sessions"){
+    L.innerHTML=d.sessions.map(s=>{const bl=s.status==="blocked";
+      return `<div class="admin-row" style="display:block"><b>${esc(s.name||s.loginId)}</b> <small style="color:var(--muted)">(${esc(s.loginId)})</small> ${bl?'<span class="tag-blocked">BLOCKED</span>':""}${s.ipBlocked?' <span class="tag-blocked">IP BLOCKED</span>':""}
+        <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Session <b>${esc(s.id)}</b> · IP <b>${esc(s.ip||"?")}</b> · ${esc(shortUa(s.ua))}<br>Login ${esc(timeAgoShort(s.createdAt))} · last seen ${esc(timeAgoShort(s.lastSeen))}</small>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
+        ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
+        ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
+        ${secBtn("block_account","Block account",`data-login="${esc(s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No user sessions.</div>';
+  }else if(secView==="attempts"){
+    L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
+      <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
+      <div style="margin-top:8px">${a.blocked?secBtn("unblock_ip","Unblock IP",`data-ip="${esc(a.ip)}"`):secBtn("block_ip","Block IP",`data-ip="${esc(a.ip)}"`,"danger")}</div></div>`).join("")||'<div class="empty">No failed logins recorded</div>';
+  }else if(secView==="ips"){
+    L.innerHTML=`<form id="ipAddForm" style="display:flex;gap:8px;margin-bottom:10px"><input class="search" id="ipAdd" placeholder="IP address to block" style="flex:1" maxlength="45"><button class="mini danger" type="submit">Block</button></form>`+d.blockedIps.map(i=>`<div class="admin-row"><div><b>${esc(i.ip)}</b><small style="display:block;color:var(--muted)">${esc(i.reason||"")} · ${esc(timeAgoShort(i.at))}</small></div>${secBtn("unblock_ip","Unblock",`data-ip="${esc(i.ip)}"`)}</div>`).join("")||'<div class="empty">No blocked IPs</div>';
+    $("ipAddForm").onsubmit=async e=>{e.preventDefault();const ip=$("ipAdd").value.trim();if(!ip)return;try{await secCall("block_ip",{ip,reason:"blocked by admin"});toast("IP blocked ✓");await secLoad()}catch(err){toast(err.message,"error")}};
+  }else{
+    L.innerHTML=d.adminSessions.map(s=>`<div class="admin-row"><div><b>${esc(s.id)}</b> ${s.current?"(this session)":""} ${s.ok&&s.expiresAt>Date.now()?"":'<span class="tag-blocked">ENDED</span>'}<small style="display:block;color:var(--muted)">IP ${esc(s.ip||"?")} · ${esc(shortUa(s.ua))} · ${esc(timeAgoShort(s.createdAt))}</small></div>${s.ok&&s.expiresAt>Date.now()?secBtn("kill_admin_session","End",`data-key="${esc(s.key)}"`,"danger"):""}</div>`).join("")||'<div class="empty">Nothing</div>';
+  }
+}
+$("secList").onclick=async e=>{
+  const b=e.target.closest("[data-sa]");if(!b)return;const a=b.dataset.sa,ds=b.dataset;
+  try{
+    if(a==="delete_session"&&!await askConfirm("Delete this session?",""))return;
+    if(a==="block_ip"&&!await askConfirm("Block IP "+ds.ip+"?",""))return;
+    if(a==="block_session_ip"&&!await askConfirm("Block this session AND its IP?",""))return;
+    if(a==="block_account"&&!await askConfirm("Block account "+ds.login+"?",""))return;
+    if(a==="clear_attempts"&&!await askConfirm("Clear the failed-login log?",""))return;
+    if(a==="kill_admin_session"&&!await askConfirm("End this admin login?",""))return;
+    const extra=a==="block_session_ip"?{key:ds.key,alsoIp:true}:{key:ds.key,ip:ds.ip,loginId:ds.login,reason:"blocked by admin"};
+    await secCall(a==="block_session_ip"?"block_session":a,extra);toast("Done ✓");await secLoad();
+  }catch(err){if(err.message!=="session")toast(err.message,"error")}
+};
+
+/* ---------- Bulk Add ---------- */
+function bulkNorm(o){
+  const g=(...k)=>{for(const x of k){const v=o[x];if(v!=null&&String(v).trim()&&typeof v!=="object")return String(v).trim()}return""};
+  return {name:g("name","title","app","appName","app_name").slice(0,80),url:g("url","link","href","download","downloadUrl","download_url"),icon:g("icon","img","image","logo","iconUrl","icon_url","thumbnail"),about:g("about","description","desc","details","info").slice(0,600),size:g("size","fileSize"),version:g("version","ver"),pin:o.pin===true||o.pin==="true"};
+}
+function bulkParse(text){
+  text=String(text||"").replace(/^\uFEFF/,"");const t=text.trim();if(!t)return[];
+  if(/^[\[{]/.test(t)){
+    try{let j=JSON.parse(t);
+      if(j&&!Array.isArray(j)&&typeof j==="object"){if(j.apks&&typeof j.apks==="object")j=j.apks;else if(j.data&&j.data.apks)j=j.data.apks}
+      const arr=Array.isArray(j)?j:Object.values(j||{});
+      return arr.filter(x=>x&&typeof x==="object").map(bulkNorm)}catch(e){}
+  }
+  return t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>{
+    const cells=l.split(/\s*\|\s*|\t+/).map(x=>x.trim()).filter(Boolean),urls=cells.filter(c=>/^https?:\/\//i.test(c)),rest=cells.filter(c=>!/^https?:\/\//i.test(c));
+    const img=urls.find(u=>/\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(u)),url=urls.find(u=>u!==img)||urls[0];
+    return {name:(rest[0]||"").slice(0,80),url:url||"",icon:img&&img!==url?img:"",about:(rest[1]||"").slice(0,600),size:rest[2]||"",version:"",pin:false};
+  }).filter(x=>x.url||x.name);
+}
+let bulkRows=[];
+function bulkRender(){
+  const L=$("bulkList"),have=new Set(Object.values(modData.apks||{}).map(x=>x&&x.url));
+  L.innerHTML=bulkRows.map((r,i)=>{
+    const dup=have.has(r.url),bad=!r.name||!safeUrl(r.url);
+    return `<div class="admin-row" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-bi="${i}" ${r.on?"checked":""} ${bad?"disabled":""}>
+      <img src="${esc(safeUrl(r.icon)||APP_LOGO)}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover" onerror="this.onerror=null;this.src='${APP_LOGO}'">
+      <input data-bn="${i}" value="${esc(r.name)}" maxlength="80" style="flex:1;min-width:0" placeholder="Name"></label>
+      <small style="display:block;color:var(--muted);margin:4px 0 0 0">${esc(hostOf(r.url)||r.url||"no link")}${r.size?" · "+esc(r.size):""}${dup?' · <b style="color:#f59e0b">ALREADY ADDED</b>':""}${bad?' · <b style="color:#ef4444">INVALID (name/link)</b>':""}</small></div>`}).join("")||'<div class="empty">No apps found</div>';
+  const n=bulkRows.filter(r=>r.on).length;$("bulkInfo").textContent=bulkRows.length?bulkRows.length+" found · "+n+" selected":"";
+  $("bulkImport").hidden=!bulkRows.length;$("bulkImport").textContent="Import "+n+" apps";
+}
+async function bulkPreview(){
+  let text=$("bulkText").value;const f=$("bulkFile").files[0];
+  try{if(f){if(f.size>6*1024*1024)return toast("File too big","error");text=await f.text()}}catch(e){return toast("Could not read file","error")}
+  if(!String(text).trim())return toast("Choose a file or paste text","error");
+  if(!Object.keys(modData.apks||{}).length){try{await modLoad("apks")}catch(e){}}
+  const have=new Set(Object.values(modData.apks||{}).map(x=>x&&x.url)),skip=$("bulkSkip").checked;
+  bulkRows=bulkParse(text).slice(0,1000).map(r=>{r.icon=safeUrl(r.icon)||"";r.url=safeUrl(r.url)||r.url;const bad=!r.name||!safeUrl(r.url);r.on=!bad&&!(skip&&have.has(r.url));return r});
+  bulkRender();
+}
+$("bulkPreview").onclick=bulkPreview;
+$("bulkAll").onclick=()=>{const any=bulkRows.some(r=>r.on);bulkRows.forEach(r=>{r.on=!any&&!(!r.name||!safeUrl(r.url))});bulkRender()};
+$("bulkList").onchange=e=>{const i=e.target.dataset.bi;if(i!=null){bulkRows[i].on=e.target.checked;const n=bulkRows.filter(r=>r.on).length;$("bulkInfo").textContent=bulkRows.length+" found · "+n+" selected";$("bulkImport").textContent="Import "+n+" apps"}};
+$("bulkList").oninput=e=>{const i=e.target.dataset.bn;if(i!=null)bulkRows[i].name=e.target.value.trim().slice(0,80)};
+$("bulkImport").onclick=async()=>{
+  const sel=bulkRows.filter(r=>r.on&&r.name&&safeUrl(r.url));if(!sel.length)return toast("Nothing selected","error");
+  if(!await askConfirm("Import "+sel.length+" apps?",""))return;
+  const b=$("bulkImport");b.disabled=true;const base=testDb.ref("apks"),now=Date.now();let done=0;
+  try{
+    for(let s=0;s<sel.length;s+=50){
+      const upd={};
+      sel.slice(s,s+50).forEach((r,j)=>{const k=base.push().key;
+        upd[k]={name:r.name.slice(0,80),about:(r.about||"").slice(0,600),url:safeUrl(r.url),icon:safeUrl(r.icon)||"",size:r.size||"",pin:false,active:true,createdAt:new Date(now-(s+j)).toISOString()};
+        if(r.version)upd[k].version=r.version});
+      await withTimeout(base.update(upd),20000);done+=Object.keys(upd).length;b.textContent="Importing... "+done+"/"+sel.length;
+    }
+    try{HIMData.clear()}catch(x){}
+    toast(done+" apps added ✓");bulkRows=[];$("bulkFile").value="";$("bulkText").value="";bulkRender();await modLoad("apks");
+  }catch(err){toast("Import failed","error")}
+  finally{b.disabled=false}
+};
+
+(async function(){
+  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
+})();
+});
+</script>
+<script>
+/* ---------- TEST SERIES (admin) ---------- */
+(function(){
+const $=id=>document.getElementById(id);
+async function safe(fn,fallback=null,timeout=9000){
+  try{return await withTimeout(Promise.resolve().then(fn),timeout)}
+  catch(err){console.error("TS load error:",err);return fallback}
+}
+const TS_DEF={"10":{label:"Class 10th",subjects:[["science","Science"],["sst","Social Science"],["hindi","Hindi"],["sanskrit","Sanskrit"],["math","Math"]]},"12":{label:"Class 12th",subjects:[["hindi","Hindi"],["english","English"],["math","Math"],["physics","Physics"],["chemistry","Chemistry"],["biology","Biology"]]}};
+let tsRaw={},tsMeta={},tsReps={},tsStage=[],tsEditKey="";
+const tsRe=/^[a-z0-9_-]{1,24}$/,tsCol=c=>/^#[0-9a-f]{6}$/i.test(c||"");
+
+function tsSeries(){ 
+  const m={};
+  Object.keys(TS_DEF).forEach(k=>{
+    m[k]={
+      label:TS_DEF[k].label,
+      tag:"",
+      emoji:"📚",
+      color:"#5B7CFA",
+      builtin:1,
+      subjects:TS_DEF[k].subjects.map(x=>({key:x[0],name:x[1],emoji:"",color:"",subs:[]}))
+    };
+  });
+  Object.keys(tsRaw).forEach(k=>{
+    const s=tsRaw[k];
+    if(!s||typeof s!=="object")return;
+    if(s.deleted){delete m[k];return;}
+    let l=s.subjects;
+    if(l&&!Array.isArray(l))l=Object.values(l);
+    const b=m[k]||{label:k,tag:"",emoji:"",color:"",subjects:[]};
+    m[k]={
+      label:s.label||b.label,
+      tag:s.tag!=null?s.tag:b.tag,
+      emoji:s.emoji||b.emoji||"🎓",
+      color:s.color||b.color||"#5B7CFA",
+      builtin:TS_DEF[k]?1:0,
+      createdAt:s.createdAt,
+      subjects:Array.isArray(l)?l.filter(x=>x&&x.key&&x.name).map(x=>{
+        let sb=x.subs;
+        if(sb&&!Array.isArray(sb))sb=Object.values(sb);
+        return{
+          key:String(x.key),
+          name:String(x.name),
+          emoji:x.emoji||"",
+          color:x.color||"",
+          subs:Array.isArray(sb)?sb.filter(y=>y&&y.key).map(y=>({key:String(y.key),name:String(y.name||y.key)})):[]
+        };
+      }):b.subjects
+    };
+  });
+  return m;
+}
+
+const tsFix=(c,s)=>String(c)==="10"&&/^(physics|chemistry|biology)$/.test(s)?"science":s;
+
+async function tsLoad(){
+  const [a,b,c]=await Promise.all([
+    safe(()=>testDb.ref("testSeries").once("value"),null,12000),
+    safe(()=>testDb.ref("testMeta").once("value"),null,12000),
+    safe(()=>testDb.ref("testReports").once("value"),null,12000)
+  ]);
+  if(!a||!b){$("tsList").innerHTML='<div class="empty">Failed to load (check Firebase rules)</div>';return;}
+  tsRaw=a.val()||{};
+  tsMeta=b.val()||{};
+  tsReps=(c&&c.val())||{};
+  tsFillCls();
+  tsFillFilter();
+  tsFillSer();
+  tsRenderList();
+  tsRenderReps();
+}
+
+function tsOpts(sel,arr,keep){
+  const v=keep?sel.value:"";
+  sel.innerHTML=arr.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
+  if(v&&arr.some(x=>x[0]===v))sel.value=v;
+}
+
+function tsFillFilter(){
+  const sel=$("tsFilter"),old=sel.value;
+  const series=tsSeries();
+  const opts=[['','All classes'],...Object.keys(series).map(k=>[String(k),series[k].label+" ("+k+")"])];
+  sel.innerHTML=opts.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
+  if(opts.some(x=>x[0]===old))sel.value=old;
+}
+
+function tsFillCls(){
+  const m=tsSeries();
+  tsOpts($("tsCls"),[["","Select class / series"],...Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"])],1);
+  tsFillSub();
+}
+function tsFillSub(){
+  const s=tsSeries()[$("tsCls").value];
+  tsOpts($("tsSub"),s?s.subjects.map(x=>[x.key,x.name]):[],1);
+  tsFillCat();
+}
+function tsFillCat(){
+  const s=tsSeries()[$("tsCls").value],j=s&&s.subjects.find(x=>x.key===$("tsSub").value),subs=j?j.subs:[];
+  $("tsCatBox").hidden=!subs.length;
+  tsOpts($("tsCat"),subs.map(x=>[x.key,x.name]),1);
+}
+
+$("tsCls").onchange=tsFillSub;
+$("tsSub").onchange=tsFillCat;
+
+/* ----- Add Tests Preview ----- */
+const tsLetters="ABCDEF";
+function tsPrevHtml(r){
+  if(r.err)return`<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b><div style="color:var(--danger);font-size:12.5px;margin-top:4px">❌ ${esc(r.err)}</div></div>`;
+  const qs=r.qs.slice(0,3).map((q,i)=>`<div style="font-size:12.5px;margin-top:6px">Q${i+1}. ${esc(q.q.slice(0,140))}<br><span style="color:var(--success)">✔ ${tsLetters[q.a]}) ${esc(q.o[q.a].slice(0,80))}</span></div>`).join("");
+  return`<div class="admin-row" style="display:block"><b>${esc(r.chapter)}</b> <small style="color:var(--muted)">· ${r.qs.length} questions${r.src?" · "+esc(r.src):""}</small>${r.note?`<div style="color:var(--muted);font-size:12px">ℹ️ ${esc(r.note)}</div>`:""}${r.warn.length?`<div style="color:#f5a524;font-size:12px">⚠️ ${r.warn.length} skipped: ${esc(r.warn.slice(0,3).join(" | "))}</div>`:""}${qs}</div>`;
+}
+
+$("tsPreview").onclick=async()=>{
+  if(typeof parseQuizFile!=="function")return toast("quiz-parser.js did not load","error");
+  const files=[...$("tsFile").files],text=$("tsText").value.trim(),chap=$("tsChap").value.trim(),items=[];
+  if(!files.length&&!text)return toast("Choose a file or paste questions","error");
+  if(files.length<=1&&!chap)return toast("Enter the chapter / test name","error");
+  if(files.length>40)return toast("At most 40 files at a time","error");
+  if(files.length)for(const f of files){let t="";try{t=await f.text()}catch(e){}items.push({chapter:files.length>1?f.name.replace(/\.[^.]+$/,"").slice(0,90):chap,name:f.name,text:t})}
+  else items.push({chapter:chap,name:"paste.txt",text});
+  tsStage=items.map(it=>{try{const r=parseQuizFile(it.text,it.name);return{chapter:it.chapter,qs:r.questions,warn:r.warnings||[],note:r.note||"",src:r.source||""}}catch(e){return{chapter:it.chapter,err:String(e.message||e).slice(0,300)}}});
+  const ok=tsStage.filter(x=>!x.err);
+  $("tsPrev").innerHTML=tsStage.map(tsPrevHtml).join("");
+  $("tsInfo").textContent=ok.length+" of "+tsStage.length+" ready. Check the green ✔ answers, then press Save.";
+  $("tsSave").hidden=!ok.length;$("tsSave").textContent="Save "+ok.length+" test"+(ok.length>1?"s":"");
+};
+
+$("tsSample").onclick=()=>{
+  const s=JSON.stringify([{question:"2 + 2 = ?",options:["3","4","5","6"],answer:"B",explanation:"2 + 2 = 4"},{question:"Capital of Bihar?",options:["Patna","Gaya","Ranchi","Delhi"],answer:0}],null,2);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"application/json"}));a.download="sample-test.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
+$("tsSave").onclick=async()=>{
+  const cls=$("tsCls").value,subject=$("tsSub").value,sub=$("tsCatBox").hidden?"":$("tsCat").value,dur=Math.round(+$("tsDur").value||0),ok=tsStage.filter(x=>!x.err);
+  if(!cls||!subject||!ok.length)return toast("Choose class and subject","error");
+  if(dur&&(dur<1||dur>600))return toast("Time must be 1-600 minutes","error");
+  const b=$("tsSave");b.disabled=true;
+  try{
+    for(const t of ok){
+      const id=testDb.ref("testMeta").push().key,m={cls,subject,chapter:t.chapter.slice(0,90),count:t.qs.length,active:true,createdAt:new Date().toISOString()};
+      if(sub)m.sub=sub;if(dur)m.duration=dur;
+      await withTimeout(testDb.ref().update({["testMeta/"+id]:m,["testQs/"+id]:t.qs}),20000);
+    }
+    toast(ok.length+" test"+(ok.length>1?"s":"")+" saved ✓");
+    tsStage=[];$("tsPrev").innerHTML="";$("tsInfo").textContent="";$("tsSave").hidden=true;$("tsFile").value="";$("tsText").value="";$("tsChap").value="";
+    await tsLoad();
+  }catch(e){toast("Could not save — check Firebase rules","error")}finally{b.disabled=false}
+};
+
+/* ----- Test List ----- */
+function tsRenderList(){
+  const q=$("tsSearch").value.trim().toLowerCase(),f=$("tsFilter").value;
+  const rows=Object.entries(tsMeta).filter(([,t])=>t&&t.cls&&t.subject&&(!f||String(t.cls)===f)&&(!q||(t.chapter+" "+t.subject).toLowerCase().includes(q)))
+    .sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
+  $("tsCount").textContent="("+rows.length+")";
+  $("tsList").innerHTML=rows.slice(0,150).map(([id,t])=>{const on=t.active!==false;
+    return`<div class="admin-row" data-id="${esc(id)}" style="display:block"><div><b>${esc(t.chapter||"Test")}</b> ${on?"":'<span class="tag-blocked">HIDDEN</span>'}<br><small style="color:var(--muted)">${esc(t.cls)} / ${esc(tsFix(t.cls,t.subject))}${t.sub?" / "+esc(t.sub):""} · ${t.count||"?"} Q · ⏱ ${t.duration?t.duration+" min":"auto"}</small></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="mini secondary" data-act="tog">${on?"Hide":"Show"}</button><button class="mini secondary" data-act="dur">Time</button><button class="mini secondary" data-act="board">Reset board</button><button class="mini danger" data-act="del">Delete</button></div></div>`}).join("")||'<div class="empty">No tests yet</div>';
+}
+$("tsSearch").oninput=tsRenderList;$("tsFilter").onchange=tsRenderList;
+$("tsList").onclick=async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest("[data-id]").dataset.id,t=tsMeta[id];if(!t)return;
+  try{
+    if(b.dataset.act==="tog"){const nv=t.active===false;await testDb.ref("testMeta/"+id+"/active").set(nv);t.active=nv}
+    else if(b.dataset.act==="dur"){const v=prompt("Time in minutes (1-600). Leave empty for automatic:",t.duration||"");if(v===null)return;const n=Math.round(+v);
+      if(v.trim()===""){await testDb.ref("testMeta/"+id+"/duration").remove();delete t.duration}else if(n>=1&&n<=600){await testDb.ref("testMeta/"+id+"/duration").set(n);t.duration=n}else return toast("1-600 only","error")}
+    else if(b.dataset.act==="board"){if(!await askConfirm("Reset this leaderboard?",t.chapter||"","Reset"))return;await testDb.ref("testBoard/"+id).remove();toast("Leaderboard reset ✓")}
+    else if(b.dataset.act==="del"){if(!await askConfirm("Delete this test?",(t.chapter||"")+" — questions, leaderboard and reports will be removed."))return;
+      await testDb.ref().update({["testMeta/"+id]:null,["testQs/"+id]:null,["testBoard/"+id]:null,["testReports/"+id]:null});delete tsMeta[id];delete tsReps[id];toast("Deleted ✓");tsRenderReps()}
+    tsRenderList();
+  }catch(err){toast("Failed — check Firebase rules","error")}
+};
+
+/* ----- Question Reports ----- */
+function tsRenderReps(){
+  const rows=[];Object.entries(tsReps).forEach(([tid,g])=>Object.entries(g||{}).forEach(([rid,r])=>{if(r&&!r.resolved)rows.push([tid,rid,r])}));
+  rows.sort((a,b)=>(b[2].at||0)-(a[2].at||0));$("tsRepCount").textContent="("+rows.length+")";
+  $("tsReps").innerHTML=rows.slice(0,100).map(([tid,rid,r])=>`<div class="admin-row" data-t="${esc(tid)}" data-r="${esc(rid)}" style="display:block"><b>${esc(r.type||"report")}</b> <small style="color:var(--muted)">· ${esc((tsMeta[tid]&&tsMeta[tid].chapter)||r.test||"")} · Q${(+r.qi||0)+1} · ${esc(r.name||"")}</small>
+    <div style="font-size:12.5px;margin-top:6px">${esc(r.q||"")}</div>${(r.opts||[]).map((o,i)=>`<div style="font-size:12.5px;color:${i===r.a?"var(--success)":"var(--muted)"}">${tsLetters[i]}) ${esc(o)}${i===r.a?" ✔":""}</div>`).join("")}${r.note?`<div style="font-size:12.5px;margin-top:4px">📝 ${esc(r.note)}</div>`:""}
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-act="res">✅ Resolve</button><button class="mini danger" data-act="rdel">Delete</button></div></div>`).join("")||'<div class="empty">No open reports 🎉</div>';
+}
+$("tsReps").onclick=async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const row=b.closest("[data-r]"),tid=row.dataset.t,rid=row.dataset.r,ref="testReports/"+tid+"/"+rid;
+  try{
+    if(b.dataset.act==="res"){await testDb.ref(ref).update({resolved:true,resolvedAt:Date.now(),resolvedBy:"admin"});tsReps[tid][rid].resolved=true}
+    else{await testDb.ref(ref).remove();delete tsReps[tid][rid]}
+    tsRenderReps();
+  }catch(err){toast("Failed — check Firebase rules","error")}
+};
+
+/* ----- Series & Subjects / Subcategories Editor ----- */
+function tsFillSer(){
+  const m=tsSeries(),keys=Object.keys(m);
+  $("tsSerSel").innerHTML='<option value="">➕ Add New Series</option>'+keys.map(k=>`<option value="${esc(k)}">${esc((m[k]||TS_DEF[k]).label)} (${esc(k)})</option>`).join("");
+  $("tsSerSel").value=keys.includes(tsEditKey)?tsEditKey:"";
+  tsSerForm();
+}
+
+function tsSerForm(){
+  const k=$("tsSerSel").value;
+  tsEditKey=k;
+  const s=k?(tsSeries()[k]||{label:"",tag:"",emoji:"",color:"",subjects:[]}):{label:"",tag:"",emoji:"",color:"",subjects:[]};
+  $("tsSerKey").value=k;
+  $("tsSerKey").disabled=!!k && !!TS_DEF[k]; 
+  $("tsSerLabel").value=s.label||"";
+  $("tsSerTag").value=s.tag||"";
+  $("tsSerEmoji").value=s.emoji||"";
+  $("tsSerColor").value=s.color||"";
+  
+  $("tsSerSubs").value=s.subjects.map(x=>[
+    x.key,
+    x.name,
+    x.emoji||"",
+    x.color||"",
+    (x.subs||[]).map(y=>y.key+":"+y.name).join(", ")
+  ].join(" | ").replace(/( \| )+$/,"")).join("\n");
+  
+  $("tsSerDel").textContent=k&&TS_DEF[k]?"Hide":"Delete";
+  $("tsSerDel").hidden=!k;
+}
+
+$("tsSerSel").onchange=tsSerForm;
+$("tsNewSer").onclick=()=>{$("tsSerSel").value="";tsSerForm();$("tsSerKey").focus()};
+$("tsQuickCatAdd").onclick=()=>{
+  const raw=$("tsQuickCat").value.trim();
+  const p=raw.split(":").map(x=>x.trim());
+  if(p.length<3||!p[0]||!p[1]||!p.slice(2).join(":").trim())return toast("Format: subjectKey : categoryKey : category name","error");
+  const [subjectKey,catKey]=p,catName=p.slice(2).join(":").trim();
+  if(!tsRe.test(subjectKey.toLowerCase())||!tsRe.test(catKey.toLowerCase()))return toast("Use a-z, 0-9, _ or - for keys","error");
+  const lines=$("tsSerSubs").value.split("\n");let found=false;
+  for(let i=0;i<lines.length;i++){
+    const cells=lines[i].split("|").map(x=>x.trim());
+    if((cells[0]||"").toLowerCase()===subjectKey.toLowerCase()){
+      const cats=(cells[4]||"").split(",").map(x=>x.trim()).filter(Boolean);
+      if(cats.some(x=>x.split(":")[0].trim().toLowerCase()===catKey.toLowerCase()))return toast("This subcategory key already exists","error");
+      cats.push(catKey.toLowerCase()+":"+catName);
+      while(cells.length<5)cells.push("");cells[4]=cats.join(", ");lines[i]=cells.join(" | ");found=true;break;
+    }
+  }
+  if(!found)return toast("Subject key not found. Add that subject line first.","error");
+  $("tsSerSubs").value=lines.join("\n");$("tsQuickCat").value="";toast("Subcategory added to draft. Press Save series.");
+};
+
+$("tsSerSave").onclick=async()=>{
+  const key=($("tsSerKey").value||"").trim().toLowerCase(),label=$("tsSerLabel").value.trim();
+  if(!/^[a-z0-9_-]{1,20}$/.test(key))return toast("Series Key: a-z, 0-9, - _ (max 20 chars)","error");
+  if(!label)return toast("Enter a title","error");
+  const col=$("tsSerColor").value.trim();if(col&&!tsCol(col))return toast("Colour must look like #5B7CFA","error");
+  
+  const subjects=[],seen={};
+  for(const line of $("tsSerSubs").value.split("\n").map(x=>x.trim()).filter(Boolean)){
+    const p=line.split("|").map(x=>x.trim()),k=(p[0]||"").toLowerCase();
+    if(!tsRe.test(k)||!p[1])return toast("Subject format wrong in line: "+line.slice(0,40),"error");
+    if(seen[k])return toast("Repeated subject key: "+k,"error");
+    seen[k]=1;
+    if(p[3]&&!tsCol(p[3]))return toast("Bad colour in: "+k,"error");
+    
+    const subs=[];
+    if(p[4]) {
+      for(const c of p[4].split(",").map(x=>x.trim()).filter(Boolean)){
+        const i=c.indexOf(":"),ck=(i>0?c.slice(0,i):c).trim().toLowerCase(),cn=(i>0?c.slice(i+1):c).trim();
+        if(!tsRe.test(ck)||!cn)return toast("Subcategory format wrong: "+c,"error");
+        subs.push({key:ck,name:cn.slice(0,40)});
+      }
+    }
+    const o={key:k,name:p[1].slice(0,40)};
+    if(p[2])o.emoji=p[2].slice(0,4);
+    if(p[3])o.color=p[3];
+    if(subs.length)o.subs=subs;
+    subjects.push(o);
+  }
+  if(!subjects.length)return toast("Add at least one subject","error");
+  
+  const rec={
+    label:label.slice(0,30),
+    tag:$("tsSerTag").value.trim().slice(0,30),
+    emoji:$("tsSerEmoji").value.trim().slice(0,4)|| "🎓",
+    subjects,
+    createdAt:(tsRaw[key]&&tsRaw[key].createdAt)||new Date().toISOString()
+  };
+  if(col)rec.color=col;
+  
+  try{
+    await withTimeout(testDb.ref("testSeries/"+key).set(rec),8000);
+    tsRaw[key]=rec;
+    tsEditKey=key;
+    toast("Series saved successfully ✓");
+    tsFillCls();
+    tsFillFilter();
+    tsFillSer();
+  }catch(e){
+    toast("Could not save — check Firebase rules","error");
+  }
+};
+
+$("tsSerDel").onclick=async()=>{
+  const k=$("tsSerSel").value;if(!k)return;
+  const n=Object.values(tsMeta).filter(t=>t&&String(t.cls)===k).length;
+  if(!await askConfirm((TS_DEF[k]?"Hide":"Delete")+" this series?",n?n+" test(s) will be hidden or removed.":"",TS_DEF[k]?"Hide":"Delete"))return;
+  try{
+    if(TS_DEF[k])await testDb.ref("testSeries/"+k).set({deleted:true,createdAt:(tsRaw[k]&&tsRaw[k].createdAt)||new Date().toISOString()});
+    else await testDb.ref("testSeries/"+k).remove();
+    if(TS_DEF[k])tsRaw[k]={deleted:true};else delete tsRaw[k];
+    tsEditKey="";
+    toast("Done ✓");
+    tsFillCls();
+    tsFillFilter();
+    tsFillSer();
+  }catch(e){
+    toast("Failed — check Firebase rules","error");
+  }
+};
+
+/* expose for the first script's lazy loader */
+window.tsLoad=tsLoad;
+})();
+</script></body></html>
