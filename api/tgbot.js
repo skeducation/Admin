@@ -13,6 +13,7 @@ const IST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString();
 const istDay = (iso) => (iso ? new Date(Date.parse(iso) + 5.5 * 3600e3).toISOString().slice(0, 10) : '');
 const clip = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const ID_RE = /^[-\w]{1,80}$/;
+const TEST_SERIES_URL = () => String(process.env.TEST_SERIES_URL || process.env.WEBSITE_URL || process.env.APP_URL || '').trim();
 const DEFAULTS = {
   '10': { label: 'Class 10th', subjects: { science: 'Science', sst: 'Social Science', hindi: 'Hindi', sanskrit: 'Sanskrit', math: 'Math' } },
   '12': { label: 'Class 12th', subjects: { hindi: 'Hindi', english: 'English', math: 'Math', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology' } }
@@ -35,6 +36,25 @@ async function say(chat, text, kb) {
     await api('sendMessage', b);
   }
 }
+async function sendJsonDocument(chat, filename, data, caption) {
+  const token = TOKEN();
+  if (!token) throw new Error('bot token missing');
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const form = new FormData();
+  form.append('chat_id', String(chat));
+  form.append('document', blob, filename);
+  if (caption) form.append('caption', clip(caption, 900));
+  const r = await fetch('https://api.telegram.org/bot' + token + '/sendDocument', { method: 'POST', body: form });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.description || 'Telegram document upload failed');
+  return j;
+}
+const testOpenUrl = (id) => {
+  const base = TEST_SERIES_URL();
+  if (!/^https:\/\//i.test(base)) return '';
+  try { const u = new URL(base); u.searchParams.set('test', id); return u.toString(); }
+  catch (e) { return ''; }
+};
 const btn = (text, data) => ({ text, callback_data: String(data).slice(0, 64) });
 
 /* ---------------- audit: both admins see what the other one did ---------------- */
@@ -192,16 +212,36 @@ async function cmdAddApk(chat, from, arg) {
 /* ---- Test Series ---- */
 async function cmdSeries(chat) {
   const m = await seriesMap();
-  await say(chat, '📚 Series (class key → subjects)\n\n' + Object.keys(m).map((k) => '▪ ' + k + ' = ' + m[k].label + '\n   ' + Object.keys(m[k].subjects).map((s) => s + (m[k].subs[s] && m[k].subs[s].length ? '(' + m[k].subs[s].join(',') + ')' : '')).join(', ')).join('\n\n') + '\n\nExample:\n/addtest 10 science | Light chapter | 20');
+  await say(chat, '📚 Series (class key → subjects)\n\n' + Object.keys(m).map((k) => '▪ ' + k + ' = ' + m[k].label + '\n   ' + Object.keys(m[k].subjects).map((s) => s + (m[k].subs[s] && m[k].subs[s].length ? '(' + m[k].subs[s].join(',') + ')' : '')).join(', ')).join('\n\n') + '\n\nCommands:\n/tests [class] [subject] — list tests\n/open <testId> — open on website\n/download <testId> — download questions JSON\n/addtest <class> <subject> [category] | Test name | minutes');
 }
 async function listTests(chat, cls, subject) {
   const meta = (await dbGet('testMeta')) || {};
   const rows = Object.entries(meta).filter(([, t]) => t && t.cls && (!cls || String(t.cls) === cls) && (!subject || fixSubject(t.cls, t.subject) === fixSubject(cls, subject)))
     .sort((a, b) => String(b[1].createdAt || '').localeCompare(String(a[1].createdAt || ''))).slice(0, 10);
-  if (!rows.length) return say(chat, 'No tests found.');
-  for (const [id, t] of rows) await say(chat, '🧪 ' + clip(t.chapter, 60) + (t.active === false ? ' — ⏸ hidden' : ' — ✅ live') + '\n' + t.cls + ' / ' + t.subject + (t.sub ? ' / ' + t.sub : '') + ' · ' + (t.count || '?') + ' Q' + (t.duration ? ' · ' + t.duration + ' min' : '') + '\n🆔 ' + id,
-    [[btn(t.active === false ? '👁 Show' : '⏸ Hide', 'tm:t:' + id), btn('🏆 Board', 'tm:b:' + id), btn('🗑 Delete', 'tm:d:' + id)]]);
+  if (!rows.length) return say(chat, 'No tests found. Use /series to see classes and subjects.');
+  for (const [id, t] of rows) {
+    const open = testOpenUrl(id);
+    const kb = [[btn('📥 Download JSON', 'td:' + id), btn(t.active === false ? '👁 Show' : '⏸ Hide', 'tm:t:' + id)], [btn('🏆 Board', 'tm:b:' + id), btn('🗑 Delete', 'tm:d:' + id)]];
+    if (open) kb.unshift([{ text: '▶️ Open test', url: open }]);
+    await say(chat, '🧪 ' + clip(t.chapter, 60) + (t.active === false ? ' — ⏸ hidden' : ' — ✅ live') + '\n' + t.cls + ' / ' + t.subject + (t.sub ? ' / ' + t.sub : '') + ' · ' + (t.count || '?') + ' Q' + (t.duration ? ' · ' + t.duration + ' min' : '') + '\n🆔 ' + id, kb);
+  }
 }
+async function downloadTest(chat, id) {
+  if (!ID_RE.test(id || '')) return say(chat, 'Usage: /download <testId>');
+  const [meta, qs] = await Promise.all([dbGet('testMeta/' + id), dbGet('testQs/' + id)]);
+  if (!meta || !Array.isArray(qs)) return say(chat, '❌ Test not found or questions are unavailable.');
+  const safeName = String(meta.chapter || 'test').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 55) || 'test';
+  await sendJsonDocument(chat, safeName + '.json', { id, ...meta, questions: qs }, '🧪 ' + clip(meta.chapter || 'Test', 80) + ' · ' + qs.length + ' questions');
+}
+async function openTest(chat, id) {
+  if (!ID_RE.test(id || '')) return say(chat, 'Usage: /open <testId>');
+  const meta = await dbGet('testMeta/' + id);
+  if (!meta) return say(chat, '❌ Test not found.');
+  const url = testOpenUrl(id);
+  if (!url) return say(chat, 'Open link not configured. Set TEST_SERIES_URL in Vercel to the student test page URL.\n🆔 ' + id);
+  return say(chat, '▶️ Open: ' + clip(meta.chapter || 'Test', 80), [[{ text: 'Open test', url }], [btn('📥 Download JSON', 'td:' + id)]]);
+}
+
 async function board(chat, id) {
   if (!ID_RE.test(id || '')) return say(chat, 'Usage: /board <testId>');
   const [meta, b] = await Promise.all([dbGet('testMeta/' + id), dbGet('testBoard/' + id)]);
@@ -290,7 +330,7 @@ async function onCommand(msg, from) {
   const cmd = m[1].toLowerCase(), arg = (m[2] || '').trim();
   switch (cmd) {
     case 'start': case 'menu':
-      await api('setMyCommands', { commands: [['start', 'Open admin control panel'], ['stats', 'Users & tests summary'], ['users', 'Latest users'], ['find', 'Search users'], ['chats', 'Unread chats'], ['say', 'Message a user'], ['maint', 'Maintenance on/off'], ['apks', 'Manage APKs'], ['addapk', 'Add an APK'], ['series', 'Test series keys'], ['tests', 'Tests list'], ['addtest', 'Add a test'], ['dur', 'Change test duration'], ['board', 'Test leaderboard'], ['reports', 'Open question reports'], ['id', 'Show your Telegram ID'], ['help', 'All commands']].map((c) => ({ command: c[0], description: c[1] })) });
+      await api('setMyCommands', { commands: [['start', 'Open admin control panel'], ['stats', 'Users & tests summary'], ['users', 'Latest users'], ['find', 'Search users'], ['chats', 'Unread chats'], ['say', 'Message a user'], ['maint', 'Maintenance on/off'], ['apks', 'Manage APKs'], ['addapk', 'Add an APK'], ['series', 'Test series keys'], ['tests', 'Tests list'], ['open', 'Open a test'], ['download', 'Download a test'], ['addtest', 'Add a test'], ['dur', 'Change test duration'], ['board', 'Test leaderboard'], ['reports', 'Open question reports'], ['id', 'Show your Telegram ID'], ['help', 'All commands']].map((c) => ({ command: c[0], description: c[1] })) });
       return welcomeMenu(chat);
     case 'help': return say(chat, HELP);
     case 'id': return say(chat, 'Your Telegram ID: ' + from.id);
@@ -309,6 +349,8 @@ async function onCommand(msg, from) {
     case 'addapk': return cmdAddApk(chat, from, arg);
     case 'series': return cmdSeries(chat);
     case 'tests': { const w = arg.split(/\s+/).filter(Boolean); return listTests(chat, w[0] || '', (w[1] || '').toLowerCase()); }
+    case 'open': return openTest(chat, arg);
+    case 'download': return downloadTest(chat, arg);
     case 'dur': return cmdDur(chat, from, arg);
     case 'board': return board(chat, arg);
     case 'reports': return cmdReports(chat);
@@ -339,6 +381,7 @@ async function onCallback(cb, from) {
     if (a === 'd') return say(chat, '🗑 Delete "' + clip(x.name, 40) + '" ?', [[btn('Yes, delete', 'ak:D:' + id), btn('Cancel', 'x:x:0')]]);
     if (a === 'D') { await dbDel('apks/' + id); await say(chat, '🗑 Deleted: ' + clip(x.name, 40)); return audit(from, chat, 'APK deleted: ' + clip(x.name, 40)); }
   }
+  if (k === 'td' && ID_RE.test(a)) return downloadTest(chat, a);
   if (k === 'tm' && ID_RE.test(id)) {
     if (a === 'b') return board(chat, id);
     const t = await dbGet('testMeta/' + id); if (!t) return say(chat, '❌ Test not found (already deleted?)');
