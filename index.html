@@ -428,7 +428,8 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Emoji</label><input id="tsSerEmoji" maxlength="4" placeholder="🎓"></div>
 <div class="field"><label>Colour (#RRGGBB)</label><input id="tsSerColor" maxlength="7" placeholder="#5B7CFA"></div>
 <div class="field"><label>Subjects</label><textarea id="tsSerSubs" rows="6" placeholder="math | Math | ➗ | #5B7CFA&#10;hindi | Hindi | 📖 | #E5484D | poetry:Poetry, prose:Prose"></textarea></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsSerSave">Save series</button><button class="mini danger" type="button" id="tsSerDel">Hide / Delete</button></div></div>
+<div class="field"><label>Quick add subcategory (subject key : category key : category name)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tsQuickCat" placeholder="science : physics : Physics" style="flex:1;min-width:180px"><button class="mini secondary" type="button" id="tsQuickCatAdd">Add subcategory</button></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="tsSerSave">Save series</button><button class="mini secondary" type="button" id="tsNewSer">＋ New series</button><button class="mini danger" type="button" id="tsSerDel">Hide / Delete</button></div></div>
 </div>
 <div class="admin-section" id="sec-settings"><div class="set-grid">
   <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
@@ -1220,9 +1221,17 @@ function tsOpts(sel,arr,keep){
   if(v&&arr.some(x=>x[0]===v))sel.value=v;
 }
 
+function tsFillFilter(){
+  const sel=$("tsFilter"),old=sel.value;
+  const series=tsSeries();
+  const opts=[['','All classes'],...Object.keys(series).map(k=>[String(k),series[k].label+" ("+k+")"])];
+  sel.innerHTML=opts.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
+  if(opts.some(x=>x[0]===old))sel.value=old;
+}
+
 function tsFillCls(){
   const m=tsSeries();
-  tsOpts($("tsCls"),Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"]),1);
+  tsOpts($("tsCls"),[["","Select class / series"],...Object.keys(m).map(k=>[k,m[k].label+" ("+k+")"])],1);
   tsFillSub();
 }
 function tsFillSub(){
@@ -1328,7 +1337,6 @@ $("tsReps").onclick=async e=>{
 /* ----- Series & Subjects / Subcategories Editor ----- */
 function tsFillSer(){
   const m=tsSeries(),keys=Object.keys(m);
-  Object.keys(TS_DEF).forEach(k=>{if(!keys.includes(k))keys.push(k)});
   $("tsSerSel").innerHTML='<option value="">➕ Add New Series</option>'+keys.map(k=>`<option value="${esc(k)}">${esc((m[k]||TS_DEF[k]).label)} (${esc(k)})</option>`).join("");
   $("tsSerSel").value=keys.includes(tsEditKey)?tsEditKey:"";
   tsSerForm();
@@ -1358,6 +1366,26 @@ function tsSerForm(){
 }
 
 $("tsSerSel").onchange=tsSerForm;
+$("tsNewSer").onclick=()=>{$("tsSerSel").value="";tsSerForm();$("tsSerKey").focus()};
+$("tsQuickCatAdd").onclick=()=>{
+  const raw=$("tsQuickCat").value.trim();
+  const p=raw.split(":").map(x=>x.trim());
+  if(p.length<3||!p[0]||!p[1]||!p.slice(2).join(":").trim())return toast("Format: subjectKey : categoryKey : category name","error");
+  const [subjectKey,catKey]=p,catName=p.slice(2).join(":").trim();
+  if(!tsRe.test(subjectKey.toLowerCase())||!tsRe.test(catKey.toLowerCase()))return toast("Use a-z, 0-9, _ or - for keys","error");
+  const lines=$("tsSerSubs").value.split("\n");let found=false;
+  for(let i=0;i<lines.length;i++){
+    const cells=lines[i].split("|").map(x=>x.trim());
+    if((cells[0]||"").toLowerCase()===subjectKey.toLowerCase()){
+      const cats=(cells[4]||"").split(",").map(x=>x.trim()).filter(Boolean);
+      if(cats.some(x=>x.split(":")[0].trim().toLowerCase()===catKey.toLowerCase()))return toast("This subcategory key already exists","error");
+      cats.push(catKey.toLowerCase()+":"+catName);
+      while(cells.length<5)cells.push("");cells[4]=cats.join(", ");lines[i]=cells.join(" | ");found=true;break;
+    }
+  }
+  if(!found)return toast("Subject key not found. Add that subject line first.","error");
+  $("tsSerSubs").value=lines.join("\n");$("tsQuickCat").value="";toast("Subcategory added to draft. Press Save series.");
+};
 
 $("tsSerSave").onclick=async()=>{
   const key=($("tsSerKey").value||"").trim().toLowerCase(),label=$("tsSerLabel").value.trim();
