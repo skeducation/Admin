@@ -338,7 +338,8 @@ async function adminDataGet(node,id){
   if(node==="chats"&&id){
     const snap=await withTimeout(testDb.ref("chats/"+id).once("value"),12000);return snap.val()||{};
   }
-  const snap=await withTimeout(testDb.ref(node).once("value"),12000),data=snap.val()||{};
+  const ref=node==="chats"?testDb.ref("chats").orderByChild("last_timestamp").limitToLast(100):testDb.ref(node);
+  const snap=await withTimeout(ref.once("value"),12000),data=snap.val()||{};
   if(node==="chats"){
     const summary={};
     Object.entries(data).forEach(([k,v])=>{if(v&&typeof v==="object")summary[k]={user_name:v.user_name||"",last_message:v.last_message||"",last_sender:v.last_sender||"",last_timestamp:v.last_timestamp||"",admin_read_until:v.admin_read_until||""};});
@@ -541,7 +542,7 @@ async function startChats(){
     catch(err){console.error("Admin chat list API failed:",err);if(!Object.keys(chatMeta).length)$("chatUsers").innerHTML='<div class="empty">Could not load chats: '+esc(err.message)+' <button class="mini secondary" id="chatRetry" type="button">Retry</button></div>';const b=$("chatRetry");if(b)b.onclick=load;}
     finally{busy=false}
   };
-  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,10000);
+  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,15000);
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
