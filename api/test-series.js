@@ -1,0 +1,88 @@
+// Admin-only Test Series management. All writes use the server service account.
+import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson } from './_lib/core.js';
+import { requireAdmin } from './_lib/admin.js';
+
+const ID_RE = /^[-\\w]{1,80}$/;
+const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+function validQuestions(qs) {
+  if (!Array.isArray(qs) || qs.length < 1 || qs.length > 600) return false;
+  return qs.every(q => q && typeof q.q === 'string' && q.q.trim() &&
+    Array.isArray(q.o) && q.o.length >= 2 && q.o.length <= 6 &&
+    q.o.every(x => typeof x === 'string') &&
+    Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length);
+}
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { ok:false, error:'method_not_allowed' });
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  try {
+    if (req.method === 'GET') {
+      const id = clean(req.query && req.query.id, 80);
+      if (id) {
+        if (!ID_RE.test(id)) return send(res, 400, {ok:false,error:'bad_id'});
+        const [meta, questions] = await Promise.all([dbGet('testMeta/' + id), dbGet('testQs/' + id)]);
+        if (!meta) return send(res, 404, {ok:false,error:'not_found'});
+        return send(res, 200, {ok:true, meta, questions: questions || []});
+      }
+      const [meta, series] = await Promise.all([dbGet('testMeta'), dbGet('testSeries')]);
+      return send(res, 200, {ok:true, tests:meta || {}, series:series || {}});
+    }
+    const b = await readJson(req);
+    const action = clean(b.action, 20);
+    if (action === 'saveSeries') {
+      const key = clean(b.key, 20), label = clean(b.label, 60);
+      if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key) || !label || !Array.isArray(b.subjects) || b.subjects.length > 30)
+        return send(res, 400, {ok:false,error:'bad_series'});
+      const subjects = b.subjects.map(s => ({
+        key: clean(s && s.key, 24).toLowerCase(),
+        name: clean(s && s.name, 50),
+        emoji: clean(s && s.emoji, 8) || '📚',
+        color: /^#[0-9a-f]{6}$/i.test(s && s.color || '') ? s.color : '#5B7CFA',
+        subs: Array.isArray(s && s.subs) ? s.subs.slice(0,20).map((x,i)=>({key:clean(x && x.key,24).toLowerCase(),name:clean(x && x.name,50)})).filter(x=>x.key&&x.name) : []
+      })).filter(s => /^[a-z0-9_-]{1,24}$/.test(s.key) && s.name);
+      if (!subjects.length) return send(res, 400, {ok:false,error:'need_subject'});
+      const prev = (await dbGet('testSeries/' + key)) || {};
+      await dbSet('testSeries/' + key, {label, subjects, createdAt:prev.createdAt || new Date().toISOString(), updatedAt:new Date().toISOString()});
+      return send(res, 200, {ok:true});
+    }
+    if (action === 'saveTest') {
+      const id = clean(b.id, 80), cls = clean(b.cls, 20), subject = clean(b.subject, 24).toLowerCase();
+      const chapter = clean(b.chapter, 90), duration = Math.round(+b.duration || 0);
+      if (!/^[a-zA-Z0-9_-]{1,20}$/.test(cls) || !/^[a-zA-Z0-9_-]{1,24}$/.test(subject) || !chapter ||
+          (duration && (duration < 1 || duration > 600)) || !validQuestions(b.questions))
+        return send(res, 400, {ok:false,error:'invalid_test_or_questions'});
+      const meta = {cls, subject, chapter, count:b.questions.length, duration:duration || null, active:true, updatedAt:new Date().toISOString()};
+      const sub = clean(b.sub, 24); if (sub) meta.sub = sub;
+      if (id) {
+        if (!ID_RE.test(id) || !(await dbGet('testMeta/' + id))) return send(res,404,{ok:false,error:'not_found'});
+        const old = await dbGet('testMeta/' + id);
+        await dbPatch('testMeta/' + id, {...meta, active:old.active !== false, createdAt:old.createdAt || new Date().toISOString()});
+        await dbSet('testQs/' + id, b.questions);
+        return send(res,200,{ok:true,id});
+      }
+      const r = await dbPush('testMeta', {...meta, active:true, createdAt:new Date().toISOString(), by:'admin'});
+      const newId = r && r.name;
+      if (!newId) throw new Error('could_not_create_test');
+      try { await dbSet('testQs/' + newId, b.questions); }
+      catch (e) { await dbDel('testMeta/' + newId).catch(()=>{}); throw e; }
+      return send(res,200,{ok:true,id:newId});
+    }
+    const id = clean(b.id, 80);
+    if (!ID_RE.test(id)) return send(res,400,{ok:false,error:'bad_id'});
+    const meta = await dbGet('testMeta/' + id);
+    if (!meta) return send(res,404,{ok:false,error:'not_found'});
+    if (action === 'toggle') {
+      await dbPatch('testMeta/' + id,{active:meta.active === false,updatedAt:new Date().toISOString()});
+      return send(res,200,{ok:true});
+    }
+    if (action === 'delete') {
+      await Promise.all(['testMeta/','testQs/','testBoard/','testReports/'].map(p=>dbDel(p+id)));
+      return send(res,200,{ok:true});
+    }
+    return send(res,400,{ok:false,error:'bad_action'});
+  } catch (e) {
+    console.error('test-series admin:',e && e.message);
+    return send(res,502,{ok:false,error:'server_error'});
+  }
+}
