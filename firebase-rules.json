@@ -113,7 +113,10 @@
         "blocked": {
           ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
         }
-      }
+      },
+      ".indexOn": [
+        "lastSeen"
+      ]
     },
     "chats": {
       ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
