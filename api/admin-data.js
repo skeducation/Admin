@@ -1,6 +1,6 @@
 // Admin-only data bridge. Uses the server service account so dashboard reads/writes do not depend on browser RTDB rules.
 import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson } from './_lib/core.js';
-import { requireAdmin } from './_lib/admin.js';
+import { requireAdmin, blockSessionsWhere } from './_lib/admin.js';
 
 const clean=(v,n=120)=>String(v==null?'':v).trim().slice(0,n);
 const safeKey=v=>/^[A-Za-z0-9_-]{1,120}$/.test(String(v||''));
@@ -55,6 +55,19 @@ export default async function handler(req,res){
       if(action==='apkDelete')await dbDel('apks/'+id);
       else {const patch=b.patch||{};if(!patch||typeof patch!=='object'||Array.isArray(patch))return send(res,400,{ok:false,error:'bad_patch'});await dbPatch('apks/'+id,patch);}
       return send(res,200,{ok:true});
+    }
+    if(action==='userBlock'||action==='userDelete'){
+      const uid=clean(b.uid,120);if(!safeKey(uid))return send(res,400,{ok:false,error:'bad_id'});
+      if(action==='userDelete'){
+        await Promise.all([dbDel('users/'+uid),dbDel('accounts/'+uid),dbDel('blocked_users/'+uid)]);
+        await blockSessionsWhere(session=>accountKey(session.loginId||session.gmail)===uid);
+        return send(res,200,{ok:true});
+      }
+      const blocked=b.blocked===true;
+      await dbSet('users/'+uid+'/blocked',blocked);
+      if(blocked){await dbSet('blocked_users/'+uid,true);await blockSessionsWhere(session=>accountKey(session.loginId||session.gmail)===uid);}
+      else await dbDel('blocked_users/'+uid);
+      return send(res,200,{ok:true,blocked});
     }
     if(action==='chatSend'){
       const uid=clean(b.uid,120),msg=clean(b.text,4000);if(!safeKey(uid)||!msg)return send(res,400,{ok:false,error:'bad_message'});
