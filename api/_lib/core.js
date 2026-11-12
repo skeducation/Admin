@@ -136,6 +136,27 @@ export async function isIpBlocked(ip) {
 }
 export const forgetIpCache = () => _blkCache.clear();
 
+// Best-effort IP intelligence: block confirmed VPN/proxy/Tor exit IPs. Provider outages fail open.
+const _vpnCache = new Map();
+export async function isVpnIp(ip) {
+  ip = String(ip || '').trim();
+  if (!ip || ip === 'unknown' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip) || ip === '::1') return false;
+  const cached = _vpnCache.get(ip);
+  if (cached && Date.now() - cached.t < 5 * 60e3) return cached.v;
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip) + '?fields=success,security', {signal:controller.signal,headers:{Accept:'application/json'}});
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (d.success !== true || !d.security) return false;
+    const blocked = d.security.vpn === true || d.security.proxy === true || d.security.tor === true;
+    _vpnCache.set(ip,{v:blocked,t:Date.now()});
+    if (_vpnCache.size > 3000) _vpnCache.clear();
+    return blocked;
+  } catch(e) { return false; }
+  finally { clearTimeout(timer); }
+}
+
 // ns = "user" | "adm" | "secpw" | "signup" : separate counters
 export async function throttleLeft(ns, ip) {
   const r = await dbGet('ip_fail/' + ns + '/' + ipKey(ip));
