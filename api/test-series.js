@@ -49,8 +49,6 @@ export default async function handler(req, res) {
     if (action === 'deleteSeries') {
       const key = clean(b.key, 20);
       if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key)) return send(res,400,{ok:false,error:'bad_series'});
-      const prev = await dbGet('testSeries/' + key);
-      if (!prev) return send(res,404,{ok:false,error:'not_found'});
       await dbSet('testSeries/' + key, {deleted:true, updatedAt:new Date().toISOString()});
       return send(res,200,{ok:true});
     }
