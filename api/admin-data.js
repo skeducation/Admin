@@ -6,8 +6,8 @@ const clean=(v,n=120)=>String(v==null?'':v).trim().slice(0,n);
 const safeKey=v=>/^[A-Za-z0-9_-]{1,120}$/.test(String(v||''));
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
-  const admin=await requireAdmin(req,res); if(!admin)return;
   try{
+    const admin=await requireAdmin(req,res); if(!admin)return;
     if(req.method==='GET'){
       const node=clean(req.query&&req.query.node,20);
       if(!['users','accounts','chats','apks'].includes(node))return send(res,400,{ok:false,error:'bad_node'});
