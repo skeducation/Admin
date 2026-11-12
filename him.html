@@ -280,7 +280,13 @@ async function adminLogout(){
 }
 async function enterPanel(exp){
   const t=await apiPost("/api/token",{});
-  if(!t.ok||!t.token)throw new Error("token");
+  if(!t.ok||!t.token)throw new Error("Admin session token API failed ("+(t.status||"network")+"): "+(t.error||"check /api/token deployment"));
+  if(typeof firebase==="undefined")throw new Error("Firebase SDK did not load. Refresh the page and check internet.");
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  if((typeof testDb==="undefined"||!testDb)&&typeof initFirebase==="function")initFirebase();
+  if((typeof testDb==="undefined"||!testDb)&&firebase.database){testDb=firebase.database();db=testDb;}
+  if(!testDb)throw new Error("Firebase Realtime Database did not initialize. Check /api/config and FIREBASE_* settings.");
+  if(!firebase.auth)throw new Error("Firebase Auth SDK did not load.");
   await firebase.auth().signInWithCustomToken(t.token);
   sessionStorage.setItem("him_admin_exp",String(exp));
   $("apw").value="";openAdmin();
@@ -298,7 +304,7 @@ $("adminLogin").onsubmit=async e=>{
     else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
     else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
     else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
-  }catch(err){console.error("Admin login failed:",err);toast("Login request failed. Check internet and /api/login deployment.","error")}
+  }catch(err){console.error("Admin login failed:",err);toast("Admin panel could not start: "+(err&&err.message||"unknown error"),"error",10000)}
   btn.disabled=false;
 };
 $("logoutBtn").onclick=adminLogout;
