@@ -332,7 +332,7 @@ async function adminDataGet(node,id){
     const merged=Object.assign({},ac.val()||{});
     Object.entries(us.val()||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
     const clean={};
-    Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=="object")return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||"",loginId:v.loginId||v.gmail||v.email||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||"",lastSeen:v.lastSeen||"",days:v.days||{},blocked:v.blocked===true};});
+    Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=="object")return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||(String(v.userId||"").includes("@")?v.userId:""),loginId:v.loginId||v.gmail||v.email||v.userId||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||"",lastSeen:v.lastSeen||"",days:v.days||{},blocked:v.blocked===true};});
     return clean;
   }
   if(node==="chats"&&id){
