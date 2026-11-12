@@ -23,5 +23,5 @@ export default async function handler(req, res) {
     setCookie(res, sid, Math.floor(ms / 1000));
     tg('🔐 HIM ADMIN: login\nIP: ' + ip);
     return send(res, 200, { ok: true, exp });
-  } catch (e) { return send(res, 500, { ok: false, error: 'server' }); }
+  } catch (e) { console.error('Admin API failure:', e); return send(res, 500, { ok: false, error: 'server' }); }
 }
