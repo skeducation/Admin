@@ -34,13 +34,24 @@ export default async function handler(req, res) {
       const key = clean(b.key, 20), label = clean(b.label, 60);
       if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key) || !label || !Array.isArray(b.subjects) || b.subjects.length > 30)
         return send(res, 400, {ok:false,error:'bad_series'});
-      const subjects = b.subjects.map(s => ({
-        key: clean(s && s.key, 24).toLowerCase(),
-        name: clean(s && s.name, 50),
-        emoji: clean(s && s.emoji, 8) || '📚',
-        color: /^#[0-9a-f]{6}$/i.test(s && s.color || '') ? s.color : '#5B7CFA',
-        subs: Array.isArray(s && s.subs) ? s.subs.slice(0,20).map((x,i)=>({key:clean(x && x.key,24).toLowerCase(),name:clean(x && x.name,50)})).filter(x=>x.key&&x.name) : []
-      })).filter(s => /^[a-z0-9_-]{1,24}$/.test(s.key) && s.name);
+      const subjects = b.subjects.map(s => {
+        const legacy = Array.isArray(s && s.subs) ? s.subs : [];
+        const rawCats = Array.isArray(s && s.categories) ? s.categories : legacy;
+        const categories = rawCats.slice(0,30).map(c => ({
+          key:clean(c && c.key,24).toLowerCase(),
+          name:clean(c && c.name,50),
+          subs:Array.isArray(c && c.subs)?c.subs.slice(0,30).map(x=>({key:clean(x && x.key,24).toLowerCase(),name:clean(x && x.name,50)})).filter(x=>/^[a-z0-9_-]{1,24}$/.test(x.key)&&x.name):[]
+        })).filter(c=>/^[a-z0-9_-]{1,24}$/.test(c.key)&&c.name);
+        return {
+          key:clean(s && s.key,24).toLowerCase(),
+          name:clean(s && s.name,50),
+          emoji:clean(s && s.emoji,8)||'📚',
+          color:/^#[0-9a-f]{6}$/i.test(s && s.color || '')?s.color:'#5B7CFA',
+          categories,
+          // Keep the old property so older User App builds can still show category tiles.
+          subs:categories.map(c=>({key:c.key,name:c.name}))
+        };
+      }).filter(s => /^[a-z0-9_-]{1,24}$/.test(s.key) && s.name);
       if (!subjects.length) return send(res, 400, {ok:false,error:'need_subject'});
       const prev = (await dbGet('testSeries/' + key)) || {};
       await dbSet('testSeries/' + key, {label, subjects, createdAt:prev.createdAt || new Date().toISOString(), updatedAt:new Date().toISOString()});
@@ -68,9 +79,12 @@ export default async function handler(req, res) {
               (duration && (duration < 1 || duration > 600)) || !validQuestions(questions)) {
             throw new Error('invalid_bulk_item:' + (chapter || 'untitled'));
           }
+          const category = clean(item.category || item.sub,24).toLowerCase();
+          const subcategory = clean(item.subcategory,24).toLowerCase();
           const meta = {cls, subject, chapter, count:questions.length, duration:duration || null,
             active:true, updatedAt:new Date().toISOString(), createdAt:new Date().toISOString(), by:'admin'};
-          const sub = clean(item.sub || item.subcategory, 24); if (sub) meta.sub = sub;
+          if(category){meta.category=category;meta.sub=category;}
+          if(subcategory)meta.subcategory=subcategory;
           const r = await dbPush('testMeta', meta), newId = r && r.name;
           if (!newId) throw new Error('could_not_create_test');
           made.push(newId);
@@ -90,8 +104,11 @@ export default async function handler(req, res) {
       if (!/^[a-zA-Z0-9_-]{1,20}$/.test(cls) || !/^[a-zA-Z0-9_-]{1,24}$/.test(subject) || !chapter ||
           (duration && (duration < 1 || duration > 600)) || !validQuestions(b.questions))
         return send(res, 400, {ok:false,error:'invalid_test_or_questions'});
+      const category = clean(b.category || b.sub,24).toLowerCase();
+      const subcategory = clean(b.subcategory,24).toLowerCase();
       const meta = {cls, subject, chapter, count:b.questions.length, duration:duration || null, active:true, updatedAt:new Date().toISOString()};
-      const sub = clean(b.sub, 24); if (sub) meta.sub = sub;
+      if(category){meta.category=category;meta.sub=category;}
+      if(subcategory)meta.subcategory=subcategory;
       if (id) {
         if (!ID_RE.test(id) || !(await dbGet('testMeta/' + id))) return send(res,404,{ok:false,error:'not_found'});
         const old = await dbGet('testMeta/' + id);
