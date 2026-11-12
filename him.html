@@ -356,7 +356,7 @@ let actDate=himYmd(),actView="came";
 const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
 const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
 const lastSeenDay=u=>u.lastSeen?himYmd(new Date(u.lastSeen)):"";
-const cameOn=(u,d)=>!!(u.days&&u.days[d])||lastSeenDay(u)===d;
+function cameOn(u,d){return !!(u.days&&u.days[d])||lastSeenDay(u)===d;}
 function lastActiveDay(u){let m=lastSeenDay(u);Object.keys(u.days||{}).forEach(k=>{if(k>m)m=k});return m}
 function renderActivity(){
   if(!$("actDate"))return;
