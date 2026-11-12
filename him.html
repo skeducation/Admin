@@ -399,7 +399,7 @@ function startUsers(){
     }finally{busy=false}
   };
   try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}}catch(e){}
-  load();clearInterval(usersPoll);usersPoll=setInterval(load,20000);
+  load();clearInterval(usersPoll);usersPoll=setInterval(load,30000);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
@@ -481,7 +481,7 @@ async function startChats(){
     catch(err){console.error("Admin chat list API failed:",err);if(!Object.keys(chatMeta).length)$("chatUsers").innerHTML='<div class="empty">Could not load chats: '+esc(err.message)+' <button class="mini secondary" id="chatRetry" type="button">Retry</button></div>';const b=$("chatRetry");if(b)b.onclick=load;}
     finally{busy=false}
   };
-  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,5000);
+  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,10000);
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
@@ -529,7 +529,7 @@ function openChat(uid){
   $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
   $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
   renderChatList();loadOpenChat(uid);
-  chatPoll=setInterval(()=>loadOpenChat(uid),2500);
+  chatPoll=setInterval(()=>loadOpenChat(uid),5000);
   setTimeout(()=>{if(activeUid===uid)$("adminText").focus()},50);
 }
 function renderMessages(ms){
@@ -548,12 +548,6 @@ function renderMessages(ms){
 function renderPresence(d){
   const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
   $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
-}
-function markRead(uid,d){
-  if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
-    const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
-    testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
-  }
 }
 $("backToList").onclick=closeChat;
 
