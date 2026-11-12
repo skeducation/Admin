@@ -3,8 +3,8 @@
     ".read": false,
     ".write": false,
     "accounts": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
@@ -32,34 +32,34 @@
     },
     "apks": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "banners": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "settings": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "ratings": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$r": {
-        ".write": "auth != null && auth.token.admin === true || (!data.exists() && newData.exists())",
+        ".write": "!data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['stars','timestamp']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && (!newData.child('review').exists() || (newData.child('review').isString() && newData.child('review').val().length <= 1000))"
       }
     },
     "blocked_users": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid"
       }
     },
     "favorites": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$apk": {
@@ -69,8 +69,8 @@
       }
     },
     "users": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "name": {
@@ -100,15 +100,15 @@
           }
         },
         "blocked": {
-          ".write": "auth != null && auth.token.admin === true"
+          ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
         }
       }
     },
     "chats": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$uid": {
-        ".read": "auth != null && auth.token.admin === true",
+        ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
         "user_name": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.isString() && newData.val().length <= 100"
@@ -138,7 +138,7 @@
         },
         "messages": {
           "$m": {
-            ".write": "auth != null && auth.token.admin === true",
+            ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
             ".validate": "!newData.exists() || (newData.hasChildren(['sender','timestamp']) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000)))"
           }
         }
@@ -149,30 +149,30 @@
     },
     "testSeries": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "testMeta": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "testQs": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "testReports": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true"
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now"
     },
     "tsUsers": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       ".indexOn": [
         "points"
       ]
     },
     "testBoard": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       "$tid": {
         ".indexOn": [
           "score"
@@ -187,7 +187,7 @@
       ".write": false
     },
     "tgbot_log": {
-      ".read": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       ".write": false
     }
   }
