@@ -31,16 +31,24 @@
       ".write": false
     },
     "apks": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
     "banners": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
     "settings": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".read": false,
+      ".write": "auth != null && auth.token.admin === true",
+      "maintenance": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      },
+      "joinPopup": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      }
     },
     "ratings": {
       ".read": "auth != null && auth.token.admin === true",
@@ -148,15 +156,15 @@
       ]
     },
     "testSeries": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
     "testMeta": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
     "testQs": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
     "testReports": {
@@ -171,7 +179,7 @@
       ]
     },
     "testBoard": {
-      ".read": true,
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true",
       "$tid": {
         ".indexOn": [
