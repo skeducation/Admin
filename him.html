@@ -328,6 +328,7 @@ $("adminLogin").onsubmit=async e=>{
     if(r.ok)await enterPanel(r.exp);
     else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
     else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
+    else if(r.error==="vpn_blocked")toast("🚫 VPN / Proxy / Tor access is blocked","error");
     else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
     else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
     else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
