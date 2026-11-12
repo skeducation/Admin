@@ -1,6 +1,6 @@
 /* HIM APP Admin PWA service worker.
    Deliberately network-only: never cache admin pages, sessions, or API responses. */
-const CACHE_NAME = "him-admin-shell-v6";
+const CACHE_NAME = "him-admin-shell-v7";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
