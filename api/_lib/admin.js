@@ -1,4 +1,4 @@
-import { dbGet, dbPatch, sha, send, clientIp, parseCookies, isIpBlocked, accountKey } from './core.js';
+import { dbGet, dbPatch, sha, send, clientIp, parseCookies, isIpBlocked, isVpnIp, accountKey } from './core.js';
 
 export const COOKIE = 'him_adm';
 export const sessionHours = () => +process.env.ADMIN_SESSION_HOURS || 12;
@@ -25,6 +25,7 @@ export async function preflight(req, res) {
   if (!ipAllowed(ip)) { send(res, 403, { ok: false, error: 'ip_not_allowed' }); return null; }
   if (!sameOrigin(req)) { send(res, 403, { ok: false, error: 'bad_origin' }); return null; }
   if (await isIpBlocked(ip)) { send(res, 403, { ok: false, error: 'ip_blocked' }); return null; }
+  if (await isVpnIp(ip)) { send(res, 403, { ok: false, error: 'vpn_blocked' }); return null; }
   return ip;
 }
 // Valid admin session cookie required. Returns {ip, h, s} or null after sending 401.
