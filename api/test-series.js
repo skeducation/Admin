@@ -46,6 +46,38 @@ export default async function handler(req, res) {
       await dbSet('testSeries/' + key, {label, subjects, createdAt:prev.createdAt || new Date().toISOString(), updatedAt:new Date().toISOString()});
       return send(res, 200, {ok:true});
     }
+    if (action === 'saveBulkTests') {
+      const items = Array.isArray(b.tests) ? b.tests : [];
+      if (!items.length || items.length > 100) return send(res, 400, {ok:false,error:'bulk_limit_1_100'});
+      const made = [];
+      try {
+        for (const item of items) {
+          const cls = clean(item && item.cls, 20);
+          const subject = clean(item && item.subject, 24).toLowerCase();
+          const chapter = clean(item && item.chapter, 90);
+          const duration = Math.round(+(item && item.duration) || 0);
+          const questions = item && item.questions;
+          if (!/^[a-zA-Z0-9_-]{1,20}$/.test(cls) ||
+              !/^[a-zA-Z0-9_-]{1,24}$/.test(subject) || !chapter ||
+              (duration && (duration < 1 || duration > 600)) || !validQuestions(questions)) {
+            throw new Error('invalid_bulk_item:' + (chapter || 'untitled'));
+          }
+          const meta = {cls, subject, chapter, count:questions.length, duration:duration || null,
+            active:true, updatedAt:new Date().toISOString(), createdAt:new Date().toISOString(), by:'admin'};
+          const sub = clean(item.sub || item.subcategory, 24); if (sub) meta.sub = sub;
+          const r = await dbPush('testMeta', meta), newId = r && r.name;
+          if (!newId) throw new Error('could_not_create_test');
+          made.push(newId);
+          await dbSet('testQs/' + newId, questions);
+        }
+      } catch (e) {
+        await Promise.all(made.map(id => Promise.all([
+          dbDel('testMeta/' + id).catch(()=>{}), dbDel('testQs/' + id).catch(()=>{})
+        ])));
+        throw e;
+      }
+      return send(res, 200, {ok:true, count:made.length, ids:made});
+    }
     if (action === 'saveTest') {
       const id = clean(b.id, 80), cls = clean(b.cls, 20), subject = clean(b.subject, 24).toLowerCase();
       const chapter = clean(b.chapter, 90), duration = Math.round(+b.duration || 0);
