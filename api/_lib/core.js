@@ -146,14 +146,14 @@ export async function isVpnIp(ip) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2500);
   try {
     const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip) + '?fields=success,security', {signal:controller.signal,headers:{Accept:'application/json'}});
-    if (!r.ok) return false;
+    if (!r.ok) { _vpnCache.set(ip, {v:false,t:Date.now()}); return false; }
     const d = await r.json();
-    if (d.success !== true || !d.security) return false;
+    if (d.success !== true || !d.security) { _vpnCache.set(ip, {v:false,t:Date.now()}); return false; }
     const blocked = d.security.vpn === true || d.security.proxy === true || d.security.tor === true;
     _vpnCache.set(ip,{v:blocked,t:Date.now()});
     if (_vpnCache.size > 3000) _vpnCache.clear();
     return blocked;
-  } catch(e) { return false; }
+  } catch(e) { _vpnCache.set(ip, {v:false,t:Date.now()}); return false; }
   finally { clearTimeout(timer); }
 }
 
