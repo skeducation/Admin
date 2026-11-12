@@ -310,8 +310,8 @@ function openAdmin(){
   $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
   if(started)return;started=true;
   startUsers();
-  const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0};
-  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks")};
+  const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0,testseries:0};
+  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
   window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
   watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
