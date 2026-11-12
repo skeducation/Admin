@@ -354,8 +354,21 @@ function openAdmin(){
 
 /* ---------- Users (live) ---------- */
 function startUsers(){
-  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
-  testDb.ref("users").on("value",s=>{users=s.val()||{};try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}$("uCount").textContent=Object.keys(users).length;renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}},err=>{console.error(err);$("users").innerHTML='<div class="empty">Could not load users</div>'});
+  let liveUsers={}, accountUsers={};
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){liveUsers=c;users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  const paint=()=>{
+    users=Object.assign({},accountUsers,liveUsers);
+    Object.keys(liveUsers).forEach(uid=>{if(accountUsers[uid])users[uid]=Object.assign({},accountUsers[uid],liveUsers[uid]);});
+    try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
+    $("uCount").textContent=Object.keys(users).length;renderUsers();
+    try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+  };
+  testDb.ref("users").on("value",snap=>{liveUsers=snap.val()||{};paint()},err=>{console.error("Users read failed:",err);$("users").innerHTML='<div class="empty">Users read failed: '+esc(err&&err.message||"permission/network error")+'</div>'});
+  testDb.ref("accounts").on("value",snap=>{
+    accountUsers={};const all=snap.val()||{};
+    Object.entries(all).forEach(([uid,a])=>{if(!a||typeof a!=="object")return;accountUsers[uid]={name:a.name||uid,gmail:a.gmail||a.email||"",loginId:a.loginId||a.gmail||a.email||uid,userId:a.userId||uid,firstSeen:a.createdAt||"",lastSeen:"",blocked:a.blocked===true};});
+    paint();
+  },err=>{console.error("Accounts read failed:",err);});
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
