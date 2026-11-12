@@ -14,9 +14,9 @@ function validQuestions(qs) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { ok:false, error:'method_not_allowed' });
-  const admin = await requireAdmin(req, res);
-  if (!admin) return;
   try {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
     if (req.method === 'GET') {
       const id = clean(req.query && req.query.id, 80);
       if (id) {
