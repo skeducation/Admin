@@ -24,12 +24,13 @@ export default async function handler(req, res) {
     const key = accountKey(gmail), old = await dbGet('accounts/' + key), now = new Date().toISOString(), rec = await makePw(pw);
     
     if (old) {
-      await dbPatch('accounts/' + key, Object.assign(rec, { name: name || old.name || gmail, passwordResetAt: now, passwordResetBy: 'admin' }));
+      await dbPatch('accounts/' + key, Object.assign(rec, { name: name || old.name || gmail, gmail, email: gmail, userId: gmail, passwordResetAt: now, passwordResetBy: 'admin' }));
       await blockSessionsWhere((s) => accountKey(s.gmail || s.loginId) === key); // old logins of this account end
     } else {
       await dbSet('accounts/' + key, Object.assign({ 
         name: name || gmail, 
-        gmail: gmail, 
+        gmail: gmail,
+        email: gmail,
         userId: gmail, // backward compatibility ke liye
         contact: 'admin-created', 
         createdAt: now, 
