@@ -26,6 +26,11 @@ export default async function handler(req,res){
         });
         return send(res,200,{ok:true,data:merged});
       }
+      if(node==='chats'){
+        const summary={};
+        Object.entries(primary||{}).forEach(([id,c])=>{if(c&&typeof c==='object')summary[id]={user_name:c.user_name||'',last_message:c.last_message||'',last_sender:c.last_sender||'',last_timestamp:c.last_timestamp||'',admin_read_until:c.admin_read_until||''};});
+        return send(res,200,{ok:true,data:summary});
+      }
       return send(res,200,{ok:true,data:primary||{}});
     }
     if(req.method!=='POST')return send(res,405,{ok:false,error:'method_not_allowed'});
