@@ -415,12 +415,12 @@ $("users").onclick=async e=>{
   if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
   else if(b.dataset.act==="block"){
     try{
-      if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
-      else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
-    }catch(err){toast("Block update failed","error")}
+      const out=await adminDataPost({action:"userBlock",uid,blocked:!u.blocked});
+      u.blocked=out.blocked;renderUsers();toast(out.blocked?"User blocked":"User unblocked");
+    }catch(err){toast("Block update failed: "+err.message,"error")}
   }else if(b.dataset.act==="del"){
-    if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
-    try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
+    if(!await askConfirm("Delete this user account?",u.name||u.gmail||u.loginId||""))return;
+    try{await adminDataPost({action:"userDelete",uid});delete users[uid];renderUsers();$("uCount").textContent=Object.keys(users).length;toast("User account deleted");}catch(err){toast("Delete failed: "+err.message,"error")}
   }
 };
 
