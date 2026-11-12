@@ -1,5 +1,5 @@
 // Admin-only data bridge. Uses the server service account so dashboard reads/writes do not depend on browser RTDB rules.
-import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson } from './_lib/core.js';
+import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson, accountKey } from './_lib/core.js';
 import { requireAdmin, blockSessionsWhere } from './_lib/admin.js';
 
 const clean=(v,n=120)=>String(v==null?'':v).trim().slice(0,n);
