@@ -64,7 +64,7 @@ export default async function handler(req,res){
         return send(res,200,{ok:true});
       }
       const blocked=b.blocked===true;
-      await dbSet('users/'+uid+'/blocked',blocked);
+      await Promise.all([dbSet('users/'+uid+'/blocked',blocked),dbSet('accounts/'+uid+'/blocked',blocked)]);
       if(blocked){await dbSet('blocked_users/'+uid,true);await blockSessionsWhere(session=>accountKey(session.loginId||session.gmail)===uid);}
       else await dbDel('blocked_users/'+uid);
       return send(res,200,{ok:true,blocked});
