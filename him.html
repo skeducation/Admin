@@ -294,6 +294,18 @@ $("tsCancelEdit").onclick=tsResetEditor;$("tsRefresh").onclick=()=>tsLoadAdmin()
 $("tsFile").onchange=async()=>{const f=$("tsFile").files[0];if(!f)return;try{const p=parseQuizFile(await f.text(),f.name);$("tsPreview").textContent=p.questions.length+" valid questions"+(p.warnings&&p.warnings.length?" · "+p.warnings.length+" skipped":"")+". Review answers before saving.";$("tsQuestions").value=JSON.stringify(p.questions,null,2);}catch(e){$("tsPreview").textContent=e.message;toast(e.message,"error");}};
 $("tsList").onclick=async e=>{const b=e.target.closest("[data-tsact]");if(!b)return;const id=b.dataset.id,act=b.dataset.tsact;try{if(act==="edit"){const r=await fetch("/api/test-series?id="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),x=await r.json();if(!r.ok||!x.ok)throw new Error(x.error||"Could not open test");$("tsClass").value=x.meta.cls;tsFillSelectors();$("tsSubject").value=x.meta.subject;tsFillSubcategories(x.meta.sub||"");$("tsChapter").value=x.meta.chapter||"";$("tsDuration").value=x.meta.duration||60;$("tsQuestions").value=JSON.stringify(x.questions||[],null,2);$("tsFile").value="";tsEditId=id;$("tsFormTitle").textContent="Edit objective test";$("tsSaveTest").textContent="Save changes";$("tsCancelEdit").hidden=false;$("tsPreview").textContent=(x.questions||[]).length+" questions loaded for editing";document.getElementById("sec-testseries").scrollIntoView({behavior:"smooth"});}else if(act==="toggle"){await tsAdminRequest("POST",{action:"toggle",id});toast("Test status updated ✓");await tsLoadAdmin();}else if(act==="delete"){if(!await askConfirm("Delete this test?","Questions, scores and reports for this test will also be deleted."))return;await tsAdminRequest("POST",{action:"delete",id});toast("Test deleted ✓");await tsLoadAdmin();}}catch(err){toast(err.message,"error");}};
 
+async function adminDataGet(node,id){
+  const u="/api/admin-data?node="+encodeURIComponent(node)+(id?"&id="+encodeURIComponent(id):"");
+  const r=await fetch(u,{credentials:"same-origin",cache:"no-store"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||("Admin data request failed ("+r.status+")"));
+  return j.data||{};
+}
+async function adminDataPost(body){
+  const j=await apiPost("/api/admin-data",body);
+  if(!j.ok)throw new Error(j.error||("Admin data save failed ("+(j.status||"network")+")"));
+  return j;
+}
 async function safe(fn,fallback=null,timeout=9000){
   try{return await withTimeout(Promise.resolve().then(fn),timeout)}
   catch(err){console.error("Admin load error:",err);return fallback}
@@ -354,22 +366,25 @@ function openAdmin(){
 }
 
 /* ---------- Users (live) ---------- */
+let usersPoll=null;
 function startUsers(){
-  let liveUsers={}, accountUsers={};
-  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){liveUsers=c;users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
-  const paint=()=>{
-    users=Object.assign({},accountUsers,liveUsers);
-    Object.keys(liveUsers).forEach(uid=>{if(accountUsers[uid])users[uid]=Object.assign({},accountUsers[uid],liveUsers[uid]);});
-    try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
-    $("uCount").textContent=Object.keys(users).length;renderUsers();
-    try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+  let busy=false;
+  const load=async()=>{
+    if(busy)return;busy=true;
+    try{
+      const fresh=await adminDataGet("users");
+      users=fresh;
+      try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
+      $("uCount").textContent=Object.keys(users).length;renderUsers();
+      try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+    }catch(err){
+      console.error("Admin users API failed:",err);
+      if(!$("users").querySelector(".admin-row"))$("users").innerHTML='<div class="empty">Could not load users: '+esc(err.message)+' <button class="mini secondary" id="usersRetry" type="button">Retry</button></div>';
+      const b=$("usersRetry");if(b)b.onclick=load;
+    }finally{busy=false}
   };
-  testDb.ref("users").on("value",snap=>{liveUsers=snap.val()||{};paint()},err=>{console.error("Users read failed:",err);$("users").innerHTML='<div class="empty">Users read failed: '+esc(err&&err.message||"permission/network error")+'</div>'});
-  testDb.ref("accounts").on("value",snap=>{
-    accountUsers={};const all=snap.val()||{};
-    Object.entries(all).forEach(([uid,a])=>{if(!a||typeof a!=="object")return;accountUsers[uid]={name:a.name||uid,gmail:a.gmail||a.email||"",loginId:a.loginId||a.gmail||a.email||uid,userId:a.userId||uid,firstSeen:a.createdAt||"",lastSeen:"",blocked:a.blocked===true};});
-    paint();
-  },err=>{console.error("Accounts read failed:",err);});
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}}catch(e){}
+  load();clearInterval(usersPoll);usersPoll=setInterval(load,20000);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
@@ -442,16 +457,16 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 /* ---------- Conversations ---------- */
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
-function startChats(){
-  const ref=testDb.ref("chats"),fail=err=>{$("chatUsers").innerHTML='<div class="empty">Chat read failed: '+esc(err&&err.message||"permission/network error")+' <button class="mini secondary" type="button" id="chatRetry">Retry</button></div>';console.error("Chat list read failed:",err);const b=$("chatRetry");if(b)b.onclick=()=>{ref.off();chatMeta={};startChats();};};
-  setTimeout(()=>{chatsReady=true},3500);
-  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},fail);
-  ref.on("child_changed",s=>{
-    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
-    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
-    chatsChanged();
-  },fail);
-  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()},fail);
+let chatListPoll=null,chatPoll=null;
+async function startChats(){
+  let busy=false;
+  const load=async()=>{
+    if(busy)return;busy=true;
+    try{chatMeta=await adminDataGet("chats");chatsChanged();}
+    catch(err){console.error("Admin chat list API failed:",err);if(!Object.keys(chatMeta).length)$("chatUsers").innerHTML='<div class="empty">Could not load chats: '+esc(err.message)+' <button class="mini secondary" id="chatRetry" type="button">Retry</button></div>';const b=$("chatRetry");if(b)b.onclick=load;}
+    finally{busy=false}
+  };
+  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,5000);
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
@@ -469,8 +484,7 @@ function renderChatList(){
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
 function closeChatListeners(){
-  if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
-  chatRef=null;chatHandler=null;
+  clearInterval(chatPoll);chatPoll=null;chatRef=null;chatHandler=null;
 }
 function closeChat(){
   closeChatListeners();activeUid=null;
@@ -478,28 +492,31 @@ function closeChat(){
   $("chatBox").style.display="none";$("chatEmpty").style.display="flex";
   renderChatList();
 }
+async function loadOpenChat(uid){
+  if(activeUid!==uid)return;
+  try{
+    const d=await adminDataGet("chats",uid);
+    if(activeUid!==uid)return;
+    renderMessages(d.messages||{});renderPresence(d);
+    if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.last_timestamp>d.admin_read_until)){
+      await adminDataPost({action:"chatRead",uid,value:new Date(Math.max(Date.now(),Date.parse(d.last_timestamp)||Date.now())).toISOString()});
+    }
+  }catch(err){
+    console.error("Admin chat fetch failed:",err);
+    $("adminMessages").innerHTML='<div class="empty">Could not load messages: '+esc(err.message)+'</div>';
+  }
+}
 function openChat(uid){
-  closeChatListeners();
-  activeUid=uid;const my=uid;
+  closeChatListeners();activeUid=uid;
   const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
   $("chatWrap").classList.add("show-window");
   $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
   $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
   $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
-  renderChatList();
-  chatRef=testDb.ref("chats/"+uid);
-  chatHandler=s=>{
-    if(activeUid!==my)return;            
-    const d=s.val()||{};
-    renderMessages(d.messages||{});
-    renderPresence(d);
-    markRead(my,d);
-  };
-  chatRef.on("value",chatHandler,err=>{$("adminMessages").innerHTML='<div class="empty">Could not open chat: '+esc(err&&err.message||"permission/network error")+'</div>';console.error("Chat open failed:",err);});
-  chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
-  setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
+  renderChatList();loadOpenChat(uid);
+  chatPoll=setInterval(()=>loadOpenChat(uid),2500);
+  setTimeout(()=>{if(activeUid===uid)$("adminText").focus()},50);
 }
-const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 function renderMessages(ms){
   const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
   const arr=Object.entries(ms).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
@@ -526,35 +543,31 @@ function markRead(uid,d){
 $("backToList").onclick=closeChat;
 
 async function sendAdmin(){
-  const uid=activeUid;if(!uid)return;            
+  const uid=activeUid;if(!uid)return;
   const i=$("adminText"),t=i.value.trim();if(!t)return;
-  i.value="";const ts=new Date().toISOString();
-  try{
-    await testDb.ref("chats/"+uid+"/messages").push({sender:"admin",text:t,timestamp:ts,admin_read:false});
-    await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:t,last_sender:"admin",last_timestamp:ts,admin_typing:null});
-  }catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed","error")}
+  i.value="";
+  try{await adminDataPost({action:"chatSend",uid,text:t});await loadOpenChat(uid);if(chatListPoll)startChats();}
+  catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed: "+e.message,"error")}
 }
 $("adminSend").onclick=sendAdmin;
 $("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
 $("adminText").oninput=()=>{
   if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
-  testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
+  adminDataPost({action:"chatTyping",uid:activeUid,value:new Date().toISOString()}).catch(()=>{});
 };
 $("adminMessages").onclick=async e=>{
   const b=e.target.closest(".b-del");
   if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
   const uid=activeUid,key=b.closest(".bubble").dataset.key;if(!uid||!key)return;
   if(!await askConfirm("Delete this message?","It will also disappear for the user."))return;
-  try{
-    await testDb.ref("chats/"+uid+"/messages/"+key).remove();
-    await refreshChatMeta(testDb.ref("chats/"+uid));
-    toast("Message deleted");
-  }catch(err){toast("Delete failed","error")}
+  try{await adminDataPost({action:"chatDeleteMessage",uid,key});await loadOpenChat(uid);toast("Message deleted");}
+  catch(err){toast("Delete failed: "+err.message,"error")}
 };
 $("delChat").onclick=async()=>{
   const uid=activeUid;if(!uid)return;
   if(!await askConfirm("Delete this conversation?","All messages with this user will be removed."))return;
-  try{await testDb.ref("chats/"+uid).remove();toast("Conversation deleted")}catch(err){toast("Delete failed","error")}
+  try{await adminDataPost({action:"chatDelete",uid});closeChat();await startChats();toast("Conversation deleted");}
+  catch(err){toast("Delete failed: "+err.message,"error")}
 };
 
 /* ---------- Banners ---------- */
@@ -671,14 +684,8 @@ function modReset(node){
   g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
 }
 async function modLoad(node){
-  try{
-    const snap=await withTimeout(testDb.ref(node).once("value"),12000);
-    modData[node]=snap.val()||{};modRender(node);try{renderDash()}catch(e){}
-  }catch(err){
-    console.error("Mod APK load failed:",err);
-    $(MODCFG[node].p+"List").innerHTML='<div class="empty">Could not load APKs: '+esc(err&&err.message||"network/permission error")+' <button class="mini secondary" type="button" id="modRetry">Retry</button></div>';
-    const retry=$("modRetry");if(retry)retry.onclick=()=>modLoad(node);
-  }
+  try{modData[node]=await adminDataGet(node);modRender(node);try{renderDash()}catch(e){}}
+  catch(err){console.error("Mod APK load failed:",err);$(MODCFG[node].p+"List").innerHTML='<div class="empty">Could not load APKs: '+esc(err.message)+' <button class="mini secondary" type="button" id="modRetry">Retry</button></div>';const retry=$("modRetry");if(retry)retry.onclick=()=>modLoad(node);}
 }
 function modRender(node){
   const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
@@ -710,8 +717,7 @@ function modInit(node){
     Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
     const btn=g("Save");btn.disabled=true;
     try{
-      if(modEdit[node])await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
-      else await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      await adminDataPost({action:"apkSave",id:modEdit[node]||"",item:o});
       try{HIMData.clear()}catch(x){}
       toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
     }catch(err){toast("Could not save — check the Firebase rules","error")}
@@ -730,10 +736,10 @@ function modInit(node){
       }
       if(b.dataset.act==="del"){
         if(!await askConfirm("Delete this item?",x.name||""))return;
-        await withTimeout(testDb.ref(node+"/"+id).remove(),8000);delete modData[node][id];toast("Deleted");
+        await adminDataPost({action:"apkDelete",id});delete modData[node][id];toast("Deleted");
       }else{
         const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
-        await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);Object.assign(x,upd);
+        await adminDataPost({action:"apkUpdate",id,patch:upd});Object.assign(x,upd);
       }
       try{HIMData.clear()}catch(x2){}
       modRender(node);renderDash();
