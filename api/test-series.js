@@ -2,7 +2,7 @@
 import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 
-const ID_RE = /^[-\\w]{1,80}$/;
+const ID_RE = /^[-\w]{1,80}$/;
 const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 function validQuestions(qs) {
   if (!Array.isArray(qs) || qs.length < 1 || qs.length > 600) return false;
@@ -45,6 +45,14 @@ export default async function handler(req, res) {
       const prev = (await dbGet('testSeries/' + key)) || {};
       await dbSet('testSeries/' + key, {label, subjects, createdAt:prev.createdAt || new Date().toISOString(), updatedAt:new Date().toISOString()});
       return send(res, 200, {ok:true});
+    }
+    if (action === 'deleteSeries') {
+      const key = clean(b.key, 20);
+      if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key)) return send(res,400,{ok:false,error:'bad_series'});
+      const prev = await dbGet('testSeries/' + key);
+      if (!prev) return send(res,404,{ok:false,error:'not_found'});
+      await dbSet('testSeries/' + key, {deleted:true, updatedAt:new Date().toISOString()});
+      return send(res,200,{ok:true});
     }
     if (action === 'saveBulkTests') {
       const items = Array.isArray(b.tests) ? b.tests : [];
