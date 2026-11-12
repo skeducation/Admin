@@ -270,8 +270,10 @@ $("adminLogin").onsubmit=async e=>{
     else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
     else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
     else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
-    else toast("Could not log in","error");
-  }catch(err){toast("Could not log in","error")}
+    else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
+    else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
+    else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
+  }catch(err){console.error("Admin login failed:",err);toast("Login request failed. Check internet and /api/login deployment.","error")}
   btn.disabled=false;
 };
 $("logoutBtn").onclick=adminLogout;
