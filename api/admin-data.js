@@ -21,8 +21,16 @@ export default async function handler(req,res){
         Object.entries(primary||{}).forEach(([id,u])=>merged[id]=Object.assign({},merged[id]||{},u||{}));
         Object.entries(merged).forEach(([id,u])=>{
           if(!u||typeof u!=='object'){delete merged[id];return;}
-          merged[id]=Object.assign({name:id,loginId:id,userId:id,firstSeen:u.createdAt||'',lastSeen:''},u);
-          merged[id].gmail=merged[id].gmail||merged[id].email||'';
+          // Never send password hashes, salts or authentication metadata to the browser.
+          merged[id]={
+            name:clean(u.name||id,100),
+            gmail:clean(u.gmail||u.email||'',120),
+            loginId:clean(u.loginId||u.gmail||u.email||id,120),
+            userId:clean(u.userId||id,120),
+            firstSeen:clean(u.firstSeen||u.createdAt||'',40),
+            lastSeen:clean(u.lastSeen||'',40),
+            blocked:u.blocked===true
+          };
         });
         return send(res,200,{ok:true,data:merged});
       }
