@@ -442,7 +442,7 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
 function startChats(){
-  const ref=testDb.ref("chats"),fail=err=>{$("chatUsers").innerHTML='<div class="empty">Chat read failed: '+esc(err&&err.message||"permission/network error")+'</div>';console.error("Chat list read failed:",err);};
+  const ref=testDb.ref("chats"),fail=err=>{$("chatUsers").innerHTML='<div class="empty">Chat read failed: '+esc(err&&err.message||"permission/network error")+' <button class="mini secondary" type="button" id="chatRetry">Retry</button></div>';console.error("Chat list read failed:",err);const b=$("chatRetry");if(b)b.onclick=()=>{ref.off();chatMeta={};startChats();};};
   setTimeout(()=>{chatsReady=true},3500);
   ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},fail);
   ref.on("child_changed",s=>{
