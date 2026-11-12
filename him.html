@@ -442,15 +442,15 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
 function startChats(){
-  const ref=testDb.ref("chats");
+  const ref=testDb.ref("chats"),fail=err=>{$("chatUsers").innerHTML='<div class="empty">Chat read failed: '+esc(err&&err.message||"permission/network error")+'</div>';console.error("Chat list read failed:",err);};
   setTimeout(()=>{chatsReady=true},3500);
-  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},fail);
   ref.on("child_changed",s=>{
     const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
     if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
     chatsChanged();
-  });
-  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
+  },fail);
+  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()},fail);
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
@@ -494,7 +494,7 @@ function openChat(uid){
     renderPresence(d);
     markRead(my,d);
   };
-  chatRef.on("value",chatHandler);
+  chatRef.on("value",chatHandler,err=>{$("adminMessages").innerHTML='<div class="empty">Could not open chat: '+esc(err&&err.message||"permission/network error")+'</div>';console.error("Chat open failed:",err);});
   chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
   setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
 }
@@ -670,9 +670,14 @@ function modReset(node){
   g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
 }
 async function modLoad(node){
-  const s=await safe(()=>testDb.ref(node).once("value"),null,12000);
-  if(!s){$(MODCFG[node].p+"List").innerHTML='<div class="empty">Failed to load</div>';return}
-  modData[node]=s.val()||{};modRender(node);try{renderDash()}catch(e){}
+  try{
+    const snap=await withTimeout(testDb.ref(node).once("value"),12000);
+    modData[node]=snap.val()||{};modRender(node);try{renderDash()}catch(e){}
+  }catch(err){
+    console.error("Mod APK load failed:",err);
+    $(MODCFG[node].p+"List").innerHTML='<div class="empty">Could not load APKs: '+esc(err&&err.message||"network/permission error")+' <button class="mini secondary" type="button" id="modRetry">Retry</button></div>';
+    const retry=$("modRetry");if(retry)retry.onclick=()=>modLoad(node);
+  }
 }
 function modRender(node){
   const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
