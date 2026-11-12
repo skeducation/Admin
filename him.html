@@ -220,6 +220,8 @@ themeInit();
 const $=id=>document.getElementById(id);
 const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,typingT=0;
+// Initialize dashboard module data before any startup/login callback can render the dashboard.
+let modData={apks:{}};
 
 /* ---------- static icons ---------- */
 $("atabs").innerHTML=TABS.map(([k,l,i])=>`<button class="atab${k==="dashboard"?" active":""}" data-tab="${k}" type="button">${icon(i,17)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge" hidden>0</i>':""}</button>`).join("");
@@ -604,7 +606,7 @@ $("accForm").onsubmit=async e=>{
 };
 
 /* ---------- Dashboard ---------- */
-const modData={apks:{}};
+
 function renderDash(){
   if(!$("dashGrid"))return;
   const today=himYmd(),all=Object.values(users);
