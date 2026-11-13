@@ -661,7 +661,7 @@ function renderAdminGroup(snap){
  const rows=[];snap.forEach(ch=>{const m=ch.val();if(m)rows.push(m)});
  rows.sort((a,b)=>String(a.timestamp||"").localeCompare(String(b.timestamp||"")));
  box.innerHTML=rows.map(m=>{
-  const tag=groupRoles[m.uid]||m.sender_role||"";
+  const tag=m.uid==="admin"?"ADMIN":(groupRoles[m.uid]||"");
   const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" decoding="async" alt="">':"";
   const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
   return '<div class="bubble '+(m.uid==="admin"?"me":"")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;color:var(--brand1);font-weight:800">'+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
