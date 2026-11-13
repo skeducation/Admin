@@ -114,6 +114,14 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
 </div>
 
+  <div class="admin-section" id="sec-users">
+  <div class="page-card">
+    <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
+    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"></div>
+    <div id="users" class="admin-list"><div class="skel"></div></div>
+  </div>
+</div>
+
   <div class="admin-section" id="sec-accounts"><div class="set-grid">
   <div class="page-card"><h2>🔑 Create a new Gmail / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
   <div class="field"><label>Gmail</label><input id="accId" type="email" required maxlength="50" autocapitalize="off" placeholder="yourname@gmail.com"></div>
@@ -221,7 +229,7 @@ document.addEventListener("DOMContentLoaded",function(){
 themeInit();
 const $=id=>document.getElementById(id);
 const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
-let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,typingT=0;
+let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0;
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
 
@@ -405,11 +413,23 @@ function openAdmin(){
 
 /* ---------- Users (live) ---------- */
 function startUsers(){
-  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
-  testDb.ref("users").on("value",s=>{users=s.val()||{};try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}$("uCount").textContent=Object.keys(users).length;renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}},err=>{console.error(err);$("users").innerHTML='<div class="empty">Could not load users</div>'});
+  const list=$("users");if(!list)return;
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
+  testDb.ref("users").on("value",s=>{
+    users=s.val()||{};
+    try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
+    $("uCount").textContent=Object.keys(users).length;
+    $("usersCount").textContent="("+Object.keys(users).length+")";
+    renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+  },err=>{
+    console.error("Users listener:",err);
+    list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  });
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
+  if(!$("users")||!$("userSearch"))return;
   const q=$("userSearch").value.trim().toLowerCase();
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
@@ -480,9 +500,15 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
 function startChats(){
+  if(chatsStarted)return;chatsStarted=true;
+  if(!testDb){$("chatUsers").innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
   const ref=testDb.ref("chats");
+  $("chatUsers").innerHTML='<div class="empty">Loading conversations…</div>';
   setTimeout(()=>{chatsReady=true},3500);
-  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},err=>{
+    console.error("Chat list listener:",err);
+    $("chatUsers").innerHTML='<div class="empty">Chat load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  });
   ref.on("child_changed",s=>{
     const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
     if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
@@ -532,7 +558,10 @@ function openChat(uid){
     renderPresence(d);
     markRead(my,d);
   };
-  chatRef.on("value",chatHandler);
+  chatRef.on("value",chatHandler,err=>{
+    console.error("Chat detail listener:",err);
+    $("adminMessages").innerHTML='<div class="empty">Messages load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  });
   chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
   setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
 }
@@ -708,9 +737,17 @@ function modReset(node){
   g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
 }
 async function modLoad(node){
-  const s=await safe(()=>testDb.ref(node).once("value"),null,12000);
-  if(!s){$(MODCFG[node].p+"List").innerHTML='<div class="empty">Failed to load</div>';return}
-  modData[node]=s.val()||{};modRender(node);try{renderDash()}catch(e){}
+  const list=$(MODCFG[node].p+"List");
+  if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
+  list.innerHTML='<div class="empty">Loading APK list…</div>';
+  try{
+    const snap=await withTimeout(testDb.ref(node).once("value"),12000);
+    modData[node]=snap.val()||{};
+    modRender(node);try{renderDash()}catch(e){}
+  }catch(err){
+    console.error("APK list load:",err);
+    list.innerHTML='<div class="empty">APK list load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  }
 }
 function modRender(node){
   const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
