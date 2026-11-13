@@ -398,7 +398,7 @@ function admDrawer(open){document.documentElement.classList.toggle("adm-drawer",
 function setTab(t){
   if(window._lazyLoad)_lazyLoad(t);
   admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
-  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat"].includes(t))));
+  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat","group"].includes(t))));
   scrollTo(0,0);
   if(t==="dashboard")try{renderDash()}catch(e){}
   if(t==="activity"&&typeof renderActivity==="function")setTimeout(()=>{try{renderActivity()}catch(e){}},0);
@@ -673,7 +673,7 @@ function startGroupDiscuss(){
  if(!testDb){$("adminGroupMessages").innerHTML='<div class="empty">Firebase is not ready</div>';return}
  testDb.ref("group_discuss/messages").orderByChild("timestamp").limitToLast(100).on("value",renderAdminGroup,err=>{$("adminGroupMessages").innerHTML='<div class="empty">Group load failed: '+esc(err.message||"Permission/network error")+'</div>'});
  $("adminGroupPhotoBtn").onclick=()=>$("adminGroupPhoto").click();
- $("adminGroupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\\//i.test(f.type)||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");e.target.value="";return}adminGroupPhotoFile=f;$("adminGroupStatus").textContent=f.name+" selected"};
+ $("adminGroupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!String(f.type||"").toLowerCase().startsWith("image/")||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");e.target.value="";return}adminGroupPhotoFile=f;$("adminGroupStatus").textContent=f.name+" selected"};
  async function sendGroup(){
   const input=$("adminGroupText"),text=input.value.trim();if(!text&&!adminGroupPhotoFile)return;
   const btn=$("adminGroupSend");btn.disabled=true;
