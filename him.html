@@ -404,25 +404,9 @@ function openAdmin(){
 }
 
 /* ---------- Users (live) ---------- */
-let usersPoll=null;
 function startUsers(){
-  let busy=false;
-  const load=async()=>{
-    if(busy)return;busy=true;
-    try{
-      const fresh=await adminDataGet("users");
-      users=fresh;
-      try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
-      $("uCount").textContent=Object.keys(users).length;renderUsers();
-      try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
-    }catch(err){
-      console.error("Admin users API failed:",err);
-      if(!$("users").querySelector(".admin-row"))$("users").innerHTML='<div class="empty">Could not load users: '+esc(err.message)+' <button class="mini secondary" id="usersRetry" type="button">Retry</button></div>';
-      const b=$("usersRetry");if(b)b.onclick=load;
-    }finally{busy=false}
-  };
-  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}}catch(e){}
-  load();clearInterval(usersPoll);usersPoll=setInterval(load,30000);
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;$("uCount").textContent=Object.keys(users).length;renderUsers()}else $("users").innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  testDb.ref("users").on("value",s=>{users=s.val()||{};try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}$("uCount").textContent=Object.keys(users).length;renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}},err=>{console.error(err);$("users").innerHTML='<div class="empty">Could not load users</div>'});
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
@@ -438,12 +422,12 @@ $("users").onclick=async e=>{
   if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
   else if(b.dataset.act==="block"){
     try{
-      const out=await adminDataPost({action:"userBlock",uid,blocked:!u.blocked});
-      u.blocked=out.blocked;renderUsers();toast(out.blocked?"User blocked":"User unblocked");
-    }catch(err){toast("Block update failed: "+err.message,"error")}
+      if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
+      else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
+    }catch(err){toast("Block update failed","error")}
   }else if(b.dataset.act==="del"){
-    if(!await askConfirm("Delete this user account?",u.name||u.gmail||u.loginId||""))return;
-    try{await adminDataPost({action:"userDelete",uid});delete users[uid];renderUsers();$("uCount").textContent=Object.keys(users).length;toast("User account deleted");}catch(err){toast("Delete failed: "+err.message,"error")}
+    if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
+    try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
 };
 
@@ -495,16 +479,16 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 /* ---------- Conversations ---------- */
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
 const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
-let chatListPoll=null,chatPoll=null;
-async function startChats(){
-  let busy=false;
-  const load=async()=>{
-    if(busy)return;busy=true;
-    try{chatMeta=await adminDataGet("chats");chatsChanged();}
-    catch(err){console.error("Admin chat list API failed:",err);if(!Object.keys(chatMeta).length)$("chatUsers").innerHTML='<div class="empty">Could not load chats: '+esc(err.message)+' <button class="mini secondary" id="chatRetry" type="button">Retry</button></div>';const b=$("chatRetry");if(b)b.onclick=load;}
-    finally{busy=false}
-  };
-  await load();clearInterval(chatListPoll);chatListPoll=setInterval(load,15000);
+function startChats(){
+  const ref=testDb.ref("chats");
+  setTimeout(()=>{chatsReady=true},3500);
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()});
+  ref.on("child_changed",s=>{
+    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
+    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
+    chatsChanged();
+  });
+  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
@@ -522,7 +506,8 @@ function renderChatList(){
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
 function closeChatListeners(){
-  clearInterval(chatPoll);chatPoll=null;chatRef=null;chatHandler=null;
+  if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
+  chatRef=null;chatHandler=null;
 }
 function closeChat(){
   closeChatListeners();activeUid=null;
@@ -530,31 +515,28 @@ function closeChat(){
   $("chatBox").style.display="none";$("chatEmpty").style.display="flex";
   renderChatList();
 }
-async function loadOpenChat(uid){
-  if(activeUid!==uid)return;
-  try{
-    const d=await adminDataGet("chats",uid);
-    if(activeUid!==uid)return;
-    renderMessages(d.messages||{});renderPresence(d);
-    if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.last_timestamp>d.admin_read_until)){
-      await adminDataPost({action:"chatRead",uid,value:new Date(Math.max(Date.now(),Date.parse(d.last_timestamp)||Date.now())).toISOString()});
-    }
-  }catch(err){
-    console.error("Admin chat fetch failed:",err);
-    $("adminMessages").innerHTML='<div class="empty">Could not load messages: '+esc(err.message)+'</div>';
-  }
-}
 function openChat(uid){
-  closeChatListeners();activeUid=uid;
+  closeChatListeners();
+  activeUid=uid;const my=uid;
   const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
   $("chatWrap").classList.add("show-window");
   $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
   $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
   $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
-  renderChatList();loadOpenChat(uid);
-  chatPoll=setInterval(()=>loadOpenChat(uid),5000);
-  setTimeout(()=>{if(activeUid===uid)$("adminText").focus()},50);
+  renderChatList();
+  chatRef=testDb.ref("chats/"+uid);
+  chatHandler=s=>{
+    if(activeUid!==my)return;            
+    const d=s.val()||{};
+    renderMessages(d.messages||{});
+    renderPresence(d);
+    markRead(my,d);
+  };
+  chatRef.on("value",chatHandler);
+  chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
+  setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
 }
+const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 function renderMessages(ms){
   const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
   const arr=Object.entries(ms).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
@@ -572,34 +554,44 @@ function renderPresence(d){
   const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
   $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
 }
+function markRead(uid,d){
+  if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
+    const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
+    testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
+  }
+}
 $("backToList").onclick=closeChat;
 
 async function sendAdmin(){
-  const uid=activeUid;if(!uid)return;
+  const uid=activeUid;if(!uid)return;            
   const i=$("adminText"),t=i.value.trim();if(!t)return;
-  i.value="";
-  try{await adminDataPost({action:"chatSend",uid,text:t});await loadOpenChat(uid);if(chatListPoll)startChats();}
-  catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed: "+e.message,"error")}
+  i.value="";const ts=new Date().toISOString();
+  try{
+    await testDb.ref("chats/"+uid+"/messages").push({sender:"admin",text:t,timestamp:ts,admin_read:false});
+    await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:t,last_sender:"admin",last_timestamp:ts,admin_typing:null});
+  }catch(e){if(activeUid===uid&&!i.value)i.value=t;toast("Message send failed","error")}
 }
 $("adminSend").onclick=sendAdmin;
 $("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
 $("adminText").oninput=()=>{
   if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
-  adminDataPost({action:"chatTyping",uid:activeUid,value:new Date().toISOString()}).catch(()=>{});
+  testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
 };
 $("adminMessages").onclick=async e=>{
   const b=e.target.closest(".b-del");
   if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
   const uid=activeUid,key=b.closest(".bubble").dataset.key;if(!uid||!key)return;
   if(!await askConfirm("Delete this message?","It will also disappear for the user."))return;
-  try{await adminDataPost({action:"chatDeleteMessage",uid,key});await loadOpenChat(uid);toast("Message deleted");}
-  catch(err){toast("Delete failed: "+err.message,"error")}
+  try{
+    await testDb.ref("chats/"+uid+"/messages/"+key).remove();
+    await refreshChatMeta(testDb.ref("chats/"+uid));
+    toast("Message deleted");
+  }catch(err){toast("Delete failed","error")}
 };
 $("delChat").onclick=async()=>{
   const uid=activeUid;if(!uid)return;
   if(!await askConfirm("Delete this conversation?","All messages with this user will be removed."))return;
-  try{await adminDataPost({action:"chatDelete",uid});closeChat();await startChats();toast("Conversation deleted");}
-  catch(err){toast("Delete failed: "+err.message,"error")}
+  try{await testDb.ref("chats/"+uid).remove();toast("Conversation deleted")}catch(err){toast("Delete failed","error")}
 };
 
 /* ---------- Banners ---------- */
@@ -610,22 +602,24 @@ $("bannerForm").onsubmit=async e=>{
     const f=$("bannerFile").files[0];
     if(f){url=await uploadImg(f);}
     if(!url)throw new Error("Image URL/file required");
-    await adminDataPost({action:"bannerSave",item:{image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim()}});
+    await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
     toast("Banner added");e.target.reset();renderBanners();
   }catch(err){toast(err.message,"error")}
 };
 async function renderBanners(){
-  let d={};try{d=await adminDataGet("banners")}catch(err){$("bannerList").innerHTML='<div class="empty">Could not load banners: '+esc(err.message)+'</div>';return;}
+  const s=await safe(()=>testDb.ref("banners").once("value"),null);
+  const d=s?.val()||{};
   $("bannerList").innerHTML=Object.entries(d).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
 }
 $("bannerList").onclick=async e=>{
   const b=e.target.closest("[data-act=delb]");if(!b)return;
-  try{await adminDataPost({action:"bannerDelete",id:b.closest("[data-id]").dataset.id});renderBanners()}catch(err){toast("Delete failed: "+err.message,"error")}
+  try{await testDb.ref("banners/"+b.closest("[data-id]").dataset.id).remove();renderBanners()}catch(err){toast("Delete failed","error")}
 };
 
 /* ---------- Analysis ---------- */
 async function loadRatings(){
-  try{ratingData=await adminDataGet("ratings")}catch(err){$("ratings").innerHTML='<div class="empty">Could not load ratings: '+esc(err.message)+'</div>';return;}
+  const rs=await safe(()=>testDb.ref("ratings").once("value"),null);
+  ratingData=rs?.val()||{};
   const list=Object.values(ratingData).sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
   $("rCount").textContent=list.length;
   const avg=list.length?list.reduce((a,x)=>a+(Number(x.stars)||0),0)/list.length:0;
@@ -635,7 +629,9 @@ async function loadRatings(){
 
 /* ---------- Settings ---------- */
 async function loadSettings(){
-  let d={};try{d=await adminDataGet("settings")}catch(err){$("maintBtn").textContent="⚠️ Settings could not be loaded: "+err.message;return}
+  const s=await safe(()=>testDb.ref("settings").once("value"),null);
+  if(!s){$("maintBtn").textContent="⚠️ Status could not be loaded — tap to check";return}
+  const d=s.val()||{};
   $("domain").value=d.domain||"";
   $("maintReason").value=d.maintenance?.reason||"";
   $("maintBtn").textContent=maintLabel(!!d.maintenance?.enabled);
@@ -644,17 +640,18 @@ function maintLabel(on){return on?"✅ Turn website ON (users currently see the 
 $("settingsForm").onsubmit=async e=>{
   e.preventDefault();
   try{
-    const cur=(await adminDataGet("settings")).maintenance||{};
-    await adminDataPost({action:"settingsSave",domain:$("domain").value.trim(),maintenance:{enabled:!!cur.enabled,reason:$("maintReason").value.trim()}});
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    await withTimeout(testDb.ref("settings/domain").set($("domain").value.trim()),7000);
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:!!cur.enabled,reason:$("maintReason").value.trim()}),7000);
     toast("Settings saved");
   }catch(err){toast("Settings save failed","error")}
 };
 $("maintBtn").onclick=async()=>{
   try{
-    const all=await adminDataGet("settings"),cur=all.maintenance||{};
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
     const on=!cur.enabled;
     if(!confirm(on?"Turn the website OFF? All users will see the maintenance screen.":"Turn the website back ON?"))return;
-    await adminDataPost({action:"settingsSave",domain:$("domain").value.trim(),maintenance:{enabled:on,reason:$("maintReason").value.trim()}});
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
     $("maintBtn").textContent=maintLabel(on);
     toast(on?"Website OFF":"Website ON");
   }catch(err){toast("Maintenance update failed","error")}
@@ -711,8 +708,9 @@ function modReset(node){
   g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
 }
 async function modLoad(node){
-  try{modData[node]=await adminDataGet(node);modRender(node);try{renderDash()}catch(e){}}
-  catch(err){console.error("Mod APK load failed:",err);$(MODCFG[node].p+"List").innerHTML='<div class="empty">Could not load APKs: '+esc(err.message)+' <button class="mini secondary" type="button" id="modRetry">Retry</button></div>';const retry=$("modRetry");if(retry)retry.onclick=()=>modLoad(node);}
+  const s=await safe(()=>testDb.ref(node).once("value"),null,12000);
+  if(!s){$(MODCFG[node].p+"List").innerHTML='<div class="empty">Failed to load</div>';return}
+  modData[node]=s.val()||{};modRender(node);try{renderDash()}catch(e){}
 }
 function modRender(node){
   const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
@@ -777,7 +775,7 @@ modInit("apks");
 
 /* ---------- Telegram join popup settings ---------- */
 async function loadJoinPopup(){
-  let v={};try{const all=await adminDataGet("settings");v=all.joinPopup&&all.joinPopup.main||{}}catch(err){toast("Join popup load failed: "+err.message,"error")}
+  const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
   $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
 }
 $("jpForm").onsubmit=async e=>{
