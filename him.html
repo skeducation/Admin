@@ -268,6 +268,12 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <div class="page-card"><div id="secInfo" style="color:var(--muted);font-size:12px;margin-bottom:10px"></div><div id="secList" class="admin-list"></div></div>
   </div>
 </div>
+<div class="admin-section" id="sec-group"><div class="page-card">
+ <h2>👥 GROUP DISCUSS</h2><p style="color:var(--muted);font-size:12px">Shared room — all users can read and discuss. Only OWNER / ADMIN tagged users can post links.</p>
+ <div class="messages" id="adminGroupMessages" style="height:min(58vh,560px);min-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0"></div>
+ <div class="chat-compose"><button class="icon-btn" id="adminGroupPhotoBtn" type="button" aria-label="Attach photo">📷</button><input id="adminGroupPhoto" type="file" accept="image/*" hidden><input id="adminGroupText" type="text" maxlength="4000" placeholder="Message the whole group…"><button class="primary" id="adminGroupSend" type="button">Send</button></div>
+ <small id="adminGroupStatus" style="color:var(--muted);display:block;margin-top:7px">Latest 100 messages</small>
+</div></div>
 <div class="admin-section" id="sec-chat"><div class="chat-admin" id="chatWrap">
   <div class="chat-side"><h2>Conversations</h2>
     <div class="page-card" style="margin:10px;padding:10px">
@@ -368,8 +374,8 @@ const $=id=>document.getElementById(id);
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
-let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
 
@@ -377,7 +383,7 @@ let modData={apks:{}};
 $("atabs").innerHTML=TABS.map(([k,l,i])=>`<button class="atab${k==="dashboard"?" active":""}" data-tab="${k}" type="button">${icon(i,17)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge" hidden>0</i>':""}</button>`).join("");
 $("emptyIco").innerHTML=icon("chat",34);
 $("admMenu").innerHTML=icon("menu",20);
-$("admBar").innerHTML=[["dashboard","Home","home"],["users","Users","users"],["modapks","APKs","android"],["chat","Chat","chat"],["more","More","menu"]].map(([k,l,i])=>`<button type="button" data-tab="${k}" class="${k==="dashboard"?"active":""}">${icon(i,20)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge2" hidden>0</i>':""}</button>`).join("");
+$("admBar").innerHTML=[["dashboard","Home","home"],["users","Users","users"],["modapks","APKs","android"],["chat","Chat","chat"],["group","Group","users"],["more","More","menu"]].map(([k,l,i])=>`<button type="button" data-tab="${k}" class="${k==="dashboard"?"active":""}">${icon(i,20)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge2" hidden>0</i>':""}</button>`).join("");
 $("admMenu").onclick=()=>admDrawer(!document.documentElement.classList.contains("adm-drawer"));
 $("admOv").onclick=()=>admDrawer(false);
 $("admBar").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(b.dataset.tab==="more")admDrawer(true);else setTab(b.dataset.tab)};
@@ -545,8 +551,8 @@ function openAdmin(){
   $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
   if(started)return;started=true;
   startUsers();
-  const lazy={chat:0,banners:0,analysis:0,settings:0,modapks:0,testseries:0};
-  const load={chat:()=>startChats(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
+  const lazy={chat:0,group:0,banners:0,analysis:0,settings:0,modapks:0,testseries:0};
+  const load={chat:()=>startChats(),group:()=>startGroupDiscuss(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
   window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;load[t]()}};
   watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
@@ -557,6 +563,7 @@ function startUsers(){
   const list=$("users");if(!list)return;
   try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
+  testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};renderUsers()},err=>console.warn("Group roles:",err&&err.message));
   testDb.ref("users").on("value",s=>{
     users=s.val()||{};
     try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
@@ -574,7 +581,7 @@ function renderUsers(){
   const q=$("userSearch").value.trim().toLowerCase();
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><select class="mini secondary" data-act="role" aria-label="Group tag" title="Assign Group Discuss tag" style="max-width:104px"><option value="" ${!groupRoles[uid]?"selected":""}>No tag</option><option value="OWNER" ${groupRoles[uid]==="OWNER"?"selected":""}>OWNER</option><option value="ADMIN" ${groupRoles[uid]==="ADMIN"?"selected":""}>ADMIN</option></select><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
 }
 $("userSearch").oninput=renderUsers;
 $("users").onclick=async e=>{
@@ -591,6 +598,15 @@ $("users").onclick=async e=>{
     try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
 };
+
+$("users").addEventListener("change",async e=>{
+ const sel=e.target.closest('select[data-act="role"]');if(!sel)return;
+ const uid=sel.closest("[data-uid]").dataset.uid,role=sel.value;
+ sel.disabled=true;
+ try{if(role)await testDb.ref("group_discuss/roles/"+uid).set(role);else await testDb.ref("group_discuss/roles/"+uid).remove();toast(role?("Group tag assigned: "+role):"Group tag removed")}
+ catch(err){toast("Tag update failed: "+(err.message||"Permission error"),"error");renderUsers()}
+ finally{sel.disabled=false}
+});
 
 /* ---------- Daily Activity ---------- */
 let actDate=himYmd(),actView="came";
@@ -636,6 +652,42 @@ $("actGap").onchange=renderActivity;
 $("actSearch").oninput=renderActivity;
 $("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
 $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
+
+/* ---------- Shared Group Discuss ---------- */
+let adminGroupStarted=false,adminGroupPhotoFile=null;
+function renderAdminGroup(snap){
+ const box=$("adminGroupMessages");if(!box)return;
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
+ const rows=[];snap.forEach(ch=>{const m=ch.val();if(m)rows.push(m)});
+ rows.sort((a,b)=>String(a.timestamp||"").localeCompare(String(b.timestamp||"")));
+ box.innerHTML=rows.map(m=>{
+  const tag=groupRoles[m.uid]||m.sender_role||"";
+  const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" decoding="async" alt="">':"";
+  const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
+  return '<div class="bubble '+(m.uid==="admin"?"me":"")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;color:var(--brand1);font-weight:800">'+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
+ }).join("")||'<div class="empty">No group messages yet</div>';
+ if(near)box.scrollTop=box.scrollHeight;
+}
+function startGroupDiscuss(){
+ if(adminGroupStarted)return;adminGroupStarted=true;
+ if(!testDb){$("adminGroupMessages").innerHTML='<div class="empty">Firebase is not ready</div>';return}
+ testDb.ref("group_discuss/messages").orderByChild("timestamp").limitToLast(100).on("value",renderAdminGroup,err=>{$("adminGroupMessages").innerHTML='<div class="empty">Group load failed: '+esc(err.message||"Permission/network error")+'</div>'});
+ $("adminGroupPhotoBtn").onclick=()=>$("adminGroupPhoto").click();
+ $("adminGroupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\\//i.test(f.type)||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");e.target.value="";return}adminGroupPhotoFile=f;$("adminGroupStatus").textContent=f.name+" selected"};
+ async function sendGroup(){
+  const input=$("adminGroupText"),text=input.value.trim();if(!text&&!adminGroupPhotoFile)return;
+  const btn=$("adminGroupSend");btn.disabled=true;
+  try{
+   const data={uid:"admin",sender_name:"Admin",sender_role:"ADMIN",timestamp:new Date().toISOString(),kind:adminGroupPhotoFile?"photo":"text",text:text||(adminGroupPhotoFile?"📷 Photo":"")};
+   if(adminGroupPhotoFile)data.photo_url=await uploadAdminPhoto(adminGroupPhotoFile);
+   await testDb.ref("group_discuss/messages").push(data);
+   input.value="";adminGroupPhotoFile=null;$("adminGroupPhoto").value="";$("adminGroupStatus").textContent="Latest 100 messages";
+  }catch(err){toast(err.message||"Group message failed","error")}
+  finally{btn.disabled=false}
+ }
+ $("adminGroupSend").onclick=sendGroup;
+ $("adminGroupText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendGroup()}};
+}
 
 /* ---------- Conversations ---------- */
 const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
