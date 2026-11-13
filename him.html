@@ -655,18 +655,38 @@ $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){
 
 /* ---------- Shared Group Discuss ---------- */
 let adminGroupStarted=false,adminGroupPhotoFile=null;
+let adminGroupOlder={},adminGroupLive={},adminGroupHasOlder=true,adminGroupLoadingOlder=false;
 function renderAdminGroup(snap){
+ adminGroupLive=snap.val()||{};
  const box=$("adminGroupMessages");if(!box)return;
  const near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
- const rows=[];snap.forEach(ch=>{const m=ch.val();if(m)rows.push(m)});
- rows.sort((a,b)=>String(a.timestamp||"").localeCompare(String(b.timestamp||"")));
- box.innerHTML=rows.map(m=>{
+ const merged=Object.assign({},adminGroupOlder,adminGroupLive);
+ const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ let html=rows.length>=100&&adminGroupHasOlder?'<button type="button" id="loadOlderAdminGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+ html+=rows.map(([key,m])=>{
   const tag=m.uid==="admin"?"ADMIN":(groupRoles[m.uid]||"");
-  const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" decoding="async" alt="">':"";
+  const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" alt="">':"";
   const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
   return '<div class="bubble '+(m.uid==="admin"?"me":"")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;color:var(--brand1);font-weight:800">'+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
  }).join("")||'<div class="empty">No group messages yet</div>';
+ box.innerHTML=html;
+ const older=$("loadOlderAdminGroup");if(older)older.onclick=loadOlderAdminGroupMessages;
  if(near)box.scrollTop=box.scrollHeight;
+}
+async function loadOlderAdminGroupMessages(){
+ if(adminGroupLoadingOlder||!adminGroupHasOlder)return;
+ const merged=Object.assign({},adminGroupOlder,adminGroupLive);
+ const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ if(!rows.length)return;const oldest=rows[0][1].timestamp;if(!oldest)return;
+ adminGroupLoadingOlder=true;const box=$("adminGroupMessages"),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+ const btn=$("loadOlderAdminGroup");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+ try{
+  const snap=await testDb.ref("group_discuss/messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+  const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!merged[k]);
+  if(!fresh.length)adminGroupHasOlder=false;else fresh.forEach(([k,m])=>{adminGroupOlder[k]=m});
+  renderAdminGroup({val:()=>adminGroupLive});box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+ }catch(e){toast("Older group messages failed to load","error")}
+ finally{adminGroupLoadingOlder=false}
 }
 function startGroupDiscuss(){
  if(adminGroupStarted)return;adminGroupStarted=true;
