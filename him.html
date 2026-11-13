@@ -239,7 +239,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="admin-section" id="sec-users">
   <div class="page-card">
     <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
-    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"></div>
+    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
     <div id="users" class="admin-list"><div class="skel"></div></div>
   </div>
 </div>
@@ -581,7 +581,7 @@ function renderUsers(){
   const q=$("userSearch").value.trim().toLowerCase();
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><select class="mini secondary" data-act="role" aria-label="Group tag" title="Assign Group Discuss tag" style="max-width:104px"><option value="" ${!groupRoles[uid]?"selected":""}>No tag</option><option value="OWNER" ${groupRoles[uid]==="OWNER"?"selected":""}>OWNER</option><option value="ADMIN" ${groupRoles[uid]==="ADMIN"?"selected":""}>ADMIN</option></select><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
 }
 $("userSearch").oninput=renderUsers;
 $("users").onclick=async e=>{
@@ -600,8 +600,8 @@ $("users").onclick=async e=>{
 };
 
 $("users").addEventListener("change",async e=>{
- const sel=e.target.closest('select[data-act="role"]');if(!sel)return;
- const uid=sel.closest("[data-uid]").dataset.uid,role=sel.value;
+ const sel=e.target.closest('input[data-act="role"]');if(!sel)return;
+ const uid=sel.closest("[data-uid]").dataset.uid,role=sel.value.trim().slice(0,24);
  sel.disabled=true;
  try{if(role)await testDb.ref("group_discuss/roles/"+uid).set(role);else await testDb.ref("group_discuss/roles/"+uid).remove();toast(role?("Group tag assigned: "+role):"Group tag removed")}
  catch(err){toast("Tag update failed: "+(err.message||"Permission error"),"error");renderUsers()}
@@ -667,7 +667,7 @@ function renderAdminGroup(snap){
   const tag=m.uid==="admin"?"ADMIN":(groupRoles[m.uid]||"");
   const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" alt="">':"";
   const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
-  return '<div class="bubble '+(m.uid==="admin"?"me":"")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;color:var(--brand1);font-weight:800">'+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
+  return '<div class="bubble '+(tag?"":"me")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-weight:900">♥ '+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
  }).join("")||'<div class="empty">No group messages yet</div>';
  box.innerHTML=html;
  const older=$("loadOlderAdminGroup");if(older)older.onclick=loadOlderAdminGroupMessages;
