@@ -579,9 +579,11 @@ const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderUsers(){
   if(!$("users")||!$("userSearch"))return;
   const q=$("userSearch").value.trim().toLowerCase();
+  const onlineCount=Object.values(users).filter(u=>u&&u.online===true&&(Date.now()-(+u.onlineAt||0))<90000).length;
+  $("usersCount").textContent="("+Object.keys(users).length+" · "+onlineCount+" online)";
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("users").innerHTML=rows.map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`).join("")||'<div class="empty">No users found</div>';
+  $("users").innerHTML=rows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
 }
 $("userSearch").oninput=renderUsers;
 $("users").onclick=async e=>{
@@ -1222,14 +1224,26 @@ $("secList").onclick=async e=>{
   return reg;
  }
  let adminReady=false,registering=false,pushButton=null;
+ const PUSH_ENABLED_KEY='him_admin_push_enabled_v1';
+ function pushWasEnabled(){try{return localStorage.getItem(PUSH_ENABLED_KEY)==='1'}catch(e){return false}}
+ function markPushEnabled(){try{localStorage.setItem(PUSH_ENABLED_KEY,'1')}catch(e){}}
  async function restorePush(){
-  if(!adminReady||registering||!('Notification' in window)||Notification.permission!=='granted')return;
+  if(!adminReady||registering||!('Notification' in window))return;
+  if(pushWasEnabled()&&pushButton)pushButton.style.display='none';
+  if(Notification.permission!=='granted'){
+   if(pushButton&&!pushWasEnabled())pushButton.style.display='block';
+   return;
+  }
   registering=true;
-  try{await registerThisDevice();if(pushButton){pushButton.textContent='✓ Notifications enabled';pushButton.style.background='#16834a';pushButton.disabled=true;pushButton.style.display='none';}}
-  catch(e){console.error('Push registration failed:',e);if(pushButton){pushButton.style.display='block';pushButton.disabled=false;pushButton.textContent='🔔 Retry phone notifications';}}
-  finally{registering=false;}
+  try{
+   await registerThisDevice();markPushEnabled();
+   if(pushButton){pushButton.textContent='✓ Notifications enabled';pushButton.style.background='#16834a';pushButton.disabled=true;pushButton.style.display='none';}
+  }catch(e){
+   console.error('Push token refresh failed:',e);
+   if(pushButton&&!pushWasEnabled()){pushButton.style.display='block';pushButton.disabled=false;pushButton.textContent='🔔 Retry phone notifications';}
+  }finally{registering=false;}
  }
- window.addEventListener('him-admin-ready',()=>{adminReady=true;if(pushButton)pushButton.style.display='block';restorePush();});
+ window.addEventListener('him-admin-ready',()=>{adminReady=true;if(pushButton&&!pushWasEnabled())pushButton.style.display='block';restorePush();});
  function addPushControl(){
   if(document.getElementById('himPushSetup'))return;
   const b=document.createElement('button');pushButton=b;b.id='himPushSetup';b.type='button';b.textContent='🔔 Enable phone notifications';
@@ -1239,13 +1253,13 @@ $("secList").onclick=async e=>{
    b.disabled=true;b.textContent='Setting up…';
    try{
     const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');
-    const reg=await registerThisDevice();
+    const reg=await registerThisDevice();markPushEnabled();
     b.textContent='✓ Notifications enabled';b.style.background='#16834a';b.disabled=true;b.style.display='none';
     await reg.showNotification('SK Education Admin',{body:'Phone notifications are enabled.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'});
    }catch(e){b.disabled=false;b.textContent='🔔 Enable phone notifications';alert(e.message||'Notification setup failed.');}
   });
   document.body.appendChild(b);
-  if(adminReady){b.style.display='block';restorePush();}
+  if(adminReady){if(!pushWasEnabled())b.style.display='block';restorePush();}
  }
  window.addEventListener('load',()=>setTimeout(addPushControl,1200));
 })();</script>
