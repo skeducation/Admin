@@ -52,7 +52,7 @@
 .bubble:hover .b-del,.bubble.sel .b-del{display:flex}
 .bubble:not(.me) .b-del{background:var(--surface2);color:var(--danger)}
 .bubble .reply{font-size:10.5px;opacity:.75;border-left:3px solid currentColor;padding-left:7px;margin-bottom:5px}
-.bubble .photo{max-width:230px;max-height:260px;border-radius:10px;display:block;margin-bottom:5px}
+.bubble .photo{max-width:230px;max-height:260px;border-radius:10px;display:block;margin-bottom:5px}.bubble .chat-video{display:block;width:min(100%,320px);max-height:260px;border-radius:10px;margin:6px 0;background:#000}
 .replybar.show{display:flex!important}
 .bubble .b-reply{position:absolute;right:30px;top:4px;border:0;border-radius:7px;padding:4px 7px;background:var(--surface2);color:var(--text);font-size:10px;display:none}
 .bubble:hover .b-reply,.bubble.sel .b-reply{display:block}
@@ -210,6 +210,16 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   .chat-admin{height:calc(100dvh - 142px);height:calc(100vh - 142px)}
 }
 
+/* Keep the final Settings account card reachable above the fixed mobile admin bar; prevent clipped controls. */
+@media(max-width:720px){
+  .abody{padding-bottom:calc(170px + var(--safe-b))!important;overflow:visible}
+  .admin-section#sec-settings{padding-bottom:calc(100px + var(--safe-b));scroll-margin-bottom:calc(120px + var(--safe-b))}
+  #sec-settings .set-grid,#sec-settings .set-grid>div{min-width:0;overflow:visible}
+  #sec-settings .page-card:last-child{margin-bottom:24px}
+  .abody button:not([hidden]){visibility:visible;max-width:100%;white-space:normal}
+  .abody .toolbar,.abody .quick-actions,.abody .mini-actions{overflow:visible}
+}
+@media(max-width:380px){.abody{padding-bottom:calc(185px + var(--safe-b))!important}}
 </style></head>
 <body><div class="admin">
 <header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"></button><div class="brand"><img src="icons/logo-96.png" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/icon-192.png'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='https://himapps000122.vercel.app/'" aria-label="Open User App">🏠</button></div></header>
@@ -701,6 +711,8 @@ function openChat(uid){
 }
 const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 let chatMessageCache={};
+function chatUrlFromText(text){const m=String(text||"").match(/https?:\\/\\/[^\\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+function linkifyChatText(value){return esc(value||"").replace(/https?:\\/\\/[^\\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
 function renderMessages(ms){
   chatMessageCache=ms||{};
   const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
@@ -708,9 +720,11 @@ function renderMessages(ms){
   let last=null,html="";
   arr.forEach(([k,m])=>{
     const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
-    const img=m.link_url&&isImageUrl(m.link_url)?`<img class="photo" src="${esc(m.link_url)}" loading="lazy" alt="">`:"";
-    const lnk=m.link_url&&!isImageUrl(m.link_url)?`<a href="${esc(m.link_url)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
-    html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.broadcast?'<small style="display:block;font-weight:700;color:var(--brand1)">BROADCAST</small>':""}${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}<div>${esc(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>${m.sender==="user"?'<button class="b-reply" type="button">Reply</button>':""}<button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
+    const mediaUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
+    const img=mediaUrl&&isImageUrl(mediaUrl)?`<img class="photo" src="${esc(mediaUrl)}" loading="lazy" alt="">`:"";
+    const vid=mediaUrl&&isVideoUrl(mediaUrl)?`<video class="chat-video" src="${esc(mediaUrl)}" controls playsinline preload="metadata"></video>`:"";
+    const lnk=m.link_url&&mediaUrl&&!isImageUrl(mediaUrl)&&!isVideoUrl(mediaUrl)?`<a href="${esc(mediaUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
+    html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.broadcast?'<small style="display:block;font-weight:700;color:var(--brand1)">BROADCAST</small>':""}${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}${vid}<div>${linkifyChatText(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>${m.sender==="user"?'<button class="b-reply" type="button">Reply</button>':""}<button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
   });
   box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
   if(near)box.scrollTop=box.scrollHeight;
