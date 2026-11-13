@@ -159,10 +159,10 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
 <div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div>
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div>
-<div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPaid" type="checkbox" style="width:auto"> VIP Paid APK (requires unique code)</label></div><button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
+<button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
 <div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
-<div class="page-card"><h2>VIP Code Manager</h2><p style="color:var(--muted);font-size:12px">Paid APK select karke code generate karein. Code ek user ke ek device par ek hi baar activate hoga.</p><div class="field"><label>Paid APK</label><select id="vipApkSelect" class="search"><option value="">Select paid APK</option></select></div><div class="field"><label>Validity</label><select id="vipDuration" class="search"><option value="90">3 Months</option><option value="365">1 Year</option><option value="0">Lifetime</option></select></div><button class="primary" type="button" id="vipGenerate">Generate Unique Code</button><div id="vipGenerated" style="margin-top:10px"></div><hr style="border-color:var(--line);margin:16px 0"><h3>Payment Instructions shown to users</h3><textarea id="vipPaymentDetails" rows="4" placeholder="UPI ID / Bank of India account details / payment instructions"></textarea><button class="secondary" type="button" id="vipSavePayment" style="margin-top:8px">Save Payment Details</button><h3 style="margin-top:18px">Generated Codes</h3><div id="vipCodeList" class="admin-list"><div class="empty">Loading…</div></div></div></div>
+</div>
 <div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner image file</label><input id="bannerFile" type="file" accept="image/*"></div><div class="field"><label>Or image URL</label><input id="bannerUrl" type="url" placeholder="https://..."></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
 <div class="admin-section" id="sec-analysis">
@@ -754,7 +754,7 @@ function modReset(node){
   g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
 }
 async function modLoad(node){
-  try{modData[node]=await adminDataGet(node);modRender(node);if(node==="apks")vipLoad();try{renderDash()}catch(e){}}
+  try{modData[node]=await adminDataGet(node);modRender(node);try{renderDash()}catch(e){}}
   catch(err){console.error("Mod APK load failed:",err);$(MODCFG[node].p+"List").innerHTML='<div class="empty">Could not load APKs: '+esc(err.message)+' <button class="mini secondary" type="button" id="modRetry">Retry</button></div>';const retry=$("modRetry");if(retry)retry.onclick=()=>modLoad(node);}
 }
 function modRender(node){
@@ -763,7 +763,7 @@ function modRender(node){
    .sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
   $(p+"Count").textContent="("+rows.length+")";
   $(p+"List").innerHTML=rows.map(([id,x])=>{
-    const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.paid?"VIP PAID":""].filter(Boolean).join(" · ");
+    const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url)].filter(Boolean).join(" · ");
     return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
   }).join("")||'<div class="empty">Nothing added yet</div>';
 }
@@ -783,7 +783,7 @@ function modInit(node){
     if(!name)return toast("Enter a name","error");
     if(!url)return toast("Enter a valid link (https://...)","error");
     if(img&&!safeUrl(img))return toast("The image link is invalid","error");
-    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked,paid:g("Paid").checked};
+    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked};
     Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
     const btn=g("Save");btn.disabled=true;
     try{
@@ -799,7 +799,7 @@ function modInit(node){
     try{
       if(b.dataset.act==="edit"){
         modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
-        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;g("Paid").checked=x.paid===true;
+        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;
         Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
         g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
         g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
@@ -817,15 +817,6 @@ function modInit(node){
   };
 }
 modInit("apks");
-
-function vipCodeText(v){return v.status==="activated"?"ACTIVATED":v.status==="revoked"?"REVOKED":"UNUSED"}
-async function vipHash(code){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("")}
-function vipApkOptions(){const sel=$("vipApkSelect"),old=sel.value,rows=Object.entries(modData.apks||{}).filter(([,x])=>x&&x.paid===true&&x.active!==false);sel.innerHTML='<option value="">Select paid APK</option>'+rows.map(([id,x])=>'<option value="'+esc(id)+'">'+esc(x.name)+'</option>').join("");if(rows.some(([id])=>id===old))sel.value=old}
-async function vipLoad(){try{vipApkOptions();const snap=await withTimeout(testDb.ref("vip_codes").once("value"),10000),all=snap.val()||{},rows=Object.entries(all).sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));$("vipCodeList").innerHTML=rows.length?rows.map(([h,v])=>{const apk=modData.apks[v.apkId]||{};return '<div class="admin-row" style="display:block"><b>'+esc(apk.name||v.apkId||"APK")+'</b><small style="display:block;color:var(--muted)">'+esc(v.codeHint||"Code")+' · '+esc(v.durationDays===0?"Lifetime":v.durationDays+" days")+' · '+vipCodeText(v)+'</small>'+(v.uid?'<small>UID: '+esc(v.uid)+'</small>':"")+(v.status!=="revoked"?'<button class="mini danger" type="button" data-vip-revoke="'+esc(h)+'">Revoke</button>':"")+'</div>'}).join(""):'<div class="empty">No VIP codes generated yet.</div>';$("vipPaymentDetails").value=String((await testDb.ref("vip_settings/paymentDetails").once("value")).val()||"")}catch(e){$("vipCodeList").innerHTML='<div class="empty">Could not load VIP codes: '+esc(e.message)+'</div>'}}
-$("vipGenerate").onclick=async()=>{const b=$("vipGenerate"),apkId=$("vipApkSelect").value,durationDays=Number($("vipDuration").value);if(!apkId||!modData.apks[apkId]||modData.apks[apkId].paid!==true){toast("Select a Paid APK first","error");return}b.disabled=true;try{const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);const raw=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(),code="HIM-"+raw.slice(0,4)+"-"+raw.slice(4,8)+"-"+raw.slice(8,16),h=await vipHash(code);await withTimeout(testDb.ref("vip_codes/"+h).set({apkId,durationDays,status:"unused",codeHint:code.slice(-4),createdAt:new Date().toISOString()}),10000);$("vipGenerated").innerHTML='<div class="admin-row"><b>New VIP Code</b><p style="font-size:19px;font-weight:800;letter-spacing:1px;word-break:break-all">'+esc(code)+'</p><button class="mini secondary" type="button" id="vipCopyCode">Copy Code</button><small style="display:block;color:var(--muted)">Code user ko Telegram Bot par bhej dein. Full code dobara show nahi hoga.</small></div>';$("vipCopyCode").onclick=()=>navigator.clipboard.writeText(code).then(()=>toast("Code copied ✓")).catch(()=>toast("Copy failed","error"));toast("Unique code generated ✓");await vipLoad()}catch(e){toast("Code generate nahi hua: "+e.message,"error")}finally{b.disabled=false}};
-$("vipSavePayment").onclick=async()=>{try{await withTimeout(testDb.ref("vip_settings/paymentDetails").set($("vipPaymentDetails").value.trim()),10000);toast("Payment details saved ✓")}catch(e){toast("Could not save payment details","error")}};
-$("vipCodeList").onclick=async e=>{const b=e.target.closest("[data-vip-revoke]");if(!b)return;if(!await askConfirm("Revoke this VIP code?","If already activated, associated access will also be revoked."))return;try{const h=b.dataset.vipRevoke,s=await testDb.ref("vip_codes/"+h).once("value"),v=s.val()||{};await testDb.ref("vip_codes/"+h).update({status:"revoked",revokedAt:new Date().toISOString()});if(v.apkId&&v.uid)await testDb.ref("vip_access/"+v.apkId+"/"+v.uid).remove();toast("VIP code revoked");await vipLoad()}catch(e){toast("Revoke failed","error")}};
-
 
 /* ---------- Telegram join popup settings ---------- */
 async function loadJoinPopup(){
