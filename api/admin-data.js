@@ -6,7 +6,7 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
 async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
- if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats');if(id)return{data:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
+ if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats','orderBy=%22last_timestamp%22&limitToLast=100');if(id)return{chats:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
  const paths={apks:'apks',banners:'banners',ratings:'ratings',settings:'settings'};
  if(!paths[node])throw Error('invalid_node');
  return{data:(await dbGet(paths[node]))||{}};
