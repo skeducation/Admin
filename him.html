@@ -161,6 +161,10 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
         <button class="mini primary" id="bcSend" type="button">Send to all</button>
       </div><small id="bcStatus" style="display:block;color:var(--muted);margin-top:6px"></small>
     </div>
+    <div style="display:flex;gap:7px;padding:0 10px 8px">
+      <button class="mini primary" id="chatFilterAll" type="button">All chats</button>
+      <button class="mini secondary" id="chatFilterUnread" type="button">Unread <span id="chatUnreadCount">0</span></button>
+    </div>
     <div class="chat-users" id="chatUsers"></div></div>
   <div class="chat-window">
     <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
@@ -245,7 +249,7 @@ document.addEventListener("DOMContentLoaded",function(){
 themeInit();
 const $=id=>document.getElementById(id);
 const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
-let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0;
+let users={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
 
@@ -540,11 +544,17 @@ function renderChatList(){
   const rows=Object.entries(chatMeta).sort((a,b)=>String(b[1].last_timestamp||"").localeCompare(String(a[1].last_timestamp||"")));
   const unread=rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid).length;
   const bd=$("chatBadge");bd.textContent=unread;bd.hidden=!unread;const bd2=$("chatBadge2");if(bd2){bd2.textContent=unread;bd2.hidden=!unread}
-  $("chatUsers").innerHTML=rows.map(([uid,c])=>{
+  $("chatUnreadCount").textContent=unread;
+  $("chatFilterAll").className="mini "+(chatFilter==="all"?"primary":"secondary");
+  $("chatFilterUnread").className="mini "+(chatFilter==="unread"?"primary":"secondary");
+  const shown=chatFilter==="unread"?rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid):rows;
+  $("chatUsers").innerHTML=shown.map(([uid,c])=>{
     const nm=c.user_name||users[uid]?.name||"User",un=isUnread(c)&&uid!==activeUid;
     return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
-  }).join("")||'<div class="empty">No conversations yet</div>';
+  }).join("")||(chatFilter==="unread"?'<div class="empty">No unread messages</div>':'<div class="empty">No conversations yet</div>');
 }
+$("chatFilterAll").onclick=()=>{chatFilter="all";renderChatList()};
+$("chatFilterUnread").onclick=()=>{chatFilter="unread";renderChatList()};
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
 function closeChatListeners(){
@@ -654,27 +664,38 @@ async function sendBroadcast(){
     const ts=new Date().toISOString(),url=file?await uploadAdminPhoto(file):"";
     const base={sender:"admin",text:message||"📷 Photo",timestamp:ts,admin_read:false,broadcast:true};
     if(url){base.link_title="Photo";base.link_url=url}
-    let sent=0,failed=0;
+    let sent=0,failed=0;const errors=[];
     for(let i=0;i<targets.length;i+=20){
       const group=targets.slice(i,i+20);
       const results=await Promise.allSettled(group.map(async uid=>{
-        const ref=testDb.ref("chats/"+uid),key=ref.child("messages").push().key;
-        const data=Object.assign({},base);
-        const patch={};patch["chats/"+uid+"/messages/"+key]=data;
-        patch["chats/"+uid+"/user_name"]=users[uid].name||users[uid].gmail||users[uid].loginId||"User";
-        patch["chats/"+uid+"/last_message"]=base.text;
-        patch["chats/"+uid+"/last_sender"]="admin";
-        patch["chats/"+uid+"/last_timestamp"]=ts;
-        await testDb.ref().update(patch);
+        const chat=testDb.ref("chats/"+uid),key=chat.child("messages").push().key;
+        const name=String(users[uid].name||users[uid].gmail||users[uid].loginId||"User").slice(0,100);
+        await chat.update({
+          ["messages/"+key]:base,
+          user_name:name,
+          last_message:base.text,
+          last_sender:"admin",
+          last_timestamp:ts
+        });
       }));
-      results.forEach(x=>x.status==="fulfilled"?sent++:failed++);
-      status.textContent="Sent "+sent+" / "+targets.length+(failed?" · Failed "+failed:"");
+      results.forEach((x,j)=>{
+        if(x.status==="fulfilled")sent++;
+        else{failed++;if(errors.length<3)errors.push(targets[i+j]+": "+(x.reason?.message||String(x.reason)))}
+      });
+      status.textContent="Sent "+sent+" / "+targets.length+" · Failed "+failed;
     }
-    if(failed)toast("Broadcast partially sent: "+sent+" success, "+failed+" failed","error");
-    else toast("Broadcast sent to "+sent+" users");
-    input.value="";$("bcPhoto").value="";$("bcPhotoName").textContent="";
-  }catch(e){status.textContent="Broadcast failed: "+(e.message||"Upload / database error");toast(status.textContent,"error")}
-  finally{btn.disabled=false}
+    if(failed){
+      status.textContent="Sent "+sent+" / "+targets.length+" · Failed "+failed+(errors.length?" · "+errors.join(" | "):"");
+      toast("Broadcast partially sent: "+sent+" success, "+failed+" failed","error");
+    }else{
+      status.textContent="Broadcast sent successfully to "+sent+" users";
+      toast("Broadcast sent to "+sent+" users");
+    }
+    if(sent){input.value="";$("bcPhoto").value="";$("bcPhotoName").textContent=""}
+  }catch(e){
+    status.textContent="Broadcast failed: "+(e.message||"Upload / database error");
+    toast(status.textContent,"error");
+  }finally{btn.disabled=false}
 }
 $("bcPhotoBtn").onclick=()=>$("bcPhoto").click();
 $("bcPhoto").onchange=e=>{const f=e.target.files[0];$("bcPhotoName").textContent=f?f.name:""};
