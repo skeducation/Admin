@@ -328,9 +328,11 @@ $("tsList").onclick=async e=>{const b=e.target.closest("[data-tsact]");if(!b)ret
 async function adminDataGet(node,id){
   if(!testDb)throw new Error("Firebase Admin session is not ready");
   if(node==="users"){
-    const [us,ac]=await withTimeout(Promise.all([testDb.ref("users").once("value"),testDb.ref("accounts").once("value")]),12000);
-    const merged=Object.assign({},ac.val()||{});
-    Object.entries(us.val()||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
+    const r=await fetch("/api/admin-data?node=users",{credentials:"same-origin",cache:"no-store"});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||"User data could not be loaded (HTTP "+r.status+")");
+    const merged=Object.assign({},j.accounts||{});
+    Object.entries(j.users||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
     const clean={};
     Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=="object")return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||(String(v.userId||"").includes("@")?v.userId:""),loginId:v.loginId||v.gmail||v.email||v.userId||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||"",lastSeen:v.lastSeen||"",days:v.days||{},blocked:v.blocked===true};});
     return clean;
