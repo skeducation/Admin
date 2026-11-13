@@ -13,6 +13,7 @@
 .admin-section{display:none}.admin-section.active{display:block}
 .toolbar{display:flex;gap:10px;margin-bottom:12px}
 .av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);font-weight:700;font-size:14px}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .urow{display:flex;align-items:center;gap:12px}
 .urow .meta{min-width:0}
 .urow b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -585,7 +586,7 @@ function renderUsers(){
   $("usersCount").textContent="("+Object.keys(users).length+" · "+onlineCount+" online)";
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
-  $("users").innerHTML=rows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
+  $("users").innerHTML=rows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
 }
 $("userSearch").oninput=renderUsers;
 $("users").onclick=async e=>{
@@ -747,7 +748,7 @@ function renderChatList(){
   const shown=chatFilter==="unread"?rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid):rows;
   $("chatUsers").innerHTML=shown.map(([uid,c])=>{
     const nm=c.user_name||users[uid]?.name||"User",un=isUnread(c)&&uid!==activeUid;
-    return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
+    return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${(users[uid]?.profilePhoto||chatMeta[uid]?.user_photo)?`<img src="${esc(safeUrl(users[uid]?.profilePhoto||chatMeta[uid]?.user_photo))}" alt="">`:esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
   }).join("")||(chatFilter==="unread"?'<div class="empty">No unread messages</div>':'<div class="empty">No conversations yet</div>');
 }
 $("chatFilterAll").onclick=()=>{chatFilter="all";renderChatList()};
@@ -773,7 +774,7 @@ function openChat(uid){
  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
  $("chatWrap").classList.add("show-window");
  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
- $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
+ $("chatName").textContent=nm;const headPhoto=users[uid]?.profilePhoto||chatMeta[uid]?.user_photo||"";$("chatAv").innerHTML=headPhoto?`<img src="${esc(safeUrl(headPhoto))}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`:esc(initial(nm));$("chatPresence").textContent="";
  $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
  renderChatList();
  chatRef=testDb.ref("chats/"+uid);
