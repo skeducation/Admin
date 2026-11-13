@@ -1,6 +1,6 @@
 import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
-const ID_RE=/^[-\\w]{1,120}$/;
+const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
