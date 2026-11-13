@@ -205,6 +205,26 @@
     "tgbot_log": {
       ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       ".write": false
+    },
+    "group_discuss": {
+      ".read": "auth != null",
+      "roles": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
+        "$uid": {
+          ".validate": "newData.isString() && (newData.val() === 'OWNER' || newData.val() === 'ADMIN')"
+        }
+      },
+      "messages": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "timestamp"
+        ],
+        "$mid": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && (root.child('group_discuss').child('roles').child(auth.uid).val() === 'OWNER' || root.child('group_discuss').child('roles').child(auth.uid).val() === 'ADMIN' || (!newData.child('link_url').exists() && (!newData.child('text').exists() || !newData.child('text').val().matches(/.*[hH][tT][tT][pP][sS]?:\\\\/\\\\/.*/))))) || (auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now))",
+          ".validate": "newData.hasChildren(['uid','sender_name','timestamp','kind']) && newData.child('uid').isString() && newData.child('uid').val().length <= 128 && newData.child('sender_name').isString() && newData.child('sender_name').val().length <= 100 && newData.child('timestamp').isString() && newData.child('timestamp').val().length <= 40 && (newData.child('kind').val() === 'text' || newData.child('kind').val() === 'photo' || newData.child('kind').val() === 'link') && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000)) && (!newData.child('link_url').exists() || (newData.child('link_url').isString() && newData.child('link_url').val().length <= 2048)) && (!newData.child('photo_url').exists() || (newData.child('kind').val() === 'photo' && newData.child('photo_url').isString() && newData.child('photo_url').val().matches(/^https:\\\\/\\\\/i\\\\.ibb\\\\.co\\\\/.+$/))) && (newData.child('kind').val() !== 'photo' || newData.child('photo_url').exists()) && (newData.child('kind').val() !== 'link' || newData.child('link_url').exists())"
+        }
+      }
     }
   }
 }
