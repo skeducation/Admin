@@ -251,11 +251,10 @@ document.addEventListener("DOMContentLoaded",themeInit);
 
 function isoMax(a,b){return (a||"")>(b||"")?a:b}
 async function refreshChatMeta(chatRef){
-  const snap=await chatRef.child("messages").once("value"),ms=Object.values(snap.val()||{});
-  if(!ms.length)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
-  ms.sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp)));
-  const l=ms[ms.length-1];
-  return chatRef.update({last_message:l.text||"Photo",last_sender:l.sender,last_timestamp:l.timestamp});
+  const snap=await chatRef.child("messages").orderByChild("timestamp").limitToLast(1).once("value");
+  let last=null;snap.forEach(child=>{last=child.val()});
+  if(!last)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
+  return chatRef.update({last_message:last.text||"Photo",last_sender:last.sender,last_timestamp:last.timestamp});
 }
 function timeAgoShort(iso){
   if(!iso)return "";
