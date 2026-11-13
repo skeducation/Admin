@@ -742,7 +742,8 @@ function modInit(node){
     Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
     const btn=g("Save");btn.disabled=true;
     try{
-      await adminDataPost({action:"apkSave",id:modEdit[node]||"",item:o});
+      if(modEdit[node])await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
+      else await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
       try{HIMData.clear()}catch(x){}
       toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
     }catch(err){toast("Could not save — check the Firebase rules","error")}
@@ -761,10 +762,10 @@ function modInit(node){
       }
       if(b.dataset.act==="del"){
         if(!await askConfirm("Delete this item?",x.name||""))return;
-        await adminDataPost({action:"apkDelete",id});delete modData[node][id];toast("Deleted");
+        await withTimeout(testDb.ref(node+"/"+id).remove(),8000);delete modData[node][id];toast("Deleted");
       }else{
         const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
-        await adminDataPost({action:"apkUpdate",id,patch:upd});Object.assign(x,upd);
+        await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);Object.assign(x,upd);
       }
       try{HIMData.clear()}catch(x2){}
       modRender(node);renderDash();
@@ -781,7 +782,7 @@ async function loadJoinPopup(){
 $("jpForm").onsubmit=async e=>{
   e.preventDefault();const url=safeUrl($("jpUrl").value);
   if(!url)return toast("Enter a valid Telegram link","error");
-  try{await adminDataPost({action:"joinPopupSave",value:{enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}});try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
+  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
   catch(err){toast("Could not save","error")}
 };
 
