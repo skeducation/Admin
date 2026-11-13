@@ -715,7 +715,7 @@ function openChat(uid){
 const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 let chatMessageCache={};
 function chatUrlFromText(text){const m=String(text||"").match(/https?:\/\/[^\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-function linkifyChatText(value){return esc(value||"").replace(/https?:\/\/[^\\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
+function linkifyChatText(value){return esc(value||"").replace(/https?:\/\/[^\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
 function renderMessages(ms){
   chatMessageCache=ms||{};
   const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
