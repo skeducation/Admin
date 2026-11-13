@@ -153,6 +153,63 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   .admin .topbar .brand{gap:7px;font-size:14px}
 }
 
+
+/* Mobile layout refinement: keep every section and control inside the phone viewport */
+@media (max-width:720px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  body{min-width:0}
+  .admin{width:100%;max-width:none;min-width:0;margin:0}
+  .admin #panel,.admin .abody,.admin-section{width:100%;max-width:100%;min-width:0}
+  .admin .topbar{width:100%;min-width:0;padding-left:10px;padding-right:10px;gap:8px}
+  .admin .topbar .brand{min-width:0;flex:1;overflow:hidden}
+  .admin .topbar .brand span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .atabs{max-width:100%;min-width:0}
+  .abody{width:100%;min-width:0;padding-left:10px;padding-right:10px}
+  .abody>* ,.admin-section>*{min-width:0;max-width:100%}
+  .abody .page-card{width:100%;max-width:100%;min-width:0;padding:12px;margin-bottom:10px}
+  .abody .set-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .abody .toolbar{display:flex;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
+  .abody .toolbar>*{flex:1 1 140px!important;width:auto;max-width:100%;min-width:0}
+  .abody input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .abody select,.abody textarea{width:100%;max-width:100%;min-width:0;font-size:16px}
+  .abody button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .abody button.primary,.abody button.secondary,.abody button.danger,.abody .mini{min-height:44px;height:auto;padding:10px 12px}
+  .abody .admin-row{width:100%;min-width:0;flex-direction:column;align-items:stretch;overflow:visible}
+  .abody .admin-row>*{max-width:100%;min-width:0}
+  .abody .mini-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin:0}
+  .abody .mini-actions .mini{width:100%;min-width:0;padding:8px 3px}
+  .abody .quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .abody .quick-actions>*{flex:1 1 140px;min-width:0}
+  .abody .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .abody .dash-grid .stat{min-width:0;padding:12px 9px}
+  .abody .dash-grid .stat b{font-size:20px}
+  .abody table{display:block;width:100%;max-width:100%;overflow-x:auto}
+  .chat-admin{width:100%;min-width:0;height:calc(100dvh - 150px);height:calc(100vh - 150px);min-height:360px}
+  .chat-side,.chat-window{width:100%;min-width:0;min-height:0}
+  .chat-side{overflow:hidden}
+  .chat-users{flex:1;min-height:0;overflow-y:auto}
+  #bcText{width:100%;min-height:72px}
+  #bcPhotoBtn,#bcSend{flex:1 1 120px;width:auto}
+  #chatFilterAll,#chatFilterUnread{flex:1 1 0;min-width:0}
+  .chat-compose{gap:6px;padding:8px}
+  .chat-compose input{width:0;min-width:0;flex:1 1 auto;padding:11px 10px}
+  .chat-compose .primary{width:44px;min-width:44px;flex:0 0 44px;padding:0}
+  .chat-head{min-width:0}
+  .chat-head .grow{min-width:0;overflow:hidden}
+  .messages{min-width:0;padding:9px}
+  .qe-ov{padding:6px}
+  .qe-box{width:100%;max-width:100%;max-height:calc(100dvh - 12px)}
+  #himPushSetup{right:10px!important;bottom:calc(82px + var(--safe-b))!important;max-width:calc(100vw - 20px)}
+}
+@media (max-width:380px){
+  .abody{padding-left:8px;padding-right:8px}
+  .abody .page-card{padding:10px}
+  .abody .dash-grid{grid-template-columns:1fr}
+  .abody .mini-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin .topbar{padding-left:8px;padding-right:8px}
+  .chat-admin{height:calc(100dvh - 142px);height:calc(100vh - 142px)}
+}
+
 </style></head>
 <body><div class="admin">
 <header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"></button><div class="brand"><img src="icons/logo-96.png" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/icon-192.png'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='https://himapps000122.vercel.app/'" aria-label="Open User App">🏠</button></div></header>
