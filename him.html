@@ -647,7 +647,7 @@ async function sendAdmin(){
 async function sendBroadcast(){
   const input=$("bcText"),file=$("bcPhoto").files[0],message=input.value.trim();
   if(!message&&!file){toast("Write a message or attach a photo","error");return}
-  const targets=Object.keys(users||{}).filter(uid=>uid&&users[uid]&&!users[uid].blocked);
+  const targets=Object.keys(users||{}).filter(uid=>uid&&users[uid]);
   if(!targets.length){toast("No eligible users found","error");return}
   const btn=$("bcSend"),status=$("bcStatus");btn.disabled=true;status.textContent="Preparing broadcast…";
   try{
