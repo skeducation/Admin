@@ -329,7 +329,7 @@ async function adminDataGet(node,id){
   const params=new URLSearchParams({node});if(id)params.set('id',id);
   const r=await fetch('/api/admin-data?'+params.toString(),{credentials:'same-origin',cache:'no-store'});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error(j.error||('Could not load '+node+' (HTTP '+r.status+')'));
+  if(!r.ok||!j.ok)throw new Error([j.error,j.detail].filter(Boolean).join(': ')||('Could not load '+node+' (HTTP '+r.status+')'));
   if(node==='users'){
     const merged=Object.assign({},j.accounts||{});
     Object.entries(j.users||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
