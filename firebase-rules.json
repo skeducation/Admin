@@ -153,7 +153,7 @@
         },
         "last_sender": {
           ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.val() === 'user')",
-          ".validate": "!newData.exists() || newData.val() === 'user' || (newData.val() === 'admin' && auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)
+          ".validate": "!newData.exists() || newData.val() === 'user' || (newData.val() === 'admin' && auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
         },
         "messages": {
           "$m": {
