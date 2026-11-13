@@ -326,63 +326,23 @@ $("tsFile").onchange=async()=>{const f=$("tsFile").files[0];if(!f)return;try{con
 $("tsList").onclick=async e=>{const b=e.target.closest("[data-tsact]");if(!b)return;const id=b.dataset.id,act=b.dataset.tsact;try{if(act==="edit"){const r=await fetch("/api/test-series?id="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),x=await r.json();if(!r.ok||!x.ok)throw new Error(x.error||"Could not open test");$("tsClass").value=x.meta.cls;tsFillSelectors();$("tsSubject").value=x.meta.subject;tsFillCategorySelectors(x.meta.category||x.meta.sub||"",x.meta.subcategory||"");$("tsChapter").value=x.meta.chapter||"";$("tsDuration").value=x.meta.duration||60;$("tsQuestions").value=JSON.stringify(x.questions||[],null,2);$("tsFile").value="";tsEditId=id;$("tsFormTitle").textContent="Edit objective test";$("tsSaveTest").textContent="Save changes";$("tsCancelEdit").hidden=false;$("tsPreview").textContent=(x.questions||[]).length+" questions loaded for editing";document.getElementById("sec-testseries").scrollIntoView({behavior:"smooth"});}else if(act==="toggle"){await tsAdminRequest("POST",{action:"toggle",id});toast("Test status updated ✓");await tsLoadAdmin();}else if(act==="delete"){if(!await askConfirm("Delete this test?","Questions, scores and reports for this test will also be deleted."))return;await tsAdminRequest("POST",{action:"delete",id});toast("Test deleted ✓");await tsLoadAdmin();}}catch(err){toast(err.message,"error");}};
 
 async function adminDataGet(node,id){
-  if(!testDb)throw new Error("Firebase Admin session is not ready");
-  if(node==="users"){
-    const r=await fetch("/api/admin-data?node=users",{credentials:"same-origin",cache:"no-store"});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok)throw new Error(j.error||"User data could not be loaded (HTTP "+r.status+")");
+  const params=new URLSearchParams({node});if(id)params.set('id',id);
+  const r=await fetch('/api/admin-data?'+params.toString(),{credentials:'same-origin',cache:'no-store'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||('Could not load '+node+' (HTTP '+r.status+')'));
+  if(node==='users'){
     const merged=Object.assign({},j.accounts||{});
     Object.entries(j.users||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
-    const clean={};
-    Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=="object")return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||(String(v.userId||"").includes("@")?v.userId:""),loginId:v.loginId||v.gmail||v.email||v.userId||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||"",lastSeen:v.lastSeen||"",days:v.days||{},blocked:v.blocked===true};});
-    return clean;
+    const clean={};Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=='object')return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||(String(v.userId||'').includes('@')?v.userId:''),loginId:v.loginId||v.gmail||v.email||v.userId||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||'',lastSeen:v.lastSeen||'',days:v.days||{},blocked:v.blocked===true};});return clean;
   }
-  if(node==="chats"&&id){
-    const snap=await withTimeout(testDb.ref("chats/"+id).once("value"),12000);return snap.val()||{};
-  }
-  const ref=node==="chats"?testDb.ref("chats").orderByChild("last_timestamp").limitToLast(100):testDb.ref(node);
-  const snap=await withTimeout(ref.once("value"),12000),data=snap.val()||{};
-  if(node==="chats"){
-    const summary={};
-    Object.entries(data).forEach(([k,v])=>{if(v&&typeof v==="object")summary[k]={user_name:v.user_name||"",last_message:v.last_message||"",last_sender:v.last_sender||"",last_timestamp:v.last_timestamp||"",admin_read_until:v.admin_read_until||""};});
-    return summary;
-  }
-  return data;
+  if(node==='chats')return j.chats||{};
+  if(node==='ratings')return j.ratings||{};
+  if(node==='settings')return j.settings||{};
+  return j.data||{};
 }
 async function adminDataPost(body){
-  if(!testDb)throw new Error("Firebase Admin session is not ready");
-  const a=body&&body.action,uid=String(body&&body.uid||""),id=String(body&&body.id||"");
-  if(a==="apkSave"){
-    if(id){await withTimeout(testDb.ref("apks/"+id).update(body.item||{}),10000);return{ok:true,id};}
-    const ref=await withTimeout(testDb.ref("apks").push(Object.assign({},body.item||{},{active:true,createdAt:new Date().toISOString()})),10000);return{ok:true,id:ref.key};
-  }
-  if(a==="apkUpdate"){await withTimeout(testDb.ref("apks/"+id).update(body.patch||{}),10000);return{ok:true};}
-  if(a==="apkDelete"){await withTimeout(testDb.ref("apks/"+id).remove(),10000);return{ok:true};}
-  if(a==="userBlock"){
-    const blocked=body.blocked===true;
-    await withTimeout(Promise.all([testDb.ref("users/"+uid+"/blocked").set(blocked),testDb.ref("accounts/"+uid+"/blocked").set(blocked),blocked?testDb.ref("blocked_users/"+uid).set(true):testDb.ref("blocked_users/"+uid).remove()]),10000);
-    return{ok:true,blocked};
-  }
-  if(a==="userDelete"){
-    await withTimeout(Promise.all([testDb.ref("users/"+uid).remove(),testDb.ref("accounts/"+uid).remove(),testDb.ref("blocked_users/"+uid).remove()]),10000);return{ok:true};
-  }
-  if(a==="chatSend"){
-    const msg=String(body.text||"").trim();if(!uid||!msg)throw new Error("Enter a message");
-    const ts=new Date().toISOString();
-    await withTimeout(testDb.ref("chats/"+uid+"/messages").push({sender:"admin",text:msg,timestamp:ts,admin_read:false}),10000);
-    await withTimeout(testDb.ref("chats/"+uid).update({last_message:msg,last_sender:"admin",last_timestamp:ts,admin_typing:null}),10000);
-    return{ok:true,timestamp:ts};
-  }
-  if(a==="chatRead"||a==="chatTyping"){
-    const field=a==="chatRead"?"admin_read_until":"admin_typing";
-    await withTimeout(testDb.ref("chats/"+uid).update({[field]:body.value||new Date().toISOString()}),10000);return{ok:true};
-  }
-  if(a==="chatDeleteMessage"){
-    await withTimeout(testDb.ref("chats/"+uid+"/messages/"+body.key).remove(),10000);
-    const ref=testDb.ref("chats/"+uid);await withTimeout(refreshChatMeta(ref),10000);return{ok:true};
-  }
-  if(a==="chatDelete"){await withTimeout(testDb.ref("chats/"+uid).remove(),10000);return{ok:true};}
-  throw new Error("Unknown Admin action: "+a);
+  const r=await fetch('/api/admin-data',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('Admin data update failed (HTTP '+r.status+')'));return j;
 }
 async function safe(fn,fallback=null,timeout=9000){
   try{return await withTimeout(Promise.resolve().then(fn),timeout)}
