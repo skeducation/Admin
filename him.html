@@ -354,7 +354,9 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 
 <div class="admin-section" id="sec-settings"><div class="set-grid">
   <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
-  <div><div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
+  <div>
+  <div class="page-card"><h2>🔔 User Login Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 10px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable phone notifications</button></div>
+  <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
   <div class="page-card"><h2>Telegram Join Popup</h2>  <form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div>
   <div class="field"><label>Telegram link</label><input id="jpUrl" placeholder="https://t.me/..."></div>
   <div class="field"><label>Title</label><input id="jpTitle" maxlength="60"></div>
@@ -1212,55 +1214,68 @@ $("secList").onclick=async e=>{
 <script>
 (function(){
  const ADMIN_VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
+ const ENABLED_KEY='him_admin_push_enabled_v1',DISABLED_KEY='him_admin_push_disabled_v1',TOKEN_KEY='him_admin_push_token_v1';
+ let adminReady=false,registering=false,pushButton=null;
+ const wasEnabled=()=>{try{return localStorage.getItem(ENABLED_KEY)==='1'}catch(e){return false}};
+ const wasDisabled=()=>{try{return localStorage.getItem(DISABLED_KEY)==='1'}catch(e){return false}};
+ function pushUi(on){
+  if(pushButton){pushButton.textContent=on?'🔔 Notifications ON · Turn OFF':'🔔 Enable phone notifications';pushButton.className=on?'danger':'primary';}
+  const s=document.getElementById('himPushStatus');
+  if(s)s.textContent=on?'ON — user login alerts will arrive on this device.':'OFF — tap Enable to receive user login alerts.';
+ }
  async function registerThisDevice(){
   if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('This browser does not support push notifications.');
   if(typeof firebase==='undefined'||!firebase.messaging||typeof firebaseConfig==='undefined'||!firebaseConfig.messagingSenderId)throw new Error('Firebase Messaging config/SDK is missing. Check FIREBASE_MESSAGING_SENDER_ID in Vercel.');
-  const reg=await navigator.serviceWorker.register('/sw.js');
-  await navigator.serviceWorker.ready;
+  const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
   const token=await firebase.messaging().getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
   if(!token)throw new Error('Firebase did not return a push token.');
   const r=await fetch('/api/push-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not save this device. Please login again.');
-  return reg;
+  try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
+  return {reg,token};
  }
- let adminReady=false,registering=false,pushButton=null;
- const PUSH_ENABLED_KEY='him_admin_push_enabled_v1';
- function pushWasEnabled(){try{return localStorage.getItem(PUSH_ENABLED_KEY)==='1'}catch(e){return false}}
- function markPushEnabled(){try{localStorage.setItem(PUSH_ENABLED_KEY,'1')}catch(e){}}
- async function restorePush(){
-  if(!adminReady||registering||!('Notification' in window))return;
-  if(pushWasEnabled()&&pushButton)pushButton.style.display='none';
-  if(Notification.permission!=='granted'){
-   if(pushButton&&!pushWasEnabled())pushButton.style.display='block';
-   return;
+ async function disablePush(){
+  const token=(()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}})();
+  if(token){
+   const r=await fetch('/api/push-token',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not turn notifications off.');
   }
+  try{if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){console.warn('FCM token cleanup:',e&&e.message)}
+  try{localStorage.removeItem(ENABLED_KEY);localStorage.removeItem(TOKEN_KEY);localStorage.setItem(DISABLED_KEY,'1')}catch(e){}
+  pushUi(false);
+ }
+ async function restorePush(){
+  if(!adminReady||registering||!pushButton)return;
+  if(wasDisabled()){pushUi(false);return;}
+  if(!('Notification' in window)){pushUi(false);pushButton.disabled=true;return;}
+  if(Notification.permission!=='granted'){pushUi(false);return;}
   registering=true;
-  try{
-   await registerThisDevice();markPushEnabled();
-   if(pushButton){pushButton.textContent='✓ Notifications enabled';pushButton.style.background='#16834a';pushButton.disabled=true;pushButton.style.display='none';}
-  }catch(e){
-   console.error('Push token refresh failed:',e);
-   if(pushButton&&!pushWasEnabled()){pushButton.style.display='block';pushButton.disabled=false;pushButton.textContent='🔔 Retry phone notifications';}
-  }finally{registering=false;}
+  try{await registerThisDevice();localStorage.setItem(ENABLED_KEY,'1');pushUi(true)}
+  catch(e){console.error('Push token refresh failed:',e);pushUi(wasEnabled())}
+  finally{registering=false;}
  }
- window.addEventListener('him-admin-ready',()=>{adminReady=true;if(pushButton&&!pushWasEnabled())pushButton.style.display='block';restorePush();});
- function addPushControl(){
-  if(document.getElementById('himPushSetup'))return;
-  const b=document.createElement('button');pushButton=b;b.id='himPushSetup';b.type='button';b.textContent='🔔 Enable phone notifications';
-  b.style.cssText='display:none;position:fixed;right:14px;bottom:18px;z-index:9998;border:0;border-radius:24px;padding:12px 16px;background:#6750e8;color:#fff;font-weight:700;box-shadow:0 5px 20px #0005';
-  b.addEventListener('click',async()=>{
+ window.addEventListener('him-admin-ready',()=>{adminReady=true;restorePush()});
+ function initPushControl(){
+  pushButton=document.getElementById('himPushSetup');
+  if(!pushButton)return;
+  pushButton.addEventListener('click',async()=>{
    if(!adminReady){alert('पहले Admin Panel में Login करें।');return;}
-   b.disabled=true;b.textContent='Setting up…';
+   if(registering)return;
+   pushButton.disabled=true;
    try{
-    const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');
-    const reg=await registerThisDevice();markPushEnabled();
-    b.textContent='✓ Notifications enabled';b.style.background='#16834a';b.disabled=true;b.style.display='none';
-    await reg.showNotification('SK Education Admin',{body:'Phone notifications are enabled.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'});
-   }catch(e){b.disabled=false;b.textContent='🔔 Enable phone notifications';alert(e.message||'Notification setup failed.');}
+    if(wasEnabled()){await disablePush();return;}
+    if(!('Notification' in window))throw new Error('This browser does not support notifications.');
+    const permission=await Notification.requestPermission();
+    if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications from browser site settings.');
+    const result=await registerThisDevice();
+    localStorage.setItem(ENABLED_KEY,'1');localStorage.removeItem(DISABLED_KEY);pushUi(true);
+    await result.reg.showNotification('SK Education Admin',{body:'User login alerts are enabled on this device.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'});
+   }catch(e){alert(e.message||'Notification setup failed.');}
+   finally{pushButton.disabled=false;}
   });
-  document.body.appendChild(b);
-  if(adminReady){if(!pushWasEnabled())b.style.display='block';restorePush();}
+  pushUi(wasEnabled());
+  if(adminReady)restorePush();
  }
- window.addEventListener('load',()=>setTimeout(addPushControl,1200));
+ window.addEventListener('DOMContentLoaded',initPushControl);
 })();</script>
 </body></html>
