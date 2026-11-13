@@ -159,7 +159,10 @@
           "$m": {
             ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.exists() && newData.child('sender').val() === 'user') || (data.exists() && !newData.exists() && data.child('sender').val() === 'user'))",
             ".validate": "newData.hasChildren(['sender','timestamp']) && newData.child('timestamp').isString() && ((!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000)) && (!newData.child('link_url').exists() || (newData.child('link_url').isString() && newData.child('link_url').val().length <= 2048))) && (newData.child('sender').val() === 'user' || (newData.child('sender').val() === 'admin' && auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now))"
-          }
+          },
+          ".indexOn": [
+            "timestamp"
+          ]
         }
       },
       ".indexOn": [
