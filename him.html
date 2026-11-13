@@ -375,7 +375,7 @@ const $=id=>document.getElementById(id);
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
 const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
-let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
+let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
 
@@ -731,8 +731,11 @@ $("chatFilterUnread").onclick=()=>{chatFilter="unread";renderChatList()};
 $("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
 
 function closeChatListeners(){
-  if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
-  chatRef=null;chatHandler=null;
+ if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
+ chatMetaListeners.forEach(x=>x.ref.off("value",x.fn));chatMetaListeners=[];
+ if(chatMessageRef&&chatMessageHandler)chatMessageRef.off("value",chatMessageHandler);
+ chatMessageRef=null;chatMessageHandler=null;chatRef=null;chatHandler=null;
+ chatOlderMessages={};chatLiveMessages={};chatHasOlder=true;chatLoadingOlder=false;
 }
 function closeChat(){
   closeChatListeners();activeUid=null;
@@ -741,48 +744,65 @@ function closeChat(){
   renderChatList();
 }
 function openChat(uid){
-  closeChatListeners();
-  activeUid=uid;const my=uid;
-  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
-  $("chatWrap").classList.add("show-window");
-  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
-  $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
-  $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
-  renderChatList();
-  chatRef=testDb.ref("chats/"+uid);
-  chatHandler=s=>{
-    if(activeUid!==my)return;            
-    const d=s.val()||{};
-    renderMessages(d.messages||{});
-    renderPresence(d);
-    markRead(my,d);
-  };
-  chatRef.on("value",chatHandler,err=>{
-    console.error("Chat detail listener:",err);
-    $("adminMessages").innerHTML='<div class="empty">Messages load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
-  });
-  chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
-  setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
+ closeChatListeners();
+ activeUid=uid;const my=uid;
+ const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
+ $("chatWrap").classList.add("show-window");
+ $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
+ $("chatName").textContent=nm;$("chatAv").textContent=initial(nm);$("chatPresence").textContent="";
+ $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
+ renderChatList();
+ chatRef=testDb.ref("chats/"+uid);
+ const state={};
+ const updateMeta=()=>{if(activeUid!==my)return;renderPresence(state);markRead(my,state)};
+ ["user_typing","online","last_seen","last_sender","last_timestamp","admin_read_until"].forEach(key=>{
+  const r=chatRef.child(key),fn=snap=>{state[key]=snap.val();updateMeta()};
+  r.on("value",fn);chatMetaListeners.push({ref:r,fn});
+ });
+ chatMessageRef=chatRef.child("messages").orderByChild("timestamp").limitToLast(100);
+ chatMessageHandler=snap=>{if(activeUid===my)renderMessages(snap.val()||{})};
+ chatMessageRef.on("value",chatMessageHandler,err=>{
+  console.error("Chat detail listener:",err);
+  $("adminMessages").innerHTML='<div class="empty">Messages load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+ });
+ chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
+ setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
 }
 const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 let chatMessageCache={};
-function chatUrlFromText(text){const m=String(text||"").match(/https?:\/\/[^\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-function linkifyChatText(value){return esc(value||"").replace(/https?:\/\/[^\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
+function chatUrlFromText(text){const m=String(text||"").match(/https?:\\/\\/[^\\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+function linkifyChatText(value){return esc(value||"").replace(/https?:\\/\\/[^\\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
 function renderMessages(ms){
-  chatMessageCache=ms||{};
-  const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
-  const arr=Object.entries(ms).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
-  let last=null,html="";
-  arr.forEach(([k,m])=>{
-    const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
-    const mediaUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
-    const img=mediaUrl&&isImageUrl(mediaUrl)?`<img class="photo" src="${esc(mediaUrl)}" loading="lazy" alt="">`:"";
-    const vid=mediaUrl&&isVideoUrl(mediaUrl)?`<video class="chat-video" src="${esc(mediaUrl)}" controls playsinline preload="metadata"></video>`:"";
-    const lnk=m.link_url&&mediaUrl&&!isImageUrl(mediaUrl)&&!isVideoUrl(mediaUrl)?`<a href="${esc(mediaUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
-    html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.broadcast?'<small style="display:block;font-weight:700;color:var(--brand1)">BROADCAST</small>':""}${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}${vid}<div>${linkifyChatText(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>${m.sender==="user"?'<button class="b-reply" type="button">Reply</button>':""}<button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
-  });
-  box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
-  if(near)box.scrollTop=box.scrollHeight;
+ chatLiveMessages=ms||{};
+ chatMessageCache=Object.assign({},chatOlderMessages,chatLiveMessages);
+ const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
+ const arr=Object.entries(chatMessageCache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ let last=null,html=arr.length>=100&&chatHasOlder?'<button type="button" id="loadOlderAdminMessages" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+ arr.forEach(([k,m])=>{
+  const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
+  const mediaUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
+  const img=mediaUrl&&isImageUrl(mediaUrl)?`<img class="photo" src="${esc(mediaUrl)}" loading="lazy" alt="">`:"";
+  const vid=mediaUrl&&isVideoUrl(mediaUrl)?`<video class="chat-video" src="${esc(mediaUrl)}" controls playsinline preload="metadata"></video>`:"";
+  const lnk=m.link_url&&mediaUrl&&!isImageUrl(mediaUrl)&&!isVideoUrl(mediaUrl)?`<a href="${esc(mediaUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
+  html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.broadcast?'<small style="display:block;font-weight:700;color:var(--brand1)">BROADCAST</small>':""}${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}${vid}<div>${linkifyChatText(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>${m.sender==="user"?'<button class="b-reply" type="button">Reply</button>':""}<button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
+ });
+ box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
+ const older=$("loadOlderAdminMessages");if(older)older.onclick=loadOlderAdminMessages;
+ if(near)box.scrollTop=box.scrollHeight;
+}
+async function loadOlderAdminMessages(){
+ if(chatLoadingOlder||!chatHasOlder||!chatRef)return;
+ const arr=Object.entries(chatMessageCache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ if(!arr.length)return;const oldest=arr[0][1].timestamp;if(!oldest)return;
+ chatLoadingOlder=true;const box=$("adminMessages"),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+ const btn=$("loadOlderAdminMessages");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+ try{
+  const snap=await chatRef.child("messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+  const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!chatMessageCache[k]);
+  if(!fresh.length)chatHasOlder=false;else fresh.forEach(([k,m])=>{chatOlderMessages[k]=m});
+  renderMessages(chatLiveMessages);box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+ }catch(e){toast("Older messages load failed","error")}
+ finally{chatLoadingOlder=false}
 }
 function renderPresence(d){
   const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
