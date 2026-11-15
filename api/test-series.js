@@ -1,6 +1,7 @@
 // Admin-only Test Series management. All writes use the server service account.
 import { dbGet, dbSet, dbPatch, dbPush, dbDel, send, readJson } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
+import { QUESTIONS as CH1_QUESTIONS } from '../seed/11th-polscience-ch1.js';
 
 const ID_RE = /^[-\w]{1,80}$/;
 const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -62,6 +63,40 @@ export default async function handler(req, res) {
       if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key)) return send(res,400,{ok:false,error:'bad_series'});
       await dbSet('testSeries/' + key, {deleted:true, updatedAt:new Date().toISOString()});
       return send(res,200,{ok:true});
+    }
+    if (action === 'seedChapter1') {
+      const flag = await dbGet('settings/migrations/11thPolscienceCh1');
+      if (flag === true) return send(res, 200, {ok:true, already:true});
+      const chapter = 'अध्याय 1 — संविधान क्यों और कैसे';
+      const series = (await dbGet('testSeries/12')) || {};
+      let raw = series.subjects;
+      if (raw && !Array.isArray(raw)) raw = Object.values(raw);
+      let subjects = Array.isArray(raw) ? raw : [];
+      let ps = subjects.find(s => s && String(s.key) === 'political_science');
+      if (!ps) {
+        ps = {key:'political_science', name:'Political Science', emoji:'🏛️', color:'#0EA5E9', categories:[], subs:[]};
+        subjects.push(ps);
+      }
+      const cats = Array.isArray(ps.categories) ? ps.categories : (Array.isArray(ps.subs) ? ps.subs.map(c=>({key:c.key,name:c.name,subs:[]})) : []);
+      if (!cats.some(c => c && c.key === '11th')) cats.push({key:'11th',name:'11th',subs:[{key:'chapter1',name:chapter}]});
+      else {
+        const cat = cats.find(c => c && c.key === '11th');
+        cat.subs = Array.isArray(cat.subs) ? cat.subs : [];
+        if (!cat.subs.some(s => s && s.key === 'chapter1')) cat.subs.push({key:'chapter1',name:chapter});
+      }
+      ps.categories = cats;
+      ps.subs = cats.map(c=>({key:c.key,name:c.name}));
+      await dbSet('testSeries/12',{...series,subjects,updatedAt:new Date().toISOString()});
+      const allMeta=(await dbGet('testMeta'))||{};
+      const existing=Object.entries(allMeta).find(([id,t])=>t&&t.active!==false&&t.cls==='12'&&t.subject==='political_science'&&t.category==='11th'&&t.subcategory==='chapter1');
+      if(!existing){
+        const r=await dbPush('testMeta',{cls:'12',subject:'political_science',category:'11th',subcategory:'chapter1',sub:'11th',chapter,duration:89,count:89,active:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),by:'admin'});
+        const id=r&&r.name;
+        if(!id) throw new Error('could_not_create_test');
+        await dbSet('testQs/'+id, CH1_QUESTIONS);
+      }
+      await dbSet('settings/migrations/11thPolscienceCh1',true);
+      return send(res,200,{ok:true,seeded:true});
     }
     if (action === 'saveBulkTests') {
       const items = Array.isArray(b.tests) ? b.tests : [];
