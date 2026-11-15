@@ -329,3 +329,42 @@ html[data-theme="dark"] .pf-card,html[data-theme="dark"] .stat,html[data-theme="
 :root[data-theme="light"],:root[data-theme="dark"]{--ice-line:rgba(45,105,160,.30)}
 html[data-theme="light"] *,html[data-theme="dark"] *{border-color:var(--ice-line)}
 html[data-theme="light"] hr,html[data-theme="dark"] hr{border:0;border-top:1px solid var(--ice-line)!important;opacity:1!important}
+
+
+/* Performance pass — keep the silky admin UI smooth on mobile. */
+html[data-theme="light"] *,
+html[data-theme="dark"] *{
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-theme="light"] .topbar,
+html[data-theme="dark"] .topbar,
+html[data-theme="light"] .atabs,
+html[data-theme="dark"] .atabs,
+html[data-theme="light"] .drawer,
+html[data-theme="dark"] .drawer,
+html[data-theme="light"] .drawer-back,
+html[data-theme="dark"] .drawer-back{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-theme="light"] .page-card,
+html[data-theme="dark"] .page-card,
+html[data-theme="light"] .admin-row,
+html[data-theme="dark"] .admin-row,
+html[data-theme="light"] .dash-grid,
+html[data-theme="dark"] .dash-grid{
+  contain:paint;
+}
+html[data-theme="light"] .admin-row:hover,
+html[data-theme="dark"] .admin-row:hover{
+  transform:none !important;
+  box-shadow:none !important;
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    scroll-behavior:auto !important;
+    transition-duration:.01ms !important;
+  }
+}
