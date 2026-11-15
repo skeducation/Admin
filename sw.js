@@ -28,7 +28,7 @@ self.addEventListener("push", event => {
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { notification: { body: event.data ? event.data.text() : "You have a new alert." } }; }
   const n = data.notification || data.data || {};
   const title = n.title || "SK Education Admin";
-  const options = { body: n.body || "A user activity needs your attention.", icon: n.icon || "/icons/icon-192.png", badge: n.badge || "/icons/icon-192.png", tag: n.tag || "him-admin-alert", data: { url: "/him.html" }, renotify: true };
+  const options = { body: n.body || "A user activity needs your attention.", icon: n.icon || "/icons/him-apps-bear.svg?v=3", badge: n.badge || "/icons/him-apps-bear.svg?v=3", tag: n.tag || "him-admin-alert", data: { url: "/him.html" }, renotify: true };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener("notificationclick", event => {
