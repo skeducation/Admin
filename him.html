@@ -1061,7 +1061,6 @@ function modReset(node){
 }
 async function modLoad(node){
   const list=$(MODCFG[node].p+"List");
-  if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
   const cacheKey="him_admin_mod_"+node;
   let hadCache=false;
   try{
@@ -1071,34 +1070,38 @@ async function modLoad(node){
     }
   }catch(e){}
   if(!hadCache) list.innerHTML='<div class="empty">Loading APK list…</div>';
-  const base=String(firebaseConfig.databaseURL||"").replace(/\/$/,"");
-  let loaded=false, lastErr=null;
-  if(base){
+
+  /* APKs use the authenticated Admin API instead of the browser Firebase REST/SDK.
+     This avoids client-side database timeouts while preserving the existing UI. */
+  if(node==="apks"){
     try{
-      const ctl=window.AbortController?new AbortController():null;
-      const timer=setTimeout(()=>{if(ctl)ctl.abort()},6000);
-      const r=await fetch(base+"/"+node+".json?shallow=false&t="+Date.now(),ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"});
-      clearTimeout(timer);
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      const data=await r.json();
+      const data=await adminDataGet("apks");
       modData[node]=data||{};
       try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
       modRender(node);try{renderDash()}catch(e){}
-      loaded=true;
-    }catch(e){lastErr=e}
+      return;
+    }catch(e){
+      console.error("APK Admin API load:",e);
+      if(hadCache)return;
+    }
   }
-  if(loaded)return;
+
+  if(!testDb){
+    if(!hadCache) list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';
+    return;
+  }
+  let lastErr=null;
   try{
     const snap=await withTimeout(testDb.ref(node).once("value"),10000);
     modData[node]=snap.val()||{};
     try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
     modRender(node);try{renderDash()}catch(e){}
-    loaded=true;
+    return;
   }catch(err){
-    lastErr=err||lastErr;
+    lastErr=err;
     console.error("APK list load:",lastErr);
-    if(!hadCache) list.innerHTML='<div class="empty">APK list load failed: '+esc(lastErr&&lastErr.message||"Firebase permission / network error")+'<br><button class="secondary" type="button" onclick="modLoad(\'apks\')">Try again</button></div>';
   }
+  if(!hadCache) list.innerHTML='<div class="empty">APK list load failed: '+esc(lastErr&&lastErr.message||"Firebase permission / network error")+'<br><button class="secondary" type="button" onclick="modLoad(\'apks\')">Try again</button></div>';
 }
 function modRender(node){
   const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
@@ -1130,11 +1133,16 @@ function modInit(node){
     Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
     const btn=g("Save");btn.disabled=true;
     try{
-      if(modEdit[node])await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
-      else await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      if(node==="apks"){
+        await adminDataPost({action:"apkSave",id:modEdit[node]||"",item:o});
+      }else if(modEdit[node]){
+        await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
+      }else{
+        await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      }
       try{HIMData.clear()}catch(x){}
       toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
-    }catch(err){toast("Could not save — check the Firebase rules","error")}
+    }catch(err){toast("Could not save — check the Firebase/database connection","error")}
     finally{btn.disabled=false}
   };
   g("List").onclick=async e=>{
@@ -1150,10 +1158,14 @@ function modInit(node){
       }
       if(b.dataset.act==="del"){
         if(!await askConfirm("Delete this item?",x.name||""))return;
-        await withTimeout(testDb.ref(node+"/"+id).remove(),8000);delete modData[node][id];toast("Deleted");
+        if(node==="apks")await adminDataPost({action:"apkDelete",id});
+        else await withTimeout(testDb.ref(node+"/"+id).remove(),8000);
+        delete modData[node][id];toast("Deleted");
       }else{
         const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
-        await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);Object.assign(x,upd);
+        if(node==="apks")await adminDataPost({action:"apkUpdate",id,patch:upd});
+        else await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);
+        Object.assign(x,upd);
       }
       try{HIMData.clear()}catch(x2){}
       modRender(node);renderDash();
