@@ -229,7 +229,7 @@ function watchBlocked(){
 function shareUrl(){return withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin);}
 
 function themeInit(){
-  const t=localStorage.getItem("him_theme")||"dark";
+  const t=localStorage.getItem("him_theme")||"light";
   document.documentElement.dataset.theme=t;
 }
 function toggleTheme(){
