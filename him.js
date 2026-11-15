@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", initFirebase);
 const APP_NAME = "HIM APP";
 const APP_BY = "BY HIMANSHU";
 const APP_LOGO = "icons/icon-192.png";
-const LOGO_SM = "icons/logo-96.png";
+const LOGO_SM = "icons/him-apps-bear.svg";
 const TELEGRAM_URL = "https://t.me/skgnots";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
