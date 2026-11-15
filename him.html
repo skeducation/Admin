@@ -316,7 +316,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </form></div>
 <div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
 </div>
-<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner image file</label><input id="bannerFile" type="file" accept="image/*"></div><div class="field"><label>Or image URL</label><input id="bannerUrl" type="url" placeholder="https://..."></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/*,.gif,image/gif"></div><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
 <div class="admin-section" id="sec-analysis">
   <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
@@ -953,7 +953,7 @@ $("bannerForm").onsubmit=async e=>{
     let url=$("bannerUrl").value.trim();
     const f=$("bannerFile").files[0];
     if(f){url=await uploadImg(f);}
-    if(!url)throw new Error("Image URL/file required");
+    if(!url)throw new Error("Photo or GIF URL/file required");
     await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
     toast("Banner added");e.target.reset();renderBanners();
   }catch(err){toast(err.message,"error")}
