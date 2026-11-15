@@ -219,3 +219,13 @@ function himJoinPopup(opts){
 document.addEventListener("DOMContentLoaded",()=>{
   try{ if(isLoggedIn()&&!/(him|login|signup)\.html$/.test(location.pathname)) idle(()=>registerUser().catch(()=>{}),2500); }catch(e){}
 });
+
+
+/* Silky White UI theme loader */
+(function(){
+  try{
+    if(!document.querySelector('link[data-silky-theme]')){
+      const l=document.createElement('link');l.rel='stylesheet';l.href='silky-theme.css';l.dataset.silkyTheme='1';document.head.appendChild(l);
+    }
+  }catch(e){}
+})();
