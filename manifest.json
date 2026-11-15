@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0A0A18",
-  "theme_color": "#0A0A18",
+  "background_color": "#f8fcff",
+  "theme_color": "#f8fcff",
   "icons": [
     {
       "src": "/icons/him-apps-bear.svg",
