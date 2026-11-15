@@ -247,6 +247,7 @@ function updateThemeButtons(){
     b.setAttribute("aria-label",b.title);
   });
 }
+themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
 function isoMax(a,b){return (a||"")>(b||"")?a:b}
