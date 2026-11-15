@@ -1062,14 +1062,42 @@ function modReset(node){
 async function modLoad(node){
   const list=$(MODCFG[node].p+"List");
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
-  list.innerHTML='<div class="empty">Loading APK list…</div>';
+  const cacheKey="him_admin_mod_"+node;
+  let hadCache=false;
   try{
-    const snap=await withTimeout(testDb.ref(node).once("value"),12000);
+    const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");
+    if(cached&&cached.data&&typeof cached.data==="object"){
+      modData[node]=cached.data; modRender(node); hadCache=true;
+    }
+  }catch(e){}
+  if(!hadCache) list.innerHTML='<div class="empty">Loading APK list…</div>';
+  const base=String(firebaseConfig.databaseURL||"").replace(/\/$/,"");
+  let loaded=false, lastErr=null;
+  if(base){
+    try{
+      const ctl=window.AbortController?new AbortController():null;
+      const timer=setTimeout(()=>{if(ctl)ctl.abort()},6000);
+      const r=await fetch(base+"/"+node+".json?shallow=false&t="+Date.now(),ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"});
+      clearTimeout(timer);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const data=await r.json();
+      modData[node]=data||{};
+      try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
+      modRender(node);try{renderDash()}catch(e){}
+      loaded=true;
+    }catch(e){lastErr=e}
+  }
+  if(loaded)return;
+  try{
+    const snap=await withTimeout(testDb.ref(node).once("value"),10000);
     modData[node]=snap.val()||{};
+    try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
     modRender(node);try{renderDash()}catch(e){}
+    loaded=true;
   }catch(err){
-    console.error("APK list load:",err);
-    list.innerHTML='<div class="empty">APK list load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+    lastErr=err||lastErr;
+    console.error("APK list load:",lastErr);
+    if(!hadCache) list.innerHTML='<div class="empty">APK list load failed: '+esc(lastErr&&lastErr.message||"Firebase permission / network error")+'<br><button class="secondary" type="button" onclick="modLoad(\'apks\')">Try again</button></div>';
   }
 }
 function modRender(node){
