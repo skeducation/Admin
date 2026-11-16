@@ -153,11 +153,13 @@ async function notifyTelegram(type,p){
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
 async function uploadImageFile(file){
-  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-  const r=await fetch("/api/upload-image",{method:"POST",credentials:"same-origin",headers:{"Content-Type":file.type||"application/octet-stream","X-Requested-With":"him-admin"},body:file});
+  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+  if(!allowed.includes(String(file.type||"").toLowerCase()))throw new Error("Only JPG, PNG, WebP or GIF banners are allowed");
+  if(file.size>4*1024*1024)throw new Error("Banner must be smaller than 4 MB");
+  const r=await fetch("/api/upload-image",{method:"POST",credentials:"same-origin",headers:{"Content-Type":file.type,"X-Requested-With":"him-admin"},body:file});
   const j=await r.json().catch(()=>({}));
   if(r.ok&&j.ok&&j.url)return j.url;
-  throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
+  throw new Error(j.error||"Banner upload failed. Paste an image/GIF LINK instead.");
 }
 async function dbPing(base){
   try{
