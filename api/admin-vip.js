@@ -34,9 +34,9 @@ export default async function handler(req,res){
         if(!a||a.vipEnabled!==true)return send(res,400,{ok:false,error:'batch_not_vip'});
       }
       const hours=Math.max(1,Math.min(87600,Number(b.hours)||24));
-      const maxDevices=Math.max(1,Math.min(10000,Number(b.maxDevices)||1));
+      const maxDevices=1;
       const plain=key(), h=hash(plain), now=Date.now(), validUntil=now+hours*3600000;
-      await dbSet('vipCodes/'+h,{scope,apkId,validUntil,maxDevices,createdAt:new Date(now).toISOString(),revoked:false,devices:{}});
+      await dbSet('vipCodes/'+h,{scope,apkId,validUntil,maxDevices,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',devices:{}});
       return send(res,200,{ok:true,key:plain,scope,apkId,validUntil,maxDevices});
     }
     if(action==='revoke'){
