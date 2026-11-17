@@ -15,9 +15,9 @@ async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
  if(a.startsWith('apk')){
   if(id&&!ID_RE.test(id))throw Error('bad_id');
-  if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});return{id:r&&r.name}}return{}}
+  if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
-  if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
+  if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
   if(a==='apkDelete'){await dbDel('apks/'+id);return{}}
  }
  if(a==='userBlock'||a==='userDelete'){
