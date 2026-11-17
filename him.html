@@ -427,6 +427,32 @@ document.addEventListener("DOMContentLoaded",function(){
 
 const $=id=>document.getElementById(id);
 
+// Attach the login handler FIRST, before any other admin-panel startup code.
+// If a later UI module fails during startup, the browser must never fall back to a normal form submit/reload.
+$("adminLogin").addEventListener("submit",async e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  const btn=e.currentTarget.querySelector("button");
+  if(btn)btn.disabled=true;
+  try{
+    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
+    if(r.ok)await enterPanel(r.exp);
+    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
+    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
+    else if(r.error==="vpn_blocked")toast("🚫 VPN / Proxy / Tor access is blocked","error");
+    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
+    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
+    else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
+    else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
+    else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
+  }catch(err){
+    console.error("Admin login failed:",err);
+    toast("Admin panel could not start: "+(err&&err.message||"unknown error"),"error",10000);
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+},true);
+
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
 const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
@@ -581,23 +607,7 @@ async function enterPanel(exp){
 }
 window.enterPanel=enterPanel;
 window.openAdmin=openAdmin;
-$("adminLogin").onsubmit=async e=>{
-  e.preventDefault();
-  const btn=e.target.querySelector("button");btn.disabled=true;
-  try{
-    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
-    if(r.ok)await enterPanel(r.exp);
-    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
-    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
-    else if(r.error==="vpn_blocked")toast("🚫 VPN / Proxy / Tor access is blocked","error");
-    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
-    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
-    else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
-    else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
-    else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
-  }catch(err){console.error("Admin login failed:",err);toast("Admin panel could not start: "+(err&&err.message||"unknown error"),"error",10000)}
-  btn.disabled=false;
-};
+
 
 $("logoutBtn").onclick=adminLogout;
 let expT=null;
