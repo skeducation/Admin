@@ -348,22 +348,55 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </div>
 <div class="admin-section" id="sec-vip">
 <div class="page-card">
-<h2>👑 VIP Access &amp; Key Generator</h2>
-<p style="color:var(--muted);font-size:12px;line-height:1.6">Pehle Mod APKs me kisi batch par VIP Access ON karein. User ko us batch par payment screen milegi. Payment verify karne ke baad yahan se key generate karke user ko dein.</p>
-<div class="page-card" style="background:var(--surface2)">
-<h3 style="margin:0 0 12px">Payment details</h3>
-<div style="display:grid;gap:8px;font-size:13px"><div><b>₹99</b> — 1 Site</div><div><b>₹399</b> — All VIP Access</div><div>Bank: <b>Bank of India</b></div><div>Account Holder: <b>HIMANSHU KUMAR</b></div><div>Account Number: <b>583510110003576</b></div><div>IFSC: <b>BKID0005835</b></div><div>Screenshot: <b>6203326390</b></div></div>
+<h2>👑 VIP Management</h2>
+<p style="color:var(--muted);font-size:12px;line-height:1.6">VIP ka poora control server/database se manage hota hai. Browser/localStorage sirf UI ke liye hai.</p>
 </div>
-<div class="field"><label>Access type</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mini" id="vipScopeSingle">1 Site</button><button type="button" class="mini secondary" id="vipScopeAll">All VIP</button></div></div>
-<div class="field" id="vipBatchWrap"><label>VIP Batch / Site</label><select id="vipBatch" class="search"><option value="">Loading VIP batches…</option></select></div>
+<div class="page-card">
+<h2>💳 Payment System</h2>
+<form id="vipPayForm">
 <div class="set-grid">
-<div class="field"><label>Validity</label><select id="vipValidity" class="search"><option value="24">1 day</option><option value="168">7 days</option><option value="720">30 days</option><option value="2160">90 days</option><option value="8760">1 year</option></select></div>
-<div class="field"><label>Key usage</label><input id="vipDevices" type="number" min="1" max="1" value="1" disabled><small style="color:var(--muted)">Each generated VIP key can be used only once.</small></div>
+<div class="field"><label>Bank Name</label><input id="vipBank" maxlength="100"></div>
+<div class="field"><label>Account Holder</label><input id="vipHolder" maxlength="100"></div>
+<div class="field"><label>Account Number</label><input id="vipAccount" maxlength="40"></div>
+<div class="field"><label>IFSC</label><input id="vipIfsc" maxlength="30"></div>
+<div class="field"><label>Payment / Screenshot Number</label><input id="vipContact" maxlength="30"></div>
+<div class="field"><label>Instructions</label><input id="vipPayInstructions" maxlength="500"></div>
 </div>
+<button class="primary" type="submit">Save Payment Settings</button>
+</form>
+</div>
+<div class="page-card">
+<h2>📦 Subscription Plans</h2>
+<form id="vipSubForm">
+<input id="vipSubId" type="hidden">
+<div class="set-grid">
+<div class="field"><label>Plan Name *</label><input id="vipSubName" required maxlength="80" placeholder="e.g. Monthly VIP"></div>
+<div class="field"><label>Price (₹) *</label><input id="vipSubPrice" required type="number" min="1" max="1000000"></div>
+<div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option></select></div>
+<div class="field"><label>Validity (Days)</label><input id="vipSubDays" type="number" min="1" max="3650" value="30"></div>
+<div class="field" id="vipSubApkWrap"><label>VIP Site / Batch</label><select id="vipSubApk" class="search"></select></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="vipSubActive" type="checkbox" checked style="width:auto"> Active</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="vipSubSave">Add Subscription</button><button class="secondary" type="button" id="vipSubCancel" hidden>Cancel edit</button></div>
+</form>
+<div id="vipPlansList" class="admin-list" style="margin-top:14px"></div>
+</div>
+<div class="page-card">
+<h2>🔑 Generate VIP Key</h2>
+<div class="field"><label>Subscription</label><select id="vipGeneratePlan" class="search"></select></div>
 <button class="primary" id="vipGenerate" type="button">Generate VIP Key</button>
 <div id="vipResult" style="display:none;margin-top:12px"></div>
+<p style="color:var(--muted);font-size:11.5px;margin-top:9px">हर generated key server par hash ke रूप में save होगी और successful redemption ke baad one-time consume hogi.</p>
 </div>
-<div class="page-card"><h2>Generated VIP Keys</h2><div id="vipCodesList" class="admin-list"><div class="skel"></div></div></div>
+<div class="page-card">
+<h2>🗝️ Generated Keys</h2>
+<div id="vipCodesList" class="admin-list"></div>
+</div>
+<div class="page-card">
+<h2>👤 VIP Redemptions / Users</h2>
+<p style="color:var(--muted);font-size:12px">Kis user ne kaunsi VIP key use ki, plan, site aur expiry yahan dikhegi.</p>
+<div id="vipRedemptionsList" class="admin-list"></div>
+</div>
 </div>
 <div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/*,.gif,image/gif"></div><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
@@ -1230,54 +1263,90 @@ function modInit(node){
   };
 }
 modInit("apks");
-/* ---------- VIP key generator ---------- */
-let vipScope="single",vipRows=[],vipCodes=[];
+/* ---------- VIP management ---------- */
+let vipRows=[],vipCodes=[],vipPlans={},vipRedemptions=[];
 async function vipApi(method,body){
-  const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
-  if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
-  const r=await fetch(method==="GET"?"/api/admin-data?node=vip":"/api/admin-data",opt),j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error(j.error||("VIP API failed ("+r.status+")"));
-  return j;
+ const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
+ if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
+ const r=await fetch(method==="GET"?"/api/admin-data?node=vip":"/api/admin-data",opt),j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.ok)throw new Error(j.error||("VIP API failed ("+r.status+")"));return j;
 }
-function vipSetScope(scope){
-  vipScope=scope;
-  $("vipScopeSingle").className="mini"+(scope==="single"?"":" secondary");
-  $("vipScopeAll").className="mini"+(scope==="all"?"":" secondary");
-  $("vipBatchWrap").style.display=scope==="single"?"block":"none";
+function vipPlanName(id){return (vipPlans[id]||{}).name||id||"Plan"}
+function vipSetScopeUi(){
+ const single=$("vipSubScope").value==="single";$("vipSubApkWrap").style.display=single?"block":"none";
+}
+function vipPopulateApks(){
+ const opts=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("vipSubApk").innerHTML=opts||'<option value="">No VIP batch enabled</option>';
+}
+function vipRenderPlans(){
+ const L=$("vipPlansList");if(!L)return;
+ const rows=Object.entries(vipPlans);
+ L.innerHTML=rows.length?rows.map(([id,p])=>{
+  const site=p.scope==="all"?"All VIP":(vipRows.find(x=>x.id===p.apkId)||{}).name||p.apkId||"Site";
+  return '<div class="admin-row" style="display:block"><b>'+esc(p.name||id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(p.price)+' · '+esc(site)+' · '+esc(p.validityDays)+' day(s) · '+(p.active!==false?"ACTIVE":"DISABLED")+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini secondary" data-vip-edit-plan="'+esc(id)+'">Edit</button><button type="button" class="mini '+(p.active!==false?"danger":"secondary")+'" data-vip-toggle-plan="'+esc(id)+'" data-active="'+(p.active!==false?'0':'1')+'">'+(p.active!==false?"Disable":"Enable")+'</button></div></div>';
+ }).join(""):'<div class="empty">No subscription plans.</div>';
 }
 function vipRenderCodes(){
-  const L=$("vipCodesList"); if(!L)return;
-  L.innerHTML=vipCodes.length?vipCodes.slice().reverse().map(x=>{
-    const name=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
-    const exp=x.validUntil?new Date(x.validUntil).toLocaleString():"—";
-    return '<div class="admin-row" style="display:block"><b>👑 '+esc(name)+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(exp)+' · '+(x.usedAt?"USED / EXPIRED":"UNUSED")+' · one-time key'+(x.revoked?" · REVOKED":"")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="mini danger" data-vip-revoke="'+esc(x.id)+'">Revoke</button></div></div>';
-  }).join(""):'<div class="empty">No generated keys yet.</div>';
+ const L=$("vipCodesList");if(!L)return;
+ L.innerHTML=vipCodes.length?vipCodes.slice().reverse().map(x=>{
+  const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+  const exp=x.validUntil?new Date(x.validUntil).toLocaleString():"—";
+  const st=x.revoked?"REVOKED":x.usedAt?"USED / EXPIRED":(x.validUntil&&x.validUntil<=Date.now()?"EXPIRED":"UNUSED");
+  return '<div class="admin-row" style="display:block"><b>👑 '+esc(x.planName||site)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(x.price||0)+' · '+esc(site)+' · '+esc(exp)+' · '+esc(st)+'</small><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="mini danger" data-vip-revoke="'+esc(x.id)+'">Revoke</button></div></div>';
+ }).join(""):'<div class="empty">No generated keys yet.</div>';
+}
+function vipRenderRedemptions(){
+ const L=$("vipRedemptionsList");if(!L)return;
+ L.innerHTML=vipRedemptions.length?vipRedemptions.slice().reverse().map(x=>{
+  const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+  const exp=x.expiresAt?new Date(x.expiresAt).toLocaleString():"—";
+  const when=x.redeemedAt?new Date(x.redeemedAt).toLocaleString():"—";
+  return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+'</small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
+ }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
+}
+function vipResetPlan(){
+ $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
 }
 async function vipLoad(){
-  const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];
-  const sel=$("vipBatch");if(sel)sel.innerHTML=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")||'<option value="">No VIP batch enabled</option>';
-  vipRenderCodes();vipSetScope(vipScope);
+ const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];
+ const p=j.payment||{};$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipContact").value=p.paymentContact||"";$("vipPayInstructions").value=p.instructions||"";
+ vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();
+ const active=Object.entries(vipPlans).filter(([,p])=>p&&p.active!==false);
+ $("vipGeneratePlan").innerHTML=active.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+' · ₹'+esc(p.price)+' · '+esc(p.validityDays)+'d</option>').join("")||'<option value="">No active subscription</option>';
+ vipSetScopeUi();
 }
-$("vipScopeSingle").onclick=()=>vipSetScope("single");
-$("vipScopeAll").onclick=()=>vipSetScope("all");
+$("vipSubScope").onchange=vipSetScopeUi;
+$("vipSubCancel").onclick=vipResetPlan;
+$("vipPayForm").onsubmit=async e=>{
+ e.preventDefault();const b=e.submitter;b.disabled=true;
+ try{await vipApi("POST",{action:"vipSavePayment",payment:{bankName:$("vipBank").value,accountHolder:$("vipHolder").value,accountNumber:$("vipAccount").value,ifsc:$("vipIfsc").value,paymentContact:$("vipContact").value,instructions:$("vipPayInstructions").value}});toast("Payment settings saved ✓");await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+};
+$("vipSubForm").onsubmit=async e=>{
+ e.preventDefault();const b=$("vipSubSave");b.disabled=true;
+ try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value;await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:scope==="single"?$("vipSubApk").value:"",validityDays:$("vipSubDays").value,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+};
+$("vipPlansList").onclick=async e=>{
+ const edit=e.target.closest("[data-vip-edit-plan]"),tog=e.target.closest("[data-vip-toggle-plan]");
+ try{
+  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubActive").checked=p.active!==false;if(p.apkId)$("vipSubApk").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
+  if(tog){await vipApi("POST",{action:"vipSubscriptionToggle",id:tog.dataset.vipTogglePlan,active:tog.dataset.active==="1"});toast("Subscription status updated ✓");await vipLoad()}
+ }catch(err){toast(err.message,"error")}
+};
 $("vipGenerate").onclick=async()=>{
-  const b=$("vipGenerate");b.disabled=true;
-  try{
-    const apkId=$("vipBatch").value, hours=Number($("vipValidity").value)||24, maxDevices=1;
-    if(vipScope==="single"&&!apkId)throw new Error("Select a VIP batch/site first.");
-    const j=await vipApi("POST",{action:"generateVip",scope:vipScope,apkId,hours,maxDevices});
-    const r=$("vipResult");r.style.display="block";r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">Valid until '+esc(new Date(j.validUntil).toLocaleString())+' · '+esc(j.maxDevices)+' device(s)</small></div>';
-    $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
-    await vipLoad();toast("VIP key generated ✓");
-  }catch(e){toast(e.message,"error")}finally{b.disabled=false}
+ const b=$("vipGenerate");b.disabled=true;
+ try{const subscriptionId=$("vipGeneratePlan").value;if(!subscriptionId)throw new Error("Select a subscription.");const j=await vipApi("POST",{action:"generateVip",subscriptionId});const r=$("vipResult");r.style.display="block";r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">Valid until '+esc(new Date(j.validUntil).toLocaleString())+' · one-time use</small></div>';$("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));await vipLoad();toast("VIP key generated ✓")}catch(e){toast(e.message,"error")}finally{b.disabled=false}
 };
 $("vipCodesList").onclick=async e=>{
-  const b=e.target.closest("[data-vip-revoke]");if(!b)return;
-  if(!await askConfirm("Revoke this VIP key?","The key will stop working immediately."))return;
-  try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+ const b=e.target.closest("[data-vip-revoke]");if(!b)return;
+ if(!await askConfirm("Revoke this VIP key?","The key will stop working immediately."))return;
+ try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
 };
-
-
+$("vipRedemptionsList").onclick=async e=>{
+ const b=e.target.closest("[data-vip-revoke-access]");if(!b)return;
+ if(!await askConfirm("Revoke this user's VIP access?","Access will stop immediately."))return;
+ try{await vipApi("POST",{action:"vipRevokeAccess",uid:b.dataset.vipUser,accessId:b.dataset.vipRevokeAccess});toast("VIP access revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+};
 /* ---------- Telegram join popup settings ---------- */
 async function loadJoinPopup(){
   const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
