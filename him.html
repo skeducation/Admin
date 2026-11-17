@@ -579,23 +579,8 @@ async function enterPanel(exp){
   sessionStorage.setItem("him_admin_exp",String(exp));
   $("apw").value="";openAdmin();window.dispatchEvent(new Event("him-admin-ready"));
 }
-$("adminLogin").onsubmit=async e=>{
-  e.preventDefault();
-  const btn=e.target.querySelector("button");btn.disabled=true;
-  try{
-    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
-    if(r.ok)await enterPanel(r.exp);
-    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
-    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
-    else if(r.error==="vpn_blocked")toast("🚫 VPN / Proxy / Tor access is blocked","error");
-    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
-    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
-    else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
-    else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
-    else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
-  }catch(err){console.error("Admin login failed:",err);toast("Admin panel could not start: "+(err&&err.message||"unknown error"),"error",10000)}
-  btn.disabled=false;
-};
+// Login listener is attached at the top of this startup block so later optional modules cannot break form submission.
+
 
 $("logoutBtn").onclick=adminLogout;
 let expT=null;
