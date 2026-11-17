@@ -7,9 +7,28 @@ const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){r
 async function getVipNode(){
  const apks=await dbGet('apks')||{};
  const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
+ let subscriptions=await dbGet('vipSubscriptions')||{};
+ if(!Object.keys(subscriptions).length){
+   const now=new Date().toISOString();
+   subscriptions={
+     site99:{name:'1 Site VIP',price:99,scope:'single',apkId:'',validityDays:30,active:true,createdAt:now,updatedAt:now},
+     all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,active:true,createdAt:now,updatedAt:now}
+   };
+   await dbSet('vipSubscriptions',subscriptions);
+ }
+ let payment=await dbGet('vipPaymentSettings');
+ if(!payment){
+   payment={bankName:'BANK OF INDIA',accountHolder:'HIMANSHU KUMAR',accountNumber:'583510110003576',ifsc:'BKID0005835',paymentContact:'6203326390',instructions:'Payment screenshot admin ke configured number par bhejein.'};
+   await dbSet('vipPaymentSettings',payment);
+ }
  const codes=await dbGet('vipCodes')||{};
- const list=Object.entries(codes).map(([h,x])=>({id:h,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,claimed:Object.keys(x.devices||{}).length,usedAt:x.usedAt||0}));
- return{apks:rows,codes:list};
+ const red=await dbGet('vipRedemptions')||{};
+ const access=await dbGet('vipAccess')||{};
+ const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
+ const redemptions=Object.entries(red).map(([id,x])=>({id,keyId:x.keyId||id,userId:x.userId||'',userEmail:x.userEmail||'',apkId:x.apkId||'',subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',redeemedAt:x.redeemedAt||'',expiresAt:Number(x.expiresAt)||0,status:x.status||'active',deviceHash:x.deviceHash||''}));
+ const userAccess=[];
+ Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
+ return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess};
 }
 async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
@@ -26,20 +45,54 @@ async function write(b){
   const apk=await dbGet('apks/'+id);if(!apk||typeof apk!=='object')throw Error('not_found');
   const enabled=b.enabled===true;await dbSet('apks/'+id+'/vipEnabled',enabled);return{vipEnabled:enabled};
  }
+ if(a==='vipSavePayment'){
+  const p=obj(b.payment),bankName=clean(p.bankName,100),accountHolder=clean(p.accountHolder,100),accountNumber=clean(p.accountNumber,40),ifsc=clean(p.ifsc,30),paymentContact=clean(p.paymentContact,30),instructions=clean(p.instructions,500);
+  if(!bankName||!accountHolder||!accountNumber||!ifsc||!paymentContact)throw Error('invalid_payment');
+  await dbSet('vipPaymentSettings',{bankName,accountHolder,accountNumber,ifsc,paymentContact,instructions,updatedAt:new Date().toISOString()});
+  return{};
+ }
+ if(a==='vipSaveSubscription'){
+  const x=obj(b.subscription),name=clean(x.name,80),scope=x.scope==='all'?'all':'single',apkId=scope==='single'?clean(x.apkId,120):'';
+  const price=Math.max(0,Math.min(1000000,Number(x.price)||0)),validityDays=Math.max(1,Math.min(3650,Math.floor(Number(x.validityDays)||1))),active=x.active!==false;
+  if(!name||price<=0)throw Error('invalid_subscription');
+  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  let sid=clean(b.id,120);if(!sid){const crypto=await import('node:crypto');sid='vip-'+crypto.randomBytes(10).toString('hex');}
+  if(!ID_RE.test(sid))throw Error('bad_id');
+  const old=await dbGet('vipSubscriptions/'+sid)||{};
+  await dbSet('vipSubscriptions/'+sid,{name,price,scope,apkId,validityDays,active,createdAt:old.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()});
+  return{id:sid};
+ }
+ if(a==='vipSubscriptionToggle'){
+  if(!ID_RE.test(id))throw Error('bad_id');const p=await dbGet('vipSubscriptions/'+id);if(!p)throw Error('not_found');
+  await dbSet('vipSubscriptions/'+id+'/active',b.active===true);return{};
+ }
  if(a==='generateVip'){
   const crypto=await import('node:crypto');
-  const scope=b.scope==='all'?'all':'single';
-  const apkId=scope==='single'?clean(b.apkId,120):'';
-  if(scope==='single'&&!ID_RE.test(apkId))throw Error('select_batch');
-  if(scope==='single'){const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
-  const hours=Math.max(1,Math.min(87600,Number(b.hours)||24)),maxDevices=1;
+  let plan=null,subscriptionId=clean(b.subscriptionId,120);
+  if(subscriptionId)plan=await dbGet('vipSubscriptions/'+subscriptionId);
+  if(!plan){
+    const scope=b.scope==='all'?'all':'single',apkId=scope==='single'?clean(b.apkId,120):'';
+    const hours=Math.max(1,Math.min(87600,Number(b.hours)||24));
+    plan={name:scope==='all'?'All VIP':'1 Site VIP',price:scope==='all'?399:99,scope,apkId,validityDays:Math.max(1,Math.ceil(hours/24)),active:true};
+  }
+  if(plan.active===false)throw Error('subscription_inactive');
+  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(plan.apkId,120):'';
+  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
   const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
-  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now(),validUntil=now+hours*3600000;
-  await dbSet('vipCodes/'+hash,{scope,apkId,validUntil,maxDevices,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',devices:{}});
-  return{key:plain,scope,apkId,validUntil,maxDevices};
+  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now(),validUntil=now+Math.max(1,Math.min(3650,Number(plan.validityDays)||1))*86400000;
+  await dbSet('vipCodes/'+hash,{subscriptionId,planName:clean(plan.name,80),price:Number(plan.price)||0,scope,apkId,validUntil,validityDays:Math.max(1,Math.min(3650,Number(plan.validityDays)||1)),maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused'});
+  return{key:plain,scope,apkId,validUntil,maxDevices:1,subscriptionId};
  }
  if(a==='revokeVip'){
-  if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);return{};
+  if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);await dbSet('vipCodes/'+id+'/status','revoked');return{};
+ }
+ if(a==='vipRevokeAccess'){
+  const accessId=clean(b.accessId,120);if(!ID_RE.test(uid)||!ID_RE.test(accessId))throw Error('bad_id');
+  const p='vipAccess/'+uid+'/'+accessId,x=await dbGet(p);if(!x)throw Error('not_found');
+  await dbSet(p+'/status','revoked');
+  if(x.keyId)await dbSet('vipRedemptions/'+x.keyId+'/status','revoked');
+  if(x.keyId)await dbSet('vipCodes/'+x.keyId+'/revoked',true);
+  return{};
  }
  if(a.startsWith('apk')){
   if(id&&!ID_RE.test(id))throw Error('bad_id');
@@ -72,5 +125,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','unknown_action','not_found','select_batch','batch_not_vip','bad_code'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
