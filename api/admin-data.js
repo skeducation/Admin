@@ -4,15 +4,43 @@ const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
+async function getVipNode(){
+ const apks=await dbGet('apks')||{};
+ const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
+ const codes=await dbGet('vipCodes')||{};
+ const list=Object.entries(codes).map(([h,x])=>({id:h,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,claimed:Object.keys(x.devices||{}).length,usedAt:x.usedAt||0}));
+ return{apks:rows,codes:list};
+}
 async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
  if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats','orderBy=%22last_timestamp%22&limitToLast=100');if(id)return{chats:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
+ if(node==='vip')return await getVipNode();
  const paths={apks:'apks',banners:'banners',ratings:'ratings',settings:'settings'};
  if(!paths[node])throw Error('invalid_node');
  return{data:(await dbGet(paths[node]))||{}};
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
+ if(a==='setVip'){
+  if(!id||!ID_RE.test(id))throw Error('bad_id');
+  const apk=await dbGet('apks/'+id);if(!apk||typeof apk!=='object')throw Error('not_found');
+  const enabled=b.enabled===true;await dbSet('apks/'+id+'/vipEnabled',enabled);return{vipEnabled:enabled};
+ }
+ if(a==='generateVip'){
+  const crypto=await import('node:crypto');
+  const scope=b.scope==='all'?'all':'single';
+  const apkId=scope==='single'?clean(b.apkId,120):'';
+  if(scope==='single'&&!ID_RE.test(apkId))throw Error('select_batch');
+  if(scope==='single'){const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  const hours=Math.max(1,Math.min(87600,Number(b.hours)||24)),maxDevices=1;
+  const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
+  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now(),validUntil=now+hours*3600000;
+  await dbSet('vipCodes/'+hash,{scope,apkId,validUntil,maxDevices,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',devices:{}});
+  return{key:plain,scope,apkId,validUntil,maxDevices};
+ }
+ if(a==='revokeVip'){
+  if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);return{};
+ }
  if(a.startsWith('apk')){
   if(id&&!ID_RE.test(id))throw Error('bad_id');
   if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});return{id:r&&r.name}}return{}}
@@ -44,5 +72,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','unknown_action'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','unknown_action','not_found','select_batch','batch_not_vip','bad_code'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
