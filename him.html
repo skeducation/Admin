@@ -1203,7 +1203,7 @@ let vipScope="single",vipRows=[],vipCodes=[];
 async function vipApi(method,body){
   const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
   if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
-  const r=await fetch("/api/admin-vip",opt),j=await r.json().catch(()=>({}));
+  const r=await fetch(method==="GET"?"/api/admin-data?node=vip":"/api/admin-data",opt),j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw new Error(j.error||("VIP API failed ("+r.status+")"));
   return j;
 }
@@ -1233,7 +1233,7 @@ $("vipGenerate").onclick=async()=>{
   try{
     const apkId=$("vipBatch").value, hours=Number($("vipValidity").value)||24, maxDevices=1;
     if(vipScope==="single"&&!apkId)throw new Error("Select a VIP batch/site first.");
-    const j=await vipApi("POST",{action:"generate",scope:vipScope,apkId,hours,maxDevices});
+    const j=await vipApi("POST",{action:"generateVip",scope:vipScope,apkId,hours,maxDevices});
     const r=$("vipResult");r.style.display="block";r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">Valid until '+esc(new Date(j.validUntil).toLocaleString())+' · '+esc(j.maxDevices)+' device(s)</small></div>';
     $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
     await vipLoad();toast("VIP key generated ✓");
@@ -1242,7 +1242,7 @@ $("vipGenerate").onclick=async()=>{
 $("vipCodesList").onclick=async e=>{
   const b=e.target.closest("[data-vip-revoke]");if(!b)return;
   if(!await askConfirm("Revoke this VIP key?","The key will stop working immediately."))return;
-  try{await vipApi("POST",{action:"revoke",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+  try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
 };
 
 
