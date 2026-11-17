@@ -617,13 +617,7 @@ $("users").onclick=async e=>{
       if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
       else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
     }catch(err){toast("Block update failed","error")}
-  }else if(b.dataset.act==="vip"){
-        const enabled=x.vipEnabled!==true;
-        await adminDataPost({action:"apkUpdate",id,patch:{vipEnabled:enabled}});
-        x.vipEnabled=enabled;toast(enabled?"VIP enabled ✓":"VIP disabled");try{await vipLoad()}catch(e){}
-        modRender(node);return;
-      }
-      if(b.dataset.act==="del"){
+  if(b.dataset.act==="del"){
     if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
     try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
@@ -1180,6 +1174,12 @@ function modInit(node){
         Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
         g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
         g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(b.dataset.act==="vip"){
+        const enabled=x.vipEnabled!==true;
+        await adminDataPost({action:"apkUpdate",id,patch:{vipEnabled:enabled}});
+        x.vipEnabled=enabled;toast(enabled?"VIP enabled ✓":"VIP disabled");try{await vipLoad()}catch(e){}
+        modRender(node);return;
       }
       if(b.dataset.act==="del"){
         if(!await askConfirm("Delete this item?",x.name||""))return;
