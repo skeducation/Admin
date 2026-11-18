@@ -23,7 +23,7 @@ async function getVipNode(){
  }
  let payment=await dbGet('vipPaymentSettings');
  if(!payment){
-   payment={bankName:'BANK OF INDIA',accountHolder:'HIMANSHU KUMAR',accountNumber:'583510110003576',ifsc:'BKID0005835',paymentContact:'6203326390',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
+   payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
    await dbSet('vipPaymentSettings',payment);
  }
  const [codes,red,access,paymentRequests]=await Promise.all([
@@ -37,6 +37,7 @@ async function getVipNode(){
  });
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
+ if(payment&&payment.paymentContact){delete payment.paymentContact;await dbDel('vipPaymentSettings/paymentContact');}
  const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
  return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests};
 }
@@ -56,9 +57,11 @@ async function write(b){
   const enabled=b.enabled===true;await dbSet('apks/'+id+'/vipEnabled',enabled);return{vipEnabled:enabled};
  }
  if(a==='vipSavePayment'){
-  const p=obj(b.payment),bankName=clean(p.bankName,100),accountHolder=clean(p.accountHolder,100),accountNumber=clean(p.accountNumber,40),ifsc=clean(p.ifsc,30),paymentContact=clean(p.paymentContact,30),instructions=clean(p.instructions,500);
-  if(!bankName||!accountHolder||!accountNumber||!ifsc||!paymentContact)throw Error('invalid_payment');
-  await dbSet('vipPaymentSettings',{bankName,accountHolder,accountNumber,ifsc,paymentContact,instructions,updatedAt:new Date().toISOString()});
+  const p=obj(b.payment),method=['bank','qr','both'].includes(String(p.paymentMethod))?String(p.paymentMethod):'bank';
+  const bankName=clean(p.bankName,100),accountHolder=clean(p.accountHolder,100),accountNumber=clean(p.accountNumber,40),ifsc=clean(p.ifsc,30),qrCodeUrl=clean(p.qrCodeUrl,2000),instructions=clean(p.instructions,500);
+  if((method==='bank'||method==='both')&&(!bankName||!accountHolder||!accountNumber||!ifsc))throw Error('invalid_payment');
+  if((method==='qr'||method==='both')&&!https(qrCodeUrl))throw Error('invalid_payment');
+  await dbSet('vipPaymentSettings',{paymentMethod:method,bankName:method==='qr'?'':bankName,accountHolder:method==='qr'?'':accountHolder,accountNumber:method==='qr'?'':accountNumber,ifsc:method==='qr'?'':ifsc,qrCodeUrl:method==='bank'?'':qrCodeUrl,instructions,updatedAt:new Date().toISOString()});
   return{};
  }
  if(a==='vipSaveSubscription'){
