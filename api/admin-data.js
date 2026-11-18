@@ -25,7 +25,11 @@ async function getVipNode(){
  const red=await dbGet('vipRedemptions')||{};
  const access=await dbGet('vipAccess')||{};
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
- const redemptions=Object.entries(red).map(([id,x])=>({id,keyId:x.keyId||id,userId:x.userId||'',userEmail:x.userEmail||'',apkId:x.apkId||'',subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',redeemedAt:x.redeemedAt||'',expiresAt:Number(x.expiresAt)||0,status:x.status||'active',deviceHash:x.deviceHash||''}));
+ const redemptions=[];
+ Object.entries(red).forEach(([keyId,node])=>{
+   if(node&&node.keyId){redemptions.push({id:keyId,keyId:node.keyId||keyId,userId:node.userId||'',userEmail:node.userEmail||'',apkId:node.apkId||'',subscriptionId:node.subscriptionId||'',planName:node.planName||'',price:Number(node.price)||0,scope:node.scope||'',redeemedAt:node.redeemedAt||'',expiresAt:Number(node.expiresAt)||0,lifetime:node.lifetime===true,status:node.status||'active',deviceHash:node.deviceHash||'',platform:node.platform||'all'});}
+   else Object.entries(obj(node)).forEach(([uid,x])=>{if(x&&typeof x==='object')redemptions.push({id:keyId+'-'+uid,keyId:x.keyId||keyId,userId:x.userId||uid,userEmail:x.userEmail||'',apkId:x.apkId||'',subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',redeemedAt:x.redeemedAt||'',expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:x.status||'active',deviceHash:x.deviceHash||'',platform:x.platform||'all'});});
+ });
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
  return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess};
@@ -92,8 +96,11 @@ async function write(b){
   const accessId=clean(b.accessId,120);if(!ID_RE.test(uid)||!ID_RE.test(accessId))throw Error('bad_id');
   const p='vipAccess/'+uid+'/'+accessId,x=await dbGet(p);if(!x)throw Error('not_found');
   await dbSet(p+'/status','revoked');
-  if(x.keyId)await dbSet('vipRedemptions/'+x.keyId+'/status','revoked');
-  if(x.keyId)await dbSet('vipCodes/'+x.keyId+'/revoked',true);
+  if(x.keyId){
+    const child=await dbGet('vipRedemptions/'+x.keyId+'/'+uid);
+    if(child)await dbSet('vipRedemptions/'+x.keyId+'/'+uid+'/status','revoked');
+    else await dbSet('vipRedemptions/'+x.keyId+'/status','revoked');
+  }
   return{};
  }
  if(a.startsWith('apk')){
