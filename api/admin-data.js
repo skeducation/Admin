@@ -13,7 +13,8 @@ async function getVipNode(){
  const safeGet=async(path,fallback)=>{try{const v=await dbGet(path);return v==null?fallback:v}catch(e){console.error('VIP node read failed:',path,e&&e.message||e);return fallback;}};
  const apks=obj(await safeGet('apks',{}));
  const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
- const rawSubscriptions=await safeGet('vipSubscriptions',{});\n let subscriptions=Array.isArray(rawSubscriptions)?Object.fromEntries(rawSubscriptions.map((p,i)=>{const x=obj(p),sid=clean(x.id||x.key||('plan-'+i),120);return[sid,{...x}]}).filter(([id])=>ID_RE.test(id))):obj(rawSubscriptions);
+ const rawSubscriptions=await safeGet('vipSubscriptions',{});
+ let subscriptions=Array.isArray(rawSubscriptions)?Object.fromEntries(rawSubscriptions.map((p,i)=>{const x=obj(p),sid=clean(x.id||x.key||('plan-'+i),120);return[sid,{...x}]}).filter(([id])=>ID_RE.test(id))):obj(rawSubscriptions);
  const firstVip=rows.find(x=>x.vipEnabled&&x.active);
  if(!Object.keys(subscriptions).length){
    const now=new Date().toISOString();
