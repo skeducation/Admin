@@ -314,7 +314,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
 <button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
-<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
 </div>
 <div class="admin-section" id="sec-vip">
 <div class="page-card">
@@ -1205,6 +1205,20 @@ function modInit(node){
   g("Img").oninput=()=>{g("Prev").src=safeUrl(g("Img").value)||APP_LOGO};
   g("Cancel").onclick=()=>modReset(node);
   g("Search").oninput=()=>modRender(node);
+  if(node==="apks"){
+    $("apkVipAll").onclick=async()=>{
+      const btn=$("apkVipAll");
+      if(!await askConfirm("Add VIP to all sites?","All existing APK sites will be marked as VIP. Nothing will be deleted."))return;
+      btn.disabled=true;
+      try{
+        const j=await adminDataPost({action:"apkBulkVip",enabled:true});
+        Object.values(modData.apks||{}).forEach(x=>{if(x&&typeof x==="object")x.vipEnabled=true});
+        modRender(node);try{await vipLoad()}catch(e){}
+        toast(j.updated?j.updated+" site"+(j.updated===1?"":"s")+" added to VIP ✓":"All sites are already VIP ✓");
+      }catch(err){toast("Could not add VIP to all sites","error")}
+      finally{btn.disabled=false}
+    };
+  }
   g("Form").onsubmit=async e=>{
     e.preventDefault();
     const name=g("Name").value.trim(),url=safeUrl(g("Url").value),img=g("Img").value.trim();
