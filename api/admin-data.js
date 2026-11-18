@@ -7,9 +7,12 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
 const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
 async function getVipNode(){
- const apks=await dbGet('apks')||{};
+ // VIP is a dashboard made from several independent nodes. One missing or
+ // temporarily failing optional node must never blank the existing VIP data.
+ const safeGet=async(path,fallback)=>{try{const v=await dbGet(path);return v==null?fallback:v}catch(e){console.error('VIP node read failed:',path,e&&e.message||e);return fallback;}};
+ const apks=obj(await safeGet('apks',{}));
  const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
- let subscriptions=await dbGet('vipSubscriptions')||{};
+ let subscriptions=obj(await safeGet('vipSubscriptions',{}));
  const firstVip=rows.find(x=>x.vipEnabled&&x.active);
  if(!Object.keys(subscriptions).length){
    const now=new Date().toISOString();
@@ -20,14 +23,14 @@ async function getVipNode(){
  }else if(firstVip&&subscriptions.site99&&subscriptions.site99.scope==='single'&&!subscriptions.site99.apkId){
    subscriptions.site99.apkId=firstVip.id;
  }
- let payment=await dbGet('vipPaymentSettings');
- if(!payment){
+ let payment=obj(await safeGet('vipPaymentSettings',{}));
+ if(!Object.keys(payment).length){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
  }
- const [codes0,red0,access0,paymentRequests0]=await Promise.all([
-  dbGet('vipCodes'),dbGet('vipRedemptions'),dbGet('vipAccess'),dbGet('vipPaymentRequests')
-]);
- const codes=obj(codes0),red=obj(red0),access=obj(access0),paymentRequests=obj(paymentRequests0);
+ const codes=obj(await safeGet('vipCodes',{}));
+ const red=obj(await safeGet('vipRedemptions',{}));
+ const access=obj(await safeGet('vipAccess',{}));
+ const paymentRequests=obj(await safeGet('vipPaymentRequests',{}));
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
