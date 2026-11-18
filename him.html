@@ -363,7 +363,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipGenerateDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipGenerateValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
 <div class="field"><label>How many users can use it</label><input id="vipGenerateUsers" type="number" min="1" max="10000" value="1"></div>
 <div class="field"><label>Platform</label><select id="vipGeneratePlatform" class="search"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select></div>
-<div class="field"><label>Security Password</label><input id="vipGenerateSecret" type="password" autocomplete="off" placeholder="Enter Vercel SECRET_VIEW_PASSWORD"></div>
+<div class="field"><label>Security Password</label><input id="vipGenerateSecret" type="password" autocomplete="off" placeholder="Enter Security Centre password"></div>
 </div>
 <button class="primary" id="vipGenerate" type="button">Generate VIP Key</button>
 <div id="vipResult" style="display:none;margin-top:12px"></div>
@@ -1379,7 +1379,7 @@ $("vipGenerate").onclick=async()=>{
    const validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number($("vipGenerateDays").value)||0)));
    const maxUsers=Math.max(1,Math.min(10000,Math.floor(Number($("vipGenerateUsers").value)||1)));
    const platform=$("vipGeneratePlatform").value,secretPassword=$("vipGenerateSecret").value;
-   if(!secretPassword)throw new Error("Enter the Vercel SECRET_VIEW_PASSWORD.");
+   if(!secretPassword)throw new Error("Enter the Security Centre password.");
    if(!lifetime&&!validityDays)throw new Error("Enter validity days.");
    if(single&&!apkId)throw new Error("Select a VIP site.");
    const j=await vipApi("POST",{action:"generateVip",scope:single?"single":"all",apkId,validityDays,lifetime,maxUsers,platform,secretPassword});
@@ -1403,7 +1403,7 @@ $("vipRequestsList").onclick=async e=>{
     if(!await askConfirm("Generate VIP Key?","Payment screenshot verify karke selected plan ke according key generate hogi."))return;
     approve.disabled=true;
     const secretPassword=card.querySelector(".vip-req-secret")?.value||"";
-    if(!secretPassword)throw new Error("Enter the Vercel SECRET_VIEW_PASSWORD.");
+    if(!secretPassword)throw new Error("Enter the Security Centre password.");
     const j=await vipApi("POST",{action:"vipGenerateForRequest",requestId:approve.dataset.vipApproveRequest,maxUsers:users,platform,secretPassword});
     await navigator.clipboard?.writeText(j.key).catch(()=>{});
     toast("VIP key generated ✓"+(j.key?" · "+j.key:""));await vipLoad();
