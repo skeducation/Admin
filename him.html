@@ -1331,6 +1331,12 @@ async function vipLoad(){
  }
  vipSetScopeUi();
 }
+function vipPaymentMethodUi(){
+ const m=$("vipPayMethod")?.value||"bank",bank=m!=="qr",qr=m!=="bank";
+ ["vipBank","vipHolder","vipAccount","vipIfsc"].forEach(id=>{const el=$(id)?.closest(".field");if(el)el.style.display=bank?"":"none"});
+ ["vipQrFile","vipQrUrl"].forEach(id=>{const el=$(id)?.closest(".field");if(el)el.style.display=qr?"":"none"});
+}
+$("vipPayMethod").onchange=vipPaymentMethodUi;
 $("vipSubScope").onchange=vipSetScopeUi;
 $("vipSubCancel").onclick=vipResetPlan;
 $("vipPayForm").onsubmit=async e=>{
