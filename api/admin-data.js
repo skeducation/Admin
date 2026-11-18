@@ -1,10 +1,11 @@
+import crypto from 'node:crypto';
 import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
-const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{const a=Buffer.from(given),b=Buffer.from(want);const crypto=require('node:crypto');return crypto.timingSafeEqual(a,b)}catch(e){return given===want}};
+const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
 async function getVipNode(){
  const apks=await dbGet('apks')||{};
  const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
