@@ -353,10 +353,17 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </div>
 <div class="page-card">
 <h2>🔑 Generate VIP Key</h2>
-<div class="field"><label>Subscription</label><select id="vipGeneratePlan" class="search"></select></div>
+<p style="color:var(--muted);font-size:12px;line-height:1.6;margin-top:0">Key banate waqt subscription select nahi karna hai. Site, validity, users aur platform yahin choose karein.</p>
+<div class="set-grid">
+<div class="field"><label>Unlocks Site</label><select id="vipGenerateScope" class="search"><option value="all">All VIP Sites</option></select></div>
+<div class="field" id="vipGenerateSiteWrap" style="display:none"><label>VIP Site</label><select id="vipGenerateApk" class="search"></select></div>
+<div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipGenerateDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipGenerateValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
+<div class="field"><label>How many users can use it</label><input id="vipGenerateUsers" type="number" min="1" max="10000" value="1"></div>
+<div class="field"><label>Platform</label><select id="vipGeneratePlatform" class="search"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select></div>
+</div>
 <button class="primary" id="vipGenerate" type="button">Generate VIP Key</button>
 <div id="vipResult" style="display:none;margin-top:12px"></div>
-<p style="color:var(--muted);font-size:11.5px;margin-top:9px">हर generated key server par hash ke रूप में save होगी और successful redemption ke baad one-time consume hogi.</p>
+<p style="color:var(--muted);font-size:11.5px;margin-top:9px">1 user par set karne par first successful use ke baad key consumed ho jayegi. Zyada users choose karne par utni successful redemptions tak chalegi. Validity khatam hote hi expire.</p>
 </div>
 <div class="page-card">
 <h2>🗝️ Generated Keys</h2>
@@ -1259,6 +1266,7 @@ function vipSetScopeUi(){
 function vipPopulateApks(){
  const opts=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("vipSubApk").innerHTML=opts||'<option value="">No VIP batch enabled</option>';
+ const g=$("vipGenerateApk"); if(g)g.innerHTML=opts||'<option value="">No VIP site enabled</option>';
 }
 function vipRenderPlans(){
  const L=$("vipPlansList");if(!L)return;
@@ -1273,8 +1281,8 @@ function vipRenderCodes(){
  L.innerHTML=vipCodes.length?vipCodes.slice().reverse().map(x=>{
   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
   const exp=x.validUntil?new Date(x.validUntil).toLocaleString():"—";
-  const st=x.revoked?"REVOKED":x.usedAt?"USED / EXPIRED":(x.validUntil&&x.validUntil<=Date.now()?"EXPIRED":"UNUSED");
-  return '<div class="admin-row" style="display:block"><b>👑 '+esc(x.planName||site)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(x.price||0)+' · '+esc(site)+' · '+esc(exp)+' · '+esc(st)+'</small><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="mini danger" data-vip-revoke="'+esc(x.id)+'">Revoke</button></div></div>';
+  const st=x.revoked?"REVOKED":(Number(x.redemptionCount||0)>=Number(x.maxUsers||1)?"USED / EXPIRED":(x.validUntil&&x.validUntil<=Date.now()?"EXPIRED":"UNUSED"));
+  return '<div class="admin-row" style="display:block"><b>👑 '+esc(x.planName||site)+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(site)+' · '+esc(exp)+' · '+esc(st)+' · '+esc(x.redemptionCount||0)+'/'+esc(x.maxUsers||1)+' users · '+esc(x.platform||'all')+'</small><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="mini danger" data-vip-revoke="'+esc(x.id)+'">Revoke</button></div></div>';
  }).join(""):'<div class="empty">No generated keys yet.</div>';
 }
 function vipRenderRedemptions(){
@@ -1293,8 +1301,13 @@ async function vipLoad(){
  const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];
  const p=j.payment||{};$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipContact").value=p.paymentContact||"";$("vipPayInstructions").value=p.instructions||"";
  vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();
- const active=Object.entries(vipPlans).filter(([,p])=>p&&p.active!==false);
- $("vipGeneratePlan").innerHTML=active.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+' · ₹'+esc(p.price)+' · '+esc(p.validityDays)+'d</option>').join("")||'<option value="">No active subscription</option>';
+ const gs=$("vipGenerateScope");
+ if(gs){
+   gs.innerHTML='<option value="all">All VIP Sites</option>'+vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="single:'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+   if(![...gs.options].some(o=>o.value===gs.value))gs.value="all";
+   gs.onchange=vipGenerateScopeUi;
+   vipGenerateScopeUi();
+ }
  vipSetScopeUi();
 }
 $("vipSubScope").onchange=vipSetScopeUi;
@@ -1314,9 +1327,34 @@ $("vipPlansList").onclick=async e=>{
   if(tog){await vipApi("POST",{action:"vipSubscriptionToggle",id:tog.dataset.vipTogglePlan,active:tog.dataset.active==="1"});toast("Subscription status updated ✓");await vipLoad()}
  }catch(err){toast(err.message,"error")}
 };
+function vipGenerateScopeUi(){
+ const v=$("vipGenerateScope")?.value||"all",single=v.startsWith("single:");
+ const wrap=$("vipGenerateSiteWrap"); if(wrap)wrap.style.display=single?"block":"none";
+ if(single&&$("vipGenerateApk"))$("vipGenerateApk").value=v.slice(7);
+}
+function vipGenerateValidityUi(){
+ const life=$("vipGenerateValidity")?.value==="lifetime";
+ $("vipGenerateDays").disabled=life;
+ $("vipGenerateDays").style.opacity=life?".55":"1";
+}
+$("vipGenerateValidity").onchange=vipGenerateValidityUi; vipGenerateValidityUi();
 $("vipGenerate").onclick=async()=>{
  const b=$("vipGenerate");b.disabled=true;
- try{const subscriptionId=$("vipGeneratePlan").value;if(!subscriptionId)throw new Error("Select a subscription.");const j=await vipApi("POST",{action:"generateVip",subscriptionId});const r=$("vipResult");r.style.display="block";r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">Valid until '+esc(new Date(j.validUntil).toLocaleString())+' · one-time use</small></div>';$("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));await vipLoad();toast("VIP key generated ✓")}catch(e){toast(e.message,"error")}finally{b.disabled=false}
+ try{
+   const scopeValue=$("vipGenerateScope").value,single=scopeValue.startsWith("single:"),apkId=single?scopeValue.slice(7):"";
+   const lifetime=$("vipGenerateValidity").value==="lifetime";
+   const validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number($("vipGenerateDays").value)||0)));
+   const maxUsers=Math.max(1,Math.min(10000,Math.floor(Number($("vipGenerateUsers").value)||1)));
+   const platform=$("vipGeneratePlatform").value;
+   if(!lifetime&&!validityDays)throw new Error("Enter validity days.");
+   if(single&&!apkId)throw new Error("Select a VIP site.");
+   const j=await vipApi("POST",{action:"generateVip",scope:single?"single":"all",apkId,validityDays,lifetime,maxUsers,platform});
+   const r=$("vipResult");r.style.display="block";
+   const exp=j.lifetime?"Lifetime":new Date(j.validUntil).toLocaleString();
+   r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">'+esc(exp)+' · '+esc(String(maxUsers))+' user'+(maxUsers===1?"":"s")+' · '+esc(platform)+'</small></div>';
+   $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
+   await vipLoad();toast("VIP key generated ✓");
+ }catch(e){toast(e.message,"error")}finally{b.disabled=false}
 };
 $("vipCodesList").onclick=async e=>{
  const b=e.target.closest("[data-vip-revoke]");if(!b)return;
