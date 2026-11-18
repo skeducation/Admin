@@ -5,7 +5,8 @@ const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
-const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||process.env.SEC_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
+const securityPassword=()=>String(process.env.SECRET_VIEW_PASSWORD||process.env.SEC_VIEW_PASSWORD||'');
+const vipSecretOk=v=>{const want=securityPassword(),given=String(v==null?'':v);if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
 async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
@@ -81,7 +82,7 @@ async function write(b){
   await dbSet('vipSubscriptions/'+id+'/active',b.active===true);return{};
  }
  if(a==='generateVip'){
-  if(!vipSecretOk(b.secretPassword))throw Error('vip_secret_password');
+  if(!vipSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   const crypto=await import('node:crypto');
   const scope=b.scope==='all'?'all':'single',apkId=scope==='single'?clean(b.apkId,120):'';
   const lifetime=b.lifetime===true;
@@ -101,7 +102,7 @@ async function write(b){
   return{key:plain,scope,apkId,validUntil,lifetime,maxUsers,redemptionCount:0,platform};
  }
  if(a==='vipGenerateForRequest'){
-  if(!vipSecretOk(b.secretPassword))throw Error('vip_secret_password');
+  if(!vipSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   const requestId=clean(b.requestId,120),maxUsers=Math.max(1,Math.min(10000,Math.floor(Number(b.maxUsers)||1)));
   const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all';
   if(!ID_RE.test(requestId))throw Error('bad_request');
