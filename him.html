@@ -360,6 +360,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipGenerateDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipGenerateValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
 <div class="field"><label>How many users can use it</label><input id="vipGenerateUsers" type="number" min="1" max="10000" value="1"></div>
 <div class="field"><label>Platform</label><select id="vipGeneratePlatform" class="search"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select></div>
+<div class="field"><label>Security Password</label><input id="vipGenerateSecret" type="password" autocomplete="off" placeholder="Enter Vercel SECRET_VIEW_PASSWORD"></div>
 </div>
 <button class="primary" id="vipGenerate" type="button">Generate VIP Key</button>
 <div id="vipResult" style="display:none;margin-top:12px"></div>
@@ -1307,7 +1308,7 @@ function vipRenderRequests(){
    const st=x.status||"pending";
    return '<div class="admin-row" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
      (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
-     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button></div>':'')+
+     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><input class="search vip-req-secret" type="password" autocomplete="off" placeholder="Security password" style="max-width:190px"><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button></div>':'')+
      '</div>';
  }).join(""):'<div class="empty">No payment verification requests yet.</div>';
 }
@@ -1363,10 +1364,11 @@ $("vipGenerate").onclick=async()=>{
    const lifetime=$("vipGenerateValidity").value==="lifetime";
    const validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number($("vipGenerateDays").value)||0)));
    const maxUsers=Math.max(1,Math.min(10000,Math.floor(Number($("vipGenerateUsers").value)||1)));
-   const platform=$("vipGeneratePlatform").value;
+   const platform=$("vipGeneratePlatform").value,secretPassword=$("vipGenerateSecret").value;
+   if(!secretPassword)throw new Error("Enter the Vercel SECRET_VIEW_PASSWORD.");
    if(!lifetime&&!validityDays)throw new Error("Enter validity days.");
    if(single&&!apkId)throw new Error("Select a VIP site.");
-   const j=await vipApi("POST",{action:"generateVip",scope:single?"single":"all",apkId,validityDays,lifetime,maxUsers,platform});
+   const j=await vipApi("POST",{action:"generateVip",scope:single?"single":"all",apkId,validityDays,lifetime,maxUsers,platform,secretPassword});
    const r=$("vipResult");r.style.display="block";
    const exp=j.lifetime?"Lifetime":new Date(j.validUntil).toLocaleString();
    r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">'+esc(exp)+' · '+esc(String(maxUsers))+' user'+(maxUsers===1?"":"s")+' · '+esc(platform)+'</small></div>';
@@ -1386,7 +1388,9 @@ $("vipRequestsList").onclick=async e=>{
     const card=approve.closest(".admin-row"),users=Math.max(1,Math.min(10000,Number(card.querySelector(".vip-req-users")?.value)||1)),platform=card.querySelector(".vip-req-platform")?.value||"all";
     if(!await askConfirm("Generate VIP Key?","Payment screenshot verify karke selected plan ke according key generate hogi."))return;
     approve.disabled=true;
-    const j=await vipApi("POST",{action:"vipGenerateForRequest",requestId:approve.dataset.vipApproveRequest,maxUsers:users,platform});
+    const secretPassword=card.querySelector(".vip-req-secret")?.value||"";
+    if(!secretPassword)throw new Error("Enter the Vercel SECRET_VIEW_PASSWORD.");
+    const j=await vipApi("POST",{action:"vipGenerateForRequest",requestId:approve.dataset.vipApproveRequest,maxUsers:users,platform,secretPassword});
     await navigator.clipboard?.writeText(j.key).catch(()=>{});
     toast("VIP key generated ✓"+(j.key?" · "+j.key:""));await vipLoad();
   }else if(reject){
