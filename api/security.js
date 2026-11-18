@@ -5,7 +5,7 @@ import { requireAdmin, blockSessionsWhere } from './_lib/admin.js';
 const KEY = /^[a-f0-9]{64}$/, IP = /^[0-9a-fA-F:.]{3,45}$/;
 
 async function gate(req, res, ip, b) {
-  const want = String(process.env.SEC_VIEW_PASSWORD || '');
+  const want = String(process.env.SECRET_VIEW_PASSWORD || process.env.SEC_VIEW_PASSWORD || '');
   if (!want) { send(res, 503, { ok: false, error: 'SEC_VIEW_PASSWORD not set' }); return false; }
   const wait = await throttleLeft('secpw', ip);
   if (wait) { send(res, 429, { ok: false, error: 'locked', wait }); return false; }
