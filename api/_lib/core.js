@@ -56,14 +56,26 @@ export function customToken(uid, claims) {
 async function dbReq(method, path, body, qs) {
   const base = String(process.env.FIREBASE_DATABASE_URL || '').replace(/\/$/, '');
   if (!base) throw new Error('FIREBASE_DATABASE_URL env not set');
-  const r = await fetch(base + '/' + path + '.json' + (qs ? '?' + qs : ''), {
-    method,
-    headers: Object.assign({ Authorization: 'Bearer ' + await accessToken() }, body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    body: body !== undefined ? JSON.stringify(body) : undefined
-  });
-  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
-  if (!r.ok) throw new Error('DB ' + method + ' ' + path + ' ' + r.status);
-  return j;
+  let last = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(base + '/' + path + '.json' + (qs ? '?' + qs : ''), {
+        method,
+        headers: Object.assign({ Authorization: 'Bearer ' + await accessToken() }, body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+      const t = await r.text();
+      let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (r.ok) return j;
+      last = 'DB ' + method + ' ' + path + ' ' + r.status + (t ? ' ' + t.slice(0, 300) : '');
+      if (r.status === 401 || r.status >= 500) { _tok = { v: '', exp: 0 }; continue; }
+      break;
+    } catch (e) {
+      last = String(e && e.message || 'DB request failed');
+      if (attempt === 0) continue;
+    }
+  }
+  throw new Error(last || 'DB request failed');
 }
 export const dbGet = (p, qs) => dbReq('GET', p, undefined, qs);
 export const dbSet = (p, v) => dbReq('PUT', p, v);
