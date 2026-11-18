@@ -1296,7 +1296,7 @@ function vipRenderRedemptions(){
   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
   const exp=x.expiresAt?new Date(x.expiresAt).toLocaleString():"—";
   const when=x.redeemedAt?new Date(x.redeemedAt).toLocaleString():"—";
-  return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+'</small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
+  return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+' · Platform: '+esc(x.platform||"all")+'<br>Device: <code>'+esc(String(x.deviceHash||"").slice(0,20)||"—")+'</code></small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
  }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
 }
 function vipRenderRequests(){
