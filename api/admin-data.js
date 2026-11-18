@@ -35,6 +35,7 @@ async function getVipNode(){
    safeGet('vipCodes',{}),safeGet('vipRedemptions',{}),safeGet('vipAccess',{}),safeGet('vipPaymentRequests',{})
  ]);
  const codes=obj(codesRaw),red=obj(redRaw),access=obj(accessRaw),paymentRequests=obj(paymentRequestsRaw);
+ const totalEarning=Object.values(paymentRequests).reduce((sum,x)=>sum+(x&&x.status==='approved'?Math.max(0,Number(x.price)||0):0),0);
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
@@ -44,7 +45,7 @@ async function getVipNode(){
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
  const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
- return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests};
+ return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests,totalEarning};
 }
 async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
@@ -83,6 +84,10 @@ async function write(b){
  if(a==='vipSubscriptionToggle'){
   if(!ID_RE.test(id))throw Error('bad_id');const p=await dbGet('vipSubscriptions/'+id);if(!p)throw Error('not_found');
   await dbSet('vipSubscriptions/'+id+'/active',b.active===true);return{};
+ }
+ if(a==='vipSubscriptionDelete'){
+  if(!ID_RE.test(id))throw Error('bad_id');const p=await dbGet('vipSubscriptions/'+id);if(!p)throw Error('not_found');
+  await dbSet('vipSubscriptions/'+id,null);return{};
  }
  if(a==='generateVip'){
   if(!vipSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
