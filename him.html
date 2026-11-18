@@ -1194,6 +1194,16 @@ function modRender(node){
     const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.vipEnabled?"👑 VIP":""].filter(Boolean).join(" · ");
     return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
   }).join("")||'<div class="empty">Nothing added yet</div>';
+  if(node==="apks"&&$("apkVipAll")){
+    const items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
+    const all=items.length>0&&items.every(x=>x.vipEnabled===true),btn=$("apkVipAll");
+    btn.textContent=all?"👑 VIP Enabled for All Sites":"👑 Add VIP to All Sites";
+    btn.style.background=all?"#16a34a":"#dc2626";
+    btn.style.borderColor=all?"#16a34a":"#dc2626";
+    btn.style.color="#fff";
+    btn.dataset.enabled=all?"1":"0";
+    btn.title=all?"Click to disable VIP on all sites":"Click to enable VIP on all sites";
+  }
 }
 function modInit(node){
   const c=MODCFG[node],p=c.p,g=k=>$(p+k);
