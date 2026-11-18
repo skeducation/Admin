@@ -1504,7 +1504,7 @@ $("secList").onclick=async e=>{
  const wasEnabled=()=>{try{return localStorage.getItem(ENABLED_KEY)==='1'}catch(e){return false}};
  const wasDisabled=()=>{try{return localStorage.getItem(DISABLED_KEY)==='1'}catch(e){return false}};
  function pushUi(on){
-  if(pushButton){pushButton.textContent=on?'🔔 Notifications ON · Turn OFF':'🔔 Enable phone notifications';pushButton.className=on?'danger':'primary';}
+  if(pushButton){pushButton.textContent=on?'🔔 Notifications ON · Turn OFF':'🔔 Enable admin notifications';pushButton.className=on?'danger':'primary';}
   const s=document.getElementById('himPushStatus');
   if(s)s.textContent=on?'ON — user login, chat and VIP payment alerts will arrive on this device.':'OFF — tap Enable to receive user login, chat and VIP payment alerts.';
  }
@@ -1554,7 +1554,7 @@ $("secList").onclick=async e=>{
     if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications from browser site settings.');
     const result=await registerThisDevice();
     localStorage.setItem(ENABLED_KEY,'1');localStorage.removeItem(DISABLED_KEY);pushUi(true);
-    await result.reg.showNotification('SK Education Admin',{body:'User login alerts are enabled on this device.',icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3'});
+    await result.reg.showNotification('SK Education Admin',{body:'User login, chat and VIP payment alerts are enabled on this device.',icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3'});
    }catch(e){alert(e.message||'Notification setup failed.');}
    finally{pushButton.disabled=false;}
   });
