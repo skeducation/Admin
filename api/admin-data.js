@@ -37,7 +37,6 @@ async function getVipNode(){
  });
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
- if(payment&&payment.paymentContact){delete payment.paymentContact;await dbDel('vipPaymentSettings/paymentContact');}
  const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
  return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests};
 }
