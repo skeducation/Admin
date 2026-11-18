@@ -151,7 +151,7 @@ async function write(b){
   if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
-  if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k]={vipEnabled:enabled}});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
+  if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k+'/vipEnabled']=enabled});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
   if(a==='apkDelete'){await dbDel('apks/'+id);return{}}
  }
  if(a==='userBlock'||a==='userDelete'){
