@@ -17,14 +17,12 @@ async function getVipNode(){
      ...(firstVip?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:firstVip.id,validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
      all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
    };
-   await dbSet('vipSubscriptions',subscriptions);
  }else if(firstVip&&subscriptions.site99&&subscriptions.site99.scope==='single'&&!subscriptions.site99.apkId){
-   subscriptions.site99.apkId=firstVip.id;await dbSet('vipSubscriptions/site99/apkId',firstVip.id);
+   subscriptions.site99.apkId=firstVip.id;
  }
  let payment=await dbGet('vipPaymentSettings');
  if(!payment){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
-   await dbSet('vipPaymentSettings',payment);
  }
  const [codes0,red0,access0,paymentRequests0]=await Promise.all([
   dbGet('vipCodes'),dbGet('vipRedemptions'),dbGet('vipAccess'),dbGet('vipPaymentRequests')
