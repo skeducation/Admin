@@ -151,9 +151,17 @@ export async function isIpBlocked(ip) {
   if (extra.includes(ip)) return true;
   const k = ipKey(ip), c = _blkCache.get(k);
   if (c && Date.now() - c.t < 15000) return c.v;
-  const v = !!(await dbGet('blocked_ips/' + k));
-  _blkCache.set(k, { t: Date.now(), v });
-  return v;
+  try {
+    const v = !!(await dbGet('blocked_ips/' + k));
+    _blkCache.set(k, { t: Date.now(), v });
+    return v;
+  } catch (e) {
+    // The IP-block list is an optional security node. A transient Firebase
+    // read failure must not turn every authenticated Admin/VIP API call into HTTP 500.
+    console.error('IP block lookup failed:', e && e.message || e);
+    _blkCache.set(k, { t: Date.now(), v: false });
+    return false;
+  }
 }
 export const forgetIpCache = () => _blkCache.clear();
 
