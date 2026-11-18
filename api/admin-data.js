@@ -5,7 +5,7 @@ const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
-const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
+const vipSecretOk=v=>{const want=String(process.env.SECRET_VIEW_PASSWORD||process.env.SEC_VIEW_PASSWORD||'');const given=String(v||'');if(!want||!given||given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}};
 async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
