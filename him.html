@@ -637,7 +637,7 @@ function openAdmin(){
   startUsers();
   const lazy={chat:0,group:0,banners:0,analysis:0,settings:0,modapks:0,vip:0,testseries:0};
   const load={chat:()=>startChats(),group:()=>startGroupDiscuss(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),vip:()=>vipLoad().catch(e=>toast(e.message,"error")),testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
-  window._lazyLoad=t=>{if(lazy[t]===0){lazy[t]=1;if(load[t])load[t]()}};
+  window._lazyLoad=t=>{if(lazy[t]!==0||!load[t])return;lazy[t]=1;Promise.resolve(load[t]()).catch(e=>{lazy[t]=0;console.error("Lazy module load failed:",t,e&&e.message||e);if(t==="vip")toast(e&&e.message||"VIP data load failed","error")})};
   watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 
   setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
 }
