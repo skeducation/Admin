@@ -343,7 +343,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Plan Name *</label><input id="vipSubName" required maxlength="80" placeholder="e.g. Monthly VIP"></div>
 <div class="field"><label>Price (₹) *</label><input id="vipSubPrice" required type="number" min="1" max="1000000"></div>
 <div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option></select></div>
-<div class="field"><label>Validity (Days)</label><input id="vipSubDays" type="number" min="1" max="3650" value="30"></div>
+<div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipSubDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipSubValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
 <div class="field" id="vipSubApkWrap"><label>VIP Site / Batch</label><select id="vipSubApk" class="search"></select></div>
 </div>
 <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="vipSubActive" type="checkbox" checked style="width:auto"> Active</label>
@@ -1295,7 +1295,7 @@ function vipRenderRedemptions(){
  }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
 }
 function vipResetPlan(){
- $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
+ $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubValidity").value="days";$("vipSubDays").disabled=false;$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
 }
 async function vipLoad(){
  const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];
@@ -1316,14 +1316,15 @@ $("vipPayForm").onsubmit=async e=>{
  e.preventDefault();const b=e.submitter;b.disabled=true;
  try{await vipApi("POST",{action:"vipSavePayment",payment:{bankName:$("vipBank").value,accountHolder:$("vipHolder").value,accountNumber:$("vipAccount").value,ifsc:$("vipIfsc").value,paymentContact:$("vipContact").value,instructions:$("vipPayInstructions").value}});toast("Payment settings saved ✓");await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
 };
+$("vipSubValidity").onchange=()=>{$("vipSubDays").disabled=$("vipSubValidity").value==="lifetime";};
 $("vipSubForm").onsubmit=async e=>{
  e.preventDefault();const b=$("vipSubSave");b.disabled=true;
- try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value;await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:scope==="single"?$("vipSubApk").value:"",validityDays:$("vipSubDays").value,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+ try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime";await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:scope==="single"?$("vipSubApk").value:"",validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
 };
 $("vipPlansList").onclick=async e=>{
  const edit=e.target.closest("[data-vip-edit-plan]"),tog=e.target.closest("[data-vip-toggle-plan]");
  try{
-  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubActive").checked=p.active!==false;if(p.apkId)$("vipSubApk").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
+  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubValidity").value=p.lifetime===true?"lifetime":"days";$("vipSubDays").disabled=p.lifetime===true;$("vipSubActive").checked=p.active!==false;if(p.apkId)$("vipSubApk").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
   if(tog){await vipApi("POST",{action:"vipSubscriptionToggle",id:tog.dataset.vipTogglePlan,active:tog.dataset.active==="1"});toast("Subscription status updated ✓");await vipLoad()}
  }catch(err){toast(err.message,"error")}
 };
