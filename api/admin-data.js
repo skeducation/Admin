@@ -24,7 +24,7 @@ async function getVipNode(){
  const codes=await dbGet('vipCodes')||{};
  const red=await dbGet('vipRedemptions')||{};
  const access=await dbGet('vipAccess')||{};
- const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
+ const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=Object.entries(red).map(([id,x])=>({id,keyId:x.keyId||id,userId:x.userId||'',userEmail:x.userEmail||'',apkId:x.apkId||'',subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',redeemedAt:x.redeemedAt||'',expiresAt:Number(x.expiresAt)||0,status:x.status||'active',deviceHash:x.deviceHash||''}));
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
@@ -68,20 +68,22 @@ async function write(b){
  }
  if(a==='generateVip'){
   const crypto=await import('node:crypto');
-  let plan=null,subscriptionId=clean(b.subscriptionId,120);
-  if(subscriptionId)plan=await dbGet('vipSubscriptions/'+subscriptionId);
-  if(!plan){
-    const scope=b.scope==='all'?'all':'single',apkId=scope==='single'?clean(b.apkId,120):'';
-    const hours=Math.max(1,Math.min(87600,Number(b.hours)||24));
-    plan={name:scope==='all'?'All VIP':'1 Site VIP',price:scope==='all'?399:99,scope,apkId,validityDays:Math.max(1,Math.ceil(hours/24)),active:true};
+  const scope=b.scope==='all'?'all':'single',apkId=scope==='single'?clean(b.apkId,120):'';
+  const lifetime=b.lifetime===true;
+  const validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number(b.validityDays)||0)));
+  const maxUsers=Math.max(1,Math.min(10000,Math.floor(Number(b.maxUsers)||1)));
+  const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all';
+  if(!lifetime&&!validityDays)throw Error('invalid_validity');
+  if(scope==='single'){
+    if(!ID_RE.test(apkId))throw Error('select_batch');
+    const apk=await dbGet('apks/'+apkId);
+    if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');
   }
-  if(plan.active===false)throw Error('subscription_inactive');
-  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(plan.apkId,120):'';
-  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
   const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
-  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now(),validUntil=now+Math.max(1,Math.min(3650,Number(plan.validityDays)||1))*86400000;
-  await dbSet('vipCodes/'+hash,{subscriptionId,planName:clean(plan.name,80),price:Number(plan.price)||0,scope,apkId,validUntil,validityDays:Math.max(1,Math.min(3650,Number(plan.validityDays)||1)),maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused'});
-  return{key:plain,scope,apkId,validUntil,maxDevices:1,subscriptionId};
+  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now();
+  const validUntil=lifetime?0:now+validityDays*86400000;
+  await dbSet('vipCodes/'+hash,{subscriptionId:'',planName:'Custom VIP Key',price:0,scope,apkId,validUntil,lifetime,validityDays,maxUsers,redemptionCount:0,platform,maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused'});
+  return{key:plain,scope,apkId,validUntil,lifetime,maxUsers,redemptionCount:0,platform};
  }
  if(a==='revokeVip'){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);await dbSet('vipCodes/'+id+'/status','revoked');return{};
@@ -125,5 +127,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) (users|accounts|apks|chats)(\/[^ ]*)? \d{3}|FIREBASE_DATABASE_URL env not set|FIREBASE_SERVICE_ACCOUNT env not set|Google auth failed)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
