@@ -1206,18 +1206,29 @@ function modInit(node){
   g("Cancel").onclick=()=>modReset(node);
   g("Search").oninput=()=>modRender(node);
   if(node==="apks"){
+    const refreshApkVipAll=()=>{
+      const btn=$("apkVipAll"),items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
+      const all=items.length>0&&items.every(x=>x.vipEnabled===true);
+      btn.textContent=all?"👑 VIP Enabled for All Sites":"👑 Add VIP to All Sites";
+      btn.style.background=all?"#16a34a":"#dc2626";
+      btn.style.borderColor=all?"#16a34a":"#dc2626";
+      btn.style.color="#fff";
+      btn.dataset.enabled=all?"1":"0";
+      btn.title=all?"Click to disable VIP on all sites":"Click to enable VIP on all sites";
+    };
     $("apkVipAll").onclick=async()=>{
-      const btn=$("apkVipAll");
-      if(!await askConfirm("Add VIP to all sites?","All existing APK sites will be marked as VIP. Nothing will be deleted."))return;
+      const btn=$("apkVipAll"),enabled=btn.dataset.enabled!=="1";
+      if(!await askConfirm(enabled?"Add VIP to all sites?":"Disable VIP for all sites?",enabled?"All existing APK sites will be marked as VIP. Nothing will be deleted.":"VIP will be disabled for every existing APK site. Nothing will be deleted."))return;
       btn.disabled=true;
       try{
-        const j=await adminDataPost({action:"apkBulkVip",enabled:true});
-        Object.values(modData.apks||{}).forEach(x=>{if(x&&typeof x==="object")x.vipEnabled=true});
-        modRender(node);try{await vipLoad()}catch(e){}
-        toast(j.updated?j.updated+" site"+(j.updated===1?"":"s")+" added to VIP ✓":"All sites are already VIP ✓");
-      }catch(err){toast("Could not add VIP to all sites","error")}
-      finally{btn.disabled=false}
+        const j=await adminDataPost({action:"apkBulkVip",enabled});
+        Object.values(modData.apks||{}).forEach(x=>{if(x&&typeof x==="object"&&x.name)x.vipEnabled=enabled});
+        modRender(node);refreshApkVipAll();try{await vipLoad()}catch(e){}
+        toast(j.updated?j.updated+" site"+(j.updated===1?"":"s")+(enabled?" added to VIP ✓":" removed from VIP ✓"):(enabled?"All sites are already VIP ✓":"VIP is already disabled for all sites ✓"));
+      }catch(err){console.error("apkBulkVip failed",err);toast("Could not "+(enabled?"add VIP to all sites":"disable VIP for all sites"),"error")}
+      finally{btn.disabled=false;refreshApkVipAll()}
     };
+    refreshApkVipAll();
   }
   g("Form").onsubmit=async e=>{
     e.preventDefault();
