@@ -24,6 +24,7 @@ async function getVipNode(){
  const codes=await dbGet('vipCodes')||{};
  const red=await dbGet('vipRedemptions')||{};
  const access=await dbGet('vipAccess')||{};
+ const paymentRequests=await dbGet('vipPaymentRequests')||{};
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
@@ -32,7 +33,8 @@ async function getVipNode(){
  });
  const userAccess=[];
  Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
- return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess};
+ const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
+ return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests};
 }
 async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
@@ -89,6 +91,33 @@ async function write(b){
   await dbSet('vipCodes/'+hash,{subscriptionId:'',planName:'Custom VIP Key',price:0,scope,apkId,validUntil,lifetime,validityDays,maxUsers,redemptionCount:0,platform,maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused'});
   return{key:plain,scope,apkId,validUntil,lifetime,maxUsers,redemptionCount:0,platform};
  }
+ if(a==='vipGenerateForRequest'){
+  const requestId=clean(b.requestId,120),maxUsers=Math.max(1,Math.min(10000,Math.floor(Number(b.maxUsers)||1)));
+  const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all';
+  if(!ID_RE.test(requestId))throw Error('bad_request');
+  const req=await dbGet('vipPaymentRequests/'+requestId);
+  if(!req)throw Error('request_not_found');
+  if(req.status==='approved'&&req.keyId)throw Error('already_approved');
+  const plan=await dbGet('vipSubscriptions/'+clean(req.planId,120));
+  if(!plan||plan.active===false)throw Error('plan_unavailable');
+  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(plan.apkId,120):'';
+  if(scope==='single'){const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  const crypto=await import('node:crypto');
+  const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
+  const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now();
+  const lifetime=plan.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Number(plan.validityDays)||1)),validUntil=lifetime?0:now+validityDays*86400000;
+  await dbSet('vipCodes/'+hash,{subscriptionId:req.planId,planName:clean(plan.name,80),price:Number(plan.price)||0,scope,apkId,validUntil,lifetime,validityDays,maxUsers,redemptionCount:0,platform,maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused',paymentRequestId:requestId});
+  await dbPatch('vipPaymentRequests/'+requestId,{status:'approved',reviewedAt:new Date(now).toISOString(),keyId:hash});
+  return{key:plain,validUntil,lifetime,maxUsers,platform,scope,apkId,planName:clean(plan.name,80)};
+ }
+
+ if(a==='vipRejectRequest'){
+  const requestId=clean(b.requestId,120);if(!ID_RE.test(requestId))throw Error('bad_request');
+  const req=await dbGet('vipPaymentRequests/'+requestId);if(!req)throw Error('request_not_found');
+  await dbPatch('vipPaymentRequests/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),reviewedBy:'admin'});
+  return{};
+ }
+
  if(a==='revokeVip'){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);await dbSet('vipCodes/'+id+'/status','revoked');return{};
  }
