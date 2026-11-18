@@ -53,13 +53,13 @@ async function write(b){
  }
  if(a==='vipSaveSubscription'){
   const x=obj(b.subscription),name=clean(x.name,80),scope=x.scope==='all'?'all':'single',apkId=scope==='single'?clean(x.apkId,120):'';
-  const price=Math.max(0,Math.min(1000000,Number(x.price)||0)),validityDays=Math.max(1,Math.min(3650,Math.floor(Number(x.validityDays)||1))),active=x.active!==false;
+  const price=Math.max(0,Math.min(1000000,Number(x.price)||0)),lifetime=x.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number(x.validityDays)||1))),active=x.active!==false;
   if(!name||price<=0)throw Error('invalid_subscription');
   if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
   let sid=clean(b.id,120);if(!sid){const crypto=await import('node:crypto');sid='vip-'+crypto.randomBytes(10).toString('hex');}
   if(!ID_RE.test(sid))throw Error('bad_id');
   const old=await dbGet('vipSubscriptions/'+sid)||{};
-  await dbSet('vipSubscriptions/'+sid,{name,price,scope,apkId,validityDays,active,createdAt:old.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()});
+  await dbSet('vipSubscriptions/'+sid,{name,price,scope,apkId,validityDays,lifetime,active,createdAt:old.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()});
   return{id:sid};
  }
  if(a==='vipSubscriptionToggle'){
