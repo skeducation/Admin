@@ -1,3 +1,1232 @@
+<!doctype html><html lang="en"><head>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-apps-bear.svg?v=3"><link rel="apple-touch-icon" href="icons/him-apps-bear.svg?v=3"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
+<style>
+.admin{max-width:1180px}
+.atabs{position:sticky;top:calc(56px + var(--safe-t));z-index:15;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.atabs::-webkit-scrollbar{display:none}
+.atab{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;position:relative;transition:background .15s,color .15s}
+.atab:hover{background:var(--surface2);color:var(--text)}
+.atab.active{background:color-mix(in srgb,var(--brand1) 14%,transparent);color:var(--brand1)}
+.tab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tab-badge[hidden]{display:none}
+.abody{padding:18px 16px calc(40px + var(--safe-b))}
+.admin-section{display:none}.admin-section.active{display:block}
+.toolbar{display:flex;gap:10px;margin-bottom:12px}
+.av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);font-weight:700;font-size:14px}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.urow{display:flex;align-items:center;gap:12px}
+.urow .meta{min-width:0}
+.urow b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow small{display:block;color:var(--muted);font-size:11.5px}
+.tag-blocked{color:var(--danger);font-weight:700}
+.admin .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.admin>div#panel{padding:0}
+.admin .stat{text-align:left;padding:18px 14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 14px;display:flex;align-items:center;gap:14px}
+.stat .si{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 13%,transparent);color:var(--brand1);flex-shrink:0}
+.stat b{display:block;font-size:24px;font-weight:700;line-height:1.1}
+.stat small{color:var(--muted);font-size:12px}
+.chat-admin{display:grid;grid-template-columns:320px 1fr;gap:0;height:calc(100vh - 210px);height:calc(100dvh - 210px);min-height:420px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.chat-side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.chat-side h2{font-size:14px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chat-users{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:0;padding:0}
+.chat-user{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 16px;gap:12px}
+.chat-user::before{display:none}
+.chat-user:hover{background:var(--surface2)}
+.chat-user.active{background:color-mix(in srgb,var(--brand1) 10%,transparent);box-shadow:inset 3px 0 0 var(--brand1)}
+.chat-user .cu-main{min-width:0;flex:1}
+.chat-user .cu-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chat-user b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-user .cu-time{font-size:10.5px;color:var(--muted);flex-shrink:0}
+.chat-user small{max-width:none;margin-top:2px;font-size:12px}
+.chat-user.unread b,.chat-user.unread small{color:var(--text);font-weight:700}
+.chat-user.unread .cu-time{color:var(--brand1);font-weight:700}
+.udot{width:9px;height:9px;border-radius:50%;background:var(--brand1);flex-shrink:0}
+.chat-window{border:0;border-radius:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+.chat-head{flex-direction:row;align-items:center;gap:10px;padding:10px 14px}
+.chat-head .grow{flex:1;min-width:0}
+.chat-head b{font-size:14px}
+.chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px}
+#chatBox{display:none;flex-direction:column;flex:1;min-height:0}
+.bubble{position:relative;padding-right:12px}
+.bubble .b-del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:7px;border:0;background:rgba(0,0,0,.22);color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer}
+.bubble:hover .b-del,.bubble.sel .b-del{display:flex}
+.bubble:not(.me) .b-del{background:var(--surface2);color:var(--danger)}
+.bubble .reply{font-size:10.5px;opacity:.75;border-left:3px solid currentColor;padding-left:7px;margin-bottom:5px}
+.bubble .photo{max-width:230px;max-height:260px;border-radius:10px;display:block;margin-bottom:5px}.bubble .chat-video{display:block;width:min(100%,320px);max-height:260px;border-radius:10px;margin:6px 0;background:#000}
+.replybar.show{display:flex!important}
+.bubble .b-reply{position:absolute;right:30px;top:4px;border:0;border-radius:7px;padding:4px 7px;background:var(--surface2);color:var(--text);font-size:10px;display:none}
+.bubble:hover .b-reply,.bubble.sel .b-reply{display:block}
+#adminPhotoPending.show{display:flex!important}
+#backToList{display:none}
+@media (max-width:720px){
+  .admin .stat-grid{grid-template-columns:1fr}
+  .chat-users{max-height:none}
+  .chat-admin{grid-template-columns:1fr;height:calc(100vh - 190px);height:calc(100dvh - 190px)}
+  .chat-admin .chat-window{display:none}
+  .chat-admin.show-window .chat-side{display:none}
+  .chat-admin.show-window .chat-window{display:flex}
+  #backToList{display:flex}
+  .bubble .b-del{display:flex}
+}
+@media (min-width:600px){.abody form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}.abody form .field:has(textarea),.abody form button{grid-column:1/-1}}
+.page-card h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.admin-list{max-height:none}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.set-grid{grid-template-columns:1fr}}
+.admin-row{flex-wrap:wrap}.admin-row>*{min-width:0}
+.abody table{display:block;max-width:100%;overflow-x:auto}
+.atab{min-height:44px}
+@media (orientation:landscape) and (max-height:480px){.chat-admin{height:calc(100dvh - 130px)}.atabs{top:calc(48px + var(--safe-t))}}
+html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
+
+/* ---- Question editor (admin) ---- */
+.qe-ov{position:fixed;inset:0;z-index:900;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.qe-ov[hidden]{display:none}
+.qe-box{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:820px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+.qe-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.qe-title{min-width:0}.qe-title b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qe-title small{color:var(--muted);font-size:11.5px}
+.qe-tool{padding:10px 16px;border-bottom:1px solid var(--line)}.qe-tool input{width:100%}
+.qe-body{overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.qe-item{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.qe-item.on{border-color:var(--brand1)}
+.qe-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.qe-top b{font-size:12px;color:var(--brand1)}
+.qe-q{font-size:14px;line-height:1.5;word-break:break-word}.qe-q img{max-width:100%;height:auto}
+.qe-opts{margin-top:8px;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.qe-opts div.ok{color:var(--success);font-weight:600}
+.qe-opts img,.qe-prev img{max-width:100%;height:auto}
+.qe-or{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.qe-or input[type=radio]{margin-top:12px;width:auto;flex-shrink:0}
+.qe-or textarea{flex:1;min-height:42px}
+.qe-or .mini{margin-top:4px}
+.qe-prev{margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px;font-size:13px}
+.qe-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qe-hint{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
+
+/* Mobile full-width layout and touch-friendly controls */
+@media (max-width:720px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  .admin{width:100%;max-width:none;min-width:0;margin:0}
+  .admin #panel,.admin .abody,.admin-section{width:100%;max-width:100%;min-width:0}
+  html.adm-in .abody{padding:12px 10px calc(92px + var(--safe-b))!important}
+  .abody>*{min-width:0;max-width:100%}
+  .abody .page-card{width:100%;max-width:100%;min-width:0;padding:13px;margin-bottom:12px;border-radius:15px}
+  .abody .set-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .abody .toolbar{display:flex;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
+  .abody .toolbar>*{flex:1 1 100%;width:100%;min-width:0}
+  .abody input,.abody select,.abody textarea{max-width:100%;min-width:0}
+  .abody button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .abody button.primary,.abody button.secondary,.abody button.danger{min-height:44px;height:auto;padding:10px 12px}
+  .abody .admin-row{width:100%;min-width:0;overflow:hidden}
+  .abody .admin-row>*{max-width:100%;min-width:0}
+  .abody .mini-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+  .abody .mini-actions .mini{width:100%;min-width:0;padding:8px 4px}
+  .abody .quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .abody .quick-actions>*{flex:1 1 140px;min-width:0}
+  .abody .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .abody .dash-grid .stat{min-width:0;padding:13px 10px}
+  .abody .dash-grid .stat b{font-size:20px}
+  .abody .atabs{max-width:84vw}
+  .abody table{width:100%;max-width:100%;overflow-x:auto}
+  .abody .chat-admin{width:100%;min-width:0;min-height:0;height:calc(100dvh - 158px);height:calc(100vh - 158px)}
+  .abody .chat-side,.abody .chat-window{width:100%;min-width:0;min-height:0}
+  .abody .chat-side{overflow:hidden}
+  .abody .chat-users{flex:1;min-height:0;overflow-y:auto}
+  .abody .chat-side>.page-card{flex:0 0 auto}
+  .abody #bcText{min-height:64px}
+  .abody #bcPhotoBtn,.abody #bcSend{flex:1 1 105px;width:auto}
+  .abody #chatFilterAll,.abody #chatFilterUnread{flex:1 1 0;min-width:0}
+  .abody .chat-compose{gap:6px;padding:8px}
+  .abody .chat-compose input{width:0;min-width:0;flex:1 1 auto;padding:11px 12px}
+  .abody .chat-compose .primary{width:44px;min-width:44px;flex:0 0 44px;padding:0}
+  .abody .chat-head{min-width:0}
+  .abody .chat-head .grow{min-width:0;overflow:hidden}
+  .abody .messages{min-width:0;padding:10px}
+}
+@media (max-width:380px){
+  html.adm-in .abody{padding-left:8px!important;padding-right:8px!important}
+  .abody .page-card{padding:11px}
+  .abody .dash-grid{grid-template-columns:1fr}
+  .abody .mini-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .abody .chat-admin{height:calc(100dvh - 150px);height:calc(100vh - 150px)}
+  .admin .topbar{padding-left:9px;padding-right:9px}
+  .admin .topbar .brand{gap:7px;font-size:14px}
+}
+
+
+/* Mobile layout refinement: keep every section and control inside the phone viewport */
+@media (max-width:720px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  body{min-width:0}
+  .admin{width:100%;max-width:none;min-width:0;margin:0}
+  .admin #panel,.admin .abody,.admin-section{width:100%;max-width:100%;min-width:0}
+  .admin .topbar{width:100%;min-width:0;padding-left:10px;padding-right:10px;gap:8px}
+  .admin .topbar .brand{min-width:0;flex:1;overflow:hidden}
+  .admin .topbar .brand span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .atabs{max-width:100%;min-width:0}
+  .abody{width:100%;min-width:0;padding-left:10px;padding-right:10px}
+  .abody>* ,.admin-section>*{min-width:0;max-width:100%}
+  .abody .page-card{width:100%;max-width:100%;min-width:0;padding:12px;margin-bottom:10px}
+  .abody .set-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .abody .toolbar{display:flex;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
+  .abody .toolbar>*{flex:1 1 140px!important;width:auto;max-width:100%;min-width:0}
+  .abody input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .abody select,.abody textarea{width:100%;max-width:100%;min-width:0;font-size:16px}
+  .abody button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .abody button.primary,.abody button.secondary,.abody button.danger,.abody .mini{min-height:44px;height:auto;padding:10px 12px}
+  .abody .admin-row{width:100%;min-width:0;flex-direction:column;align-items:stretch;overflow:visible}
+  .abody .admin-row>*{max-width:100%;min-width:0}
+  .abody .mini-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin:0}
+  .abody .mini-actions .mini{width:100%;min-width:0;padding:8px 3px}
+  .abody .quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .abody .quick-actions>*{flex:1 1 140px;min-width:0}
+  .abody .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .abody .dash-grid .stat{min-width:0;padding:12px 9px}
+  .abody .dash-grid .stat b{font-size:20px}
+  .abody table{display:block;width:100%;max-width:100%;overflow-x:auto}
+  .chat-admin{width:100%;min-width:0;height:calc(100dvh - 150px);height:calc(100vh - 150px);min-height:360px}
+  .chat-side,.chat-window{width:100%;min-width:0;min-height:0}
+  .chat-side{overflow:hidden}
+  .chat-users{flex:1;min-height:0;overflow-y:auto}
+  #bcText{width:100%;min-height:72px}
+  #bcPhotoBtn,#bcSend{flex:1 1 120px;width:auto}
+  #chatFilterAll,#chatFilterUnread{flex:1 1 0;min-width:0}
+  .chat-compose{gap:6px;padding:8px}
+  .chat-compose input{width:0;min-width:0;flex:1 1 auto;padding:11px 10px}
+  .chat-compose .primary{width:44px;min-width:44px;flex:0 0 44px;padding:0}
+  .chat-head{min-width:0}
+  .chat-head .grow{min-width:0;overflow:hidden}
+  .messages{min-width:0;padding:9px}
+  .qe-ov{padding:6px}
+  .qe-box{width:100%;max-width:100%;max-height:calc(100dvh - 12px)}
+  #himPushSetup{right:10px!important;bottom:calc(82px + var(--safe-b))!important;max-width:calc(100vw - 20px)}
+}
+@media (max-width:380px){
+  .abody{padding-left:8px;padding-right:8px}
+  .abody .page-card{padding:10px}
+  .abody .dash-grid{grid-template-columns:1fr}
+  .abody .mini-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin .topbar{padding-left:8px;padding-right:8px}
+  .chat-admin{height:calc(100dvh - 142px);height:calc(100vh - 142px)}
+}
+
+/* Keep the final Settings account card reachable above the fixed mobile admin bar; prevent clipped controls. */
+@media(max-width:720px){
+  .abody{padding-bottom:calc(170px + var(--safe-b))!important;overflow:visible}
+  .admin-section#sec-settings{padding-bottom:calc(100px + var(--safe-b));scroll-margin-bottom:calc(120px + var(--safe-b))}
+  #sec-settings .set-grid,#sec-settings .set-grid>div{min-width:0;overflow:visible}
+  #sec-settings .page-card:last-child{margin-bottom:24px}
+  .abody button:not([hidden]){visibility:visible;max-width:100%;white-space:normal}
+  .abody .toolbar,.abody .quick-actions,.abody .mini-actions{overflow:visible}
+}
+@media(max-width:380px){.abody{padding-bottom:calc(185px + var(--safe-b))!important}}
+</style><!-- VIP + login stability build -->
+</head>
+<body><div class="admin">
+<header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"><svg class="svg-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="brand"><img src="icons/him-apps-bear.svg?v=3" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-apps-bear.svg?v=3'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='https://himapps000122.vercel.app/'" aria-label="Open User App">🏠</button></div></header>
+
+<div id="login" class="login-page" style="min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)"><div class="login-card"><img src="icons/him-apps-bear.svg?v=3" alt=""><h1>Admin Panel</h1><p>Enter admin password</p><form id="adminLogin" autocomplete="off" ><div class="field"><input id="apw" type="password" required placeholder="Admin password" autocomplete="current-password"></div><button class="primary" type="submit">Login</button></form></div></div>
+<div id="panel" style="display:none">
+<nav class="atabs" id="atabs" aria-label="Admin sections"></nav>
+<div class="abody">
+
+<div class="admin-section active" id="sec-dashboard">
+  <div class="dash-grid" id="dashGrid"></div>
+  <div class="page-card"><h2>Quick actions</h2><div class="quick-actions"><button class="primary" type="button" data-go="modapks"></button><button class="secondary" type="button" data-go="chat"></button></div></div>
+  <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
+</div>
+
+  <div class="admin-section" id="sec-users">
+  <div class="page-card">
+    <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
+    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
+    <div id="users" class="admin-list"><div class="skel"></div></div>
+  </div>
+</div>
+
+  <div class="admin-section" id="sec-accounts"><div class="set-grid">
+  <div class="page-card"><h2>🔑 Create a new Gmail / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
+  <div class="field"><label>Gmail</label><input id="accId" type="email" required maxlength="50" autocapitalize="off" placeholder="yourname@gmail.com"></div>
+  <div class="field"><label>Password</label><div style="display:flex;gap:8px"><input id="accPw" required maxlength="64"><button type="button" class="secondary" id="accGen" style="width:auto;flex-shrink:0">Auto</button></div></div>
+  <button class="primary" type="submit" id="accBtn">Create account / Reset password</button></form>
+  <div id="accOut"></div></div>
+</div></div>
+
+<div class="admin-section" id="sec-security">
+  <div class="page-card" id="secLock"><h2>🛡️ Security Centre</h2>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 12px">Login sessions, IP addresses and failed logins are protected by a second, separate password (<b>SEC_VIEW_PASSWORD</b> environment variable). It is never saved in the browser and locks again after 5 minutes of inactivity.</p>
+    <form id="secUnlockForm" autocomplete="off"><div class="field"><input id="secPass" type="password" placeholder="Security password" required maxlength="200" autocomplete="off"></div><button class="primary" type="submit" id="secUnlockBtn">Unlock</button></form></div>
+  <div id="secBody" style="display:none">
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+      <button class="mini" type="button" data-sv="sessions">User sessions</button>
+      <button class="mini secondary" type="button" data-sv="attempts">Failed logins</button>
+      <button class="mini secondary" type="button" data-sv="ips">Blocked IPs</button>
+      <button class="mini secondary" type="button" data-sv="admins">Admin logins</button>
+      <button class="mini secondary" type="button" id="secRefresh">Refresh</button>
+      <button class="mini secondary" type="button" id="secRelock">Lock</button>
+    </div>
+    <div class="page-card"><div id="secInfo" style="color:var(--muted);font-size:12px;margin-bottom:10px"></div><div id="secList" class="admin-list"></div></div>
+  </div>
+</div>
+<div class="admin-section" id="sec-group"><div class="page-card">
+ <h2>👥 GROUP DISCUSS</h2><p style="color:var(--muted);font-size:12px">Shared room — all users can read and discuss. Only OWNER / ADMIN tagged users can post links.</p>
+ <div class="messages" id="adminGroupMessages" style="height:min(58vh,560px);min-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0"></div>
+ <div class="chat-compose"><button class="icon-btn" id="adminGroupPhotoBtn" type="button" aria-label="Attach photo">📷</button><input id="adminGroupPhoto" type="file" accept="image/*" hidden><input id="adminGroupText" type="text" maxlength="4000" placeholder="Message the whole group…"><button class="primary" id="adminGroupSend" type="button">Send</button></div>
+ <small id="adminGroupStatus" style="color:var(--muted);display:block;margin-top:7px">Latest 100 messages</small>
+</div></div>
+<div class="admin-section" id="sec-chat"><div class="chat-admin" id="chatWrap">
+  <div class="chat-side"><h2>Conversations</h2>
+    <div class="page-card" style="margin:10px;padding:10px">
+      <b style="font-size:13px">Broadcast to all users</b>
+      <textarea id="bcText" rows="2" maxlength="2000" placeholder="Write a message for everyone…" style="width:100%;margin:8px 0"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="mini secondary" id="bcPhotoBtn" type="button">📷 Add photo</button><input id="bcPhoto" type="file" accept="image/*" hidden>
+        <small id="bcPhotoName" style="color:var(--muted)"></small>
+        <button class="mini primary" id="bcSend" type="button">Send to all</button>
+      </div><small id="bcStatus" style="display:block;color:var(--muted);margin-top:6px"></small>
+    </div>
+    <div style="display:flex;gap:7px;padding:0 10px 8px">
+      <button class="mini primary" id="chatFilterAll" type="button">All chats</button>
+      <button class="mini secondary" id="chatFilterUnread" type="button">Unread <span id="chatUnreadCount">0</span></button>
+    </div>
+    <div class="chat-users" id="chatUsers"></div></div>
+  <div class="chat-window">
+    <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
+    <div id="chatBox">
+      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+      <div class="messages" id="adminMessages"></div>
+      <div class="replybar" id="adminReplyBar" style="display:none;padding:7px 12px;background:var(--surface2);font-size:12px;align-items:center;gap:8px"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="adminReplyText"></span><button class="icon-btn" id="adminReplyCancel" type="button" aria-label="Cancel reply">×</button></div>
+      <div class="photo-pending" id="adminPhotoPending" style="display:none;padding:7px 12px;color:var(--muted);font-size:12px"><span id="adminPhotoName"></span><button class="icon-btn" id="adminPhotoCancel" type="button">×</button></div>
+      <div class="chat-compose"><button class="icon-btn" id="adminPhotoBtn" type="button" aria-label="Attach photo">📷</button><input id="adminPhoto" type="file" accept="image/*" hidden><input id="adminText" placeholder="Type a message…" autocomplete="off"><button class="primary" id="adminSend" type="button" aria-label="Send"></button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="admin-section" id="sec-modapks">
+<div class="page-card"><h2 id="apkFormTitle">Add Mod APK</h2><form id="apkForm">
+<div class="field"><label>Name *</label><input id="apkName" required maxlength="80" placeholder="App name"></div>
+<div class="field"><label>Logo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
+<div class="field"><label>Or logo link</label><div class="icon-prev"><img id="apkPrev" src="icons/him-apps-bear.svg?v=3" alt=""><input id="apkImg" placeholder="https://... (optional)" style="flex:1;min-width:0"></div></div>
+<div class="field"><label>Link *</label><input id="apkUrl" required placeholder="https://... (opens in Chrome)"></div>
+<div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
+<div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div>
+<div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
+<button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
+</form></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+</div>
+<div class="admin-section" id="sec-vip">
+<div class="page-card">
+<h2>👑 VIP Management</h2>
+<p style="color:var(--muted);font-size:12px;line-height:1.6">VIP ka poora control server/database se manage hota hai. Browser/localStorage sirf UI ke liye hai.</p>
+</div>
+<div class="page-card">
+<h2>💳 Payment System</h2>
+<form id="vipPayForm">
+<div class="set-grid">
+<div class="field"><label>Payment Method</label><select id="vipPayMethod" class="search"><option value="bank">Bank Account</option><option value="qr">QR Code</option><option value="both">Bank Account + QR Code</option></select></div>
+<div class="field"><label>Bank Name</label><input id="vipBank" maxlength="100"></div>
+<div class="field"><label>Account Holder</label><input id="vipHolder" maxlength="100"></div>
+<div class="field"><label>Account Number</label><input id="vipAccount" maxlength="40"></div>
+<div class="field"><label>IFSC</label><input id="vipIfsc" maxlength="30"></div>
+<div class="field"><label>QR Code — upload from gallery</label><input id="vipQrFile" type="file" accept="image/*"></div>
+<div class="field"><label>Or QR Code image link</label><input id="vipQrUrl" type="url" placeholder="https://..."></div>
+<div class="field"><label>Instructions</label><input id="vipPayInstructions" maxlength="500"></div>
+</div>
+<small style="display:block;color:var(--muted);font-size:11px;margin-top:6px">Bank Account, QR Code, ya dono me se koi ek choose karein. User ko wahi payment option dikhega.</small>
+<button class="primary" type="submit">Save Payment Settings</button>
+</form>
+</div>
+<div class="page-card">
+<h2>📦 Subscription Plans</h2>
+<form id="vipSubForm">
+<input id="vipSubId" type="hidden">
+<div class="set-grid">
+<div class="field"><label>Plan Name *</label><input id="vipSubName" required maxlength="80" placeholder="e.g. Monthly VIP"></div>
+<div class="field"><label>Price (₹) *</label><input id="vipSubPrice" required type="number" min="1" max="1000000"></div>
+<div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option></select></div>
+<div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipSubDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipSubValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
+<div class="field" id="vipSubApkWrap"><label>VIP Site / Batch</label><select id="vipSubApk" class="search"></select></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="vipSubActive" type="checkbox" checked style="width:auto"> Active</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="vipSubSave">Add Subscription</button><button class="secondary" type="button" id="vipSubCancel" hidden>Cancel edit</button></div>
+</form>
+<div id="vipPlansList" class="admin-list" style="margin-top:14px"></div>
+</div>
+<div class="page-card">
+<h2>🔑 Generate VIP Key</h2>
+<p style="color:var(--muted);font-size:12px;line-height:1.6;margin-top:0">Key banate waqt subscription select nahi karna hai. Site, validity, users aur platform yahin choose karein.</p>
+<div class="set-grid">
+<div class="field"><label>Unlocks Site</label><select id="vipGenerateScope" class="search"><option value="all">All VIP Sites</option></select></div>
+<div class="field" id="vipGenerateSiteWrap" style="display:none"><label>VIP Site</label><select id="vipGenerateApk" class="search"></select></div>
+<div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipGenerateDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipGenerateValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
+<div class="field"><label>How many users can use it</label><input id="vipGenerateUsers" type="number" min="1" max="10000" value="1"></div>
+<div class="field"><label>Platform</label><select id="vipGeneratePlatform" class="search"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select></div>
+<div class="field"><label>Security Password</label><input id="vipGenerateSecret" type="password" autocomplete="off" placeholder="Enter Security Centre password"></div>
+</div>
+<button class="primary" id="vipGenerate" type="button">Generate VIP Key</button>
+<div id="vipResult" style="display:none;margin-top:12px"></div>
+<p style="color:var(--muted);font-size:11.5px;margin-top:9px">1 user par set karne par first successful use ke baad key consumed ho jayegi. Zyada users choose karne par utni successful redemptions tak chalegi. Validity khatam hote hi expire.</p>
+</div>
+<div class="page-card">
+<h2>🗝️ Generated Keys</h2>
+<div id="vipCodesList" class="admin-list"></div>
+</div>
+<div class="page-card">
+<h2>👤 VIP Redemptions / Users</h2>
+<p style="color:var(--muted);font-size:12px">Kis user ne kaunsi VIP key use ki, plan, site aur expiry yahan dikhegi.</p>
+<div id="vipRedemptionsList" class="admin-list"></div>
+</div>
+<div class="page-card">
+<h2>🧾 Payment Verification Requests</h2>
+<p style="color:var(--muted);font-size:12px">User ke uploaded payment screenshots yahan saved rahenge. Screenshot verify karke isi card se plan ke according VIP Key generate karein.</p>
+<div id="vipRequestsList" class="admin-list"></div>
+</div>
+</div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/*,.gif,image/gif"></div><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+
+<div class="admin-section" id="sec-analysis">
+  <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
+  <div class="page-card"><h2>Ratings &amp; Reviews</h2><div id="ratings" class="admin-list"></div></div>
+</div>
+
+<div class="admin-section" id="sec-activity"><div class="page-card"><h2>Daily Activity</h2>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini secondary" id="actPrev" type="button" aria-label="Previous day">◀</button>
+    <input class="search" id="actDate" type="date" style="max-width:170px;flex:0 1 170px">
+    <button class="mini secondary" id="actNext" type="button" aria-label="Next day">▶</button>
+    <button class="mini secondary" id="actToday" type="button">Aaj</button>
+  </div>
+  <div class="stat-grid" id="actStats" style="margin:12px 0"></div>
+  <div id="actChart" style="margin-bottom:14px"></div>
+  <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+    <button class="mini" id="actTabCame" type="button">Visited</button>
+    <button class="mini secondary" id="actTabNot" type="button">Not visited</button>
+    <select class="search" id="actGap" style="max-width:150px;flex:0 1 150px"><option value="0">All</option><option value="3">Absent 3+ days</option><option value="7">Absent 7+ days</option><option value="30">Absent 30+ days</option></select>
+    <input class="search" id="actSearch" placeholder="Search name / Gmail…" style="flex:1;min-width:120px">
+  </div>
+  <div id="actList" class="admin-list" style="margin-top:10px"></div>
+  <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
+</div></div>
+
+<div class="admin-section" id="sec-testseries">
+<div class="page-card"><h2>🧪 Test Series Manager</h2><p style="color:var(--muted);font-size:12px">Manage classes, subjects, subcategories and objective tests. Changes publish to the User App.</p>
+<div class="field"><label>Edit an existing class / series</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tsSeriesExisting" class="search" style="flex:1;min-width:150px"></select><button class="secondary" id="tsSeriesLoad" type="button">Load / Edit</button><button class="danger" id="tsSeriesDelete" type="button">Delete</button></div></div>
+<div class="set-grid"><div class="field"><label>Class key (e.g. 12)</label><input id="tsClassKey" maxlength="20" placeholder="12"></div><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="Class 12th"></div></div>
+<div class="set-grid"><div class="field"><label>Subjects</label><textarea id="tsSubjects" rows="4" placeholder="hindi:Hindi; english:English; physics:Physics"></textarea><small style="color:var(--muted)">Format: subjectKey:Subject Name; next subject</small></div><div class="field"><label>Categories</label><textarea id="tsCategories" rows="4" placeholder="hindi=poetry:Poetry,prose:Prose; english=grammar:Grammar"></textarea><small style="color:var(--muted)">Format: subjectKey=categoryKey:Category Name,...</small></div><div class="field"><label>Subcategories</label><textarea id="tsSubcategories" rows="4" placeholder="hindi/poetry=chapter1:Chapter 1,chapter2:Chapter 2"></textarea><small style="color:var(--muted)">Format: subjectKey/categoryKey=subKey:Subcategory Name,...</small></div></div><button class="secondary" id="tsSaveSeries" type="button">Save class / subjects / categories</button></div>
+<div class="page-card"><h2 id="tsFormTitle">Add objective test</h2><div class="set-grid"><div class="field"><label>Class</label><select id="tsClass"></select></div><div class="field"><label>Subject</label><select id="tsSubject"></select></div><div class="field"><label>Category</label><select id="tsCategory"><option value="">No category</option></select></div><div class="field"><label>Subcategory</label><select id="tsSub"><option value="">No subcategory</option></select></div><div class="field"><label>Test / Chapter name</label><input id="tsChapter" maxlength="90" placeholder="Brahmastra - Objective Test"></div><div class="field"><label>Time (minutes)</label><input id="tsDuration" type="number" min="1" max="600" value="60"></div><div class="field"><label>Questions file</label><input id="tsFile" type="file" accept=".json,.txt,.csv,.tsv,.html,.htm,.php,.js,.md"></div></div>
+<div class="field"><label>Or paste question data</label><textarea id="tsQuestions" rows="7" placeholder="Q1. ...&#10;A) ...&#10;B) ...&#10;Answer: A"></textarea></div><div id="tsPreview" style="color:var(--muted);font-size:12px;margin:8px 0">Choose a file or paste questions. Preview will be checked before saving.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="tsSaveTest" type="button">Save test</button><button class="secondary" id="tsCancelEdit" type="button" hidden>Cancel edit</button><button class="secondary" id="tsRefresh" type="button">Refresh list</button></div></div>
+<div class="page-card"><h2>Bulk add tests</h2><p style="color:var(--muted);font-size:12px">Import up to 100 tests in one go. JSON format: { "tests": [ { "cls":"12", "subject":"hindi", "category":"poetry", "subcategory":"chapter1", "chapter":"Chapter name", "duration":60, "questions":[{"q":"Question","o":["A","B","C","D"],"a":0}] } ] }</p><div class="field"><label>Bulk JSON file</label><input id="tsBulkFile" type="file" accept=".json,.txt"></div><div class="field"><label>Or paste bulk JSON</label><textarea id="tsBulkData" rows="7" placeholder='{"tests":[{"cls":"12","subject":"hindi","category":"poetry","subcategory":"chapter1","chapter":"Chapter 1","duration":60,"questions":[{"q":"Question?","o":["A","B","C","D"],"a":0}]}]}'></textarea></div><div id="tsBulkPreview" style="color:var(--muted);font-size:12px;margin:8px 0">No bulk file selected.</div><button class="primary" id="tsBulkSave" type="button">Import all tests</button></div>
+<div class="page-card"><h2>Existing tests <span id="tsCount" style="color:var(--muted);font-weight:400"></span></h2><input class="search" id="tsSearch" placeholder="Search tests..." style="margin-bottom:10px"><div id="tsList" class="admin-list"><div class="skel"></div></div></div></div></div>
+
+<div class="admin-section" id="sec-settings"><div class="set-grid">
+  <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
+  <div>
+  <div class="page-card"><h2>🔔 Admin Activity Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
+  <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
+  <div class="page-card"><h2>Telegram Join Popup</h2>  <form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div>
+  <div class="field"><label>Telegram link</label><input id="jpUrl" placeholder="https://t.me/..."></div>
+  <div class="field"><label>Title</label><input id="jpTitle" maxlength="60"></div>
+  <div class="field"><label>Message</label><textarea id="jpText" rows="2" maxlength="160"></textarea></div>
+  <button class="primary" type="submit">Save popup</button></form></div>
+  <div class="page-card"><h2>Account</h2><button class="danger" style="width:100%" id="logoutBtn" type="button"></button></div></div>
+</div></div>
+
+</div></div></div>
+<div class="adm-ov" id="admOv"></div><nav class="adm-bar" id="admBar" aria-label="Quick navigation"></nav>
+<div id="toast"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+
+const $=id=>document.getElementById(id);
+
+// Attach the login handler FIRST, before any other admin-panel startup code.
+// If a later UI module fails during startup, the browser must never fall back to a normal form submit/reload.
+$("adminLogin").addEventListener("submit",async e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  const btn=e.currentTarget.querySelector("button");
+  if(btn)btn.disabled=true;
+  try{
+    const r=await apiPost("/api/login",{password:$("apw").value.trim()});
+    if(r.ok)await enterPanel(r.exp);
+    else if(r.status===429||r.error==="locked")toast("🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait),"error");
+    else if(r.error==="bad")toast(r.wait?"🔒 Locked for "+fmtWait(r.wait):"Wrong password","error");
+    else if(r.error==="vpn_blocked")toast("🚫 VPN / Proxy / Tor access is blocked","error");
+    else if(r.error==="ip_blocked"||r.error==="ip_not_allowed")toast("🚫 This network is not allowed","error");
+    else if(r.status===503)toast("Server not configured: "+(r.error||""),"error");
+    else if(r.error==="server")toast("Server/Firebase configuration error. Check Vercel Function Logs.","error");
+    else if(r.error==="bad_origin")toast("Login request blocked: open the official Admin domain.","error");
+    else toast("Login failed ("+(r.status||"network error")+"): "+(r.error||"Please retry"),"error");
+  }catch(err){
+    console.error("Admin login failed:",err);
+    toast("Admin panel could not start: "+(err&&err.message||"unknown error"),"error",10000);
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+},true);
+
+// Theme setup runs only after the login submit handler is safely attached.
+try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
+// Initialize dashboard module data before any startup/login callback can render the dashboard.
+let modData={apks:{}};
+
+/* ---------- static icons ---------- */
+$("atabs").innerHTML=TABS.map(([k,l,i])=>`<button class="atab${k==="dashboard"?" active":""}" data-tab="${k}" type="button">${icon(i,17)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge" hidden>0</i>':""}</button>`).join("");
+$("emptyIco").innerHTML=icon("chat",34);
+$("admMenu").innerHTML=icon("menu",20);
+$("admBar").innerHTML=[["dashboard","Home","home"],["users","Users","users"],["modapks","APKs","android"],["chat","Chat","chat"],["group","Group","users"],["more","More","menu"]].map(([k,l,i])=>`<button type="button" data-tab="${k}" class="${k==="dashboard"?"active":""}">${icon(i,20)}<span>${l}</span>${k==="chat"?'<i class="tab-badge" id="chatBadge2" hidden>0</i>':""}</button>`).join("");
+$("admMenu").onclick=()=>admDrawer(!document.documentElement.classList.contains("adm-drawer"));
+$("admOv").onclick=()=>admDrawer(false);
+$("admBar").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(b.dataset.tab==="more")admDrawer(true);else setTab(b.dataset.tab)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")admDrawer(false)});
+$("adminSend").innerHTML=icon("send",17);
+$("delChat").innerHTML=icon("trash",17);
+$("logoutBtn").innerHTML=icon("logout",17)+" Logout";
+$("siU").innerHTML=icon("users",20);$("siC").innerHTML=icon("chat",20);$("siR").innerHTML=icon("star",20);
+
+const TAB_NAME=Object.fromEntries(TABS.map(x=>[x[0],x[1]]));
+function admDrawer(open){document.documentElement.classList.toggle("adm-drawer",!!open)}
+function setTab(t){
+  if(window._lazyLoad)_lazyLoad(t);
+  admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
+  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat","group"].includes(t))));
+  scrollTo(0,0);
+  if(t==="dashboard")try{renderDash()}catch(e){}
+  if(t==="activity"&&typeof renderActivity==="function")setTimeout(()=>{try{renderActivity()}catch(e){}},0);
+  document.querySelectorAll(".atab").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
+  document.querySelectorAll(".admin-section").forEach(x=>x.classList.toggle("active",x.id==="sec-"+t));
+}
+$("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
+
+
+/* ---------- Test Series manager ---------- */
+let tsAdminData={tests:{},series:{}},tsEditId=null;
+const tsDefault={"10":{label:"Class 10th",subjects:[{key:"science",name:"Science"},{key:"sst",name:"Social Science"},{key:"hindi",name:"Hindi"},{key:"sanskrit",name:"Sanskrit"},{key:"math",name:"Math"}]},"12":{label:"Class 12th",subjects:[{key:"hindi",name:"Hindi"},{key:"english",name:"English"},{key:"math",name:"Math"},{key:"physics",name:"Physics"},{key:"chemistry",name:"Chemistry"},{key:"biology",name:"Biology"}]}};
+function tsAdminSeries(){const all=JSON.parse(JSON.stringify(tsDefault));Object.entries(tsAdminData.series||{}).forEach(([k,s])=>{if(!s||s.deleted){delete all[k];return;}let raw=s.subjects;if(raw&&!Array.isArray(raw))raw=Object.values(raw);if(Array.isArray(raw))all[k]={label:s.label||k,subjects:raw.filter(x=>x&&x.key&&x.name)};});return all;}
+function tsCategoriesFor(subject){
+  if(subject&&Array.isArray(subject.categories))return subject.categories;
+  return subject&&Array.isArray(subject.subs)?subject.subs.map(x=>({key:x.key,name:x.name,subs:[]})):[];
+}
+function tsFillSubcategorySelector(selected){
+  const all=tsAdminSeries(),series=all[$("tsClass").value],subject=(series&&series.subjects||[]).find(x=>x.key===$("tsSubject").value),cat=tsCategoriesFor(subject).find(x=>x.key===$("tsCategory").value),sel=$("tsSub"),subs=cat&&Array.isArray(cat.subs)?cat.subs:[];
+  const old=selected!==undefined?selected:sel.value;
+  sel.innerHTML='<option value="">No subcategory</option>'+subs.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.name)+'</option>').join("");
+  if(old&&subs.some(x=>x.key===old))sel.value=old;
+}
+function tsFillCategorySelectors(selectedCategory,selectedSubcategory){
+  const all=tsAdminSeries(),series=all[$("tsClass").value],subject=(series&&series.subjects||[]).find(x=>x.key===$("tsSubject").value),cats=tsCategoriesFor(subject),sel=$("tsCategory"),old=selectedCategory!==undefined?selectedCategory:sel.value;
+  sel.innerHTML='<option value="">No category</option>'+cats.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.name)+'</option>').join("");
+  if(old&&cats.some(x=>x.key===old))sel.value=old;
+  tsFillSubcategorySelector(selectedSubcategory);
+}
+function tsFillSelectors(){
+  const all=tsAdminSeries(),cl=$("tsClass"),su=$("tsSubject"),oldClass=cl.value;
+  cl.innerHTML=Object.entries(all).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v.label)+' ('+esc(k)+')</option>').join("");
+  if(all[oldClass])cl.value=oldClass;
+  function subjects(){const a=tsAdminSeries(),v=a[cl.value],prior=su.value;su.innerHTML=(v?v.subjects:[]).map(x=>'<option value="'+esc(x.key)+'">'+esc(x.name)+'</option>').join("");if(v&&v.subjects.some(x=>x.key===prior))su.value=prior;tsFillCategorySelectors("","");}
+  cl.onchange=subjects;su.onchange=()=>tsFillCategorySelectors("","");$("tsCategory").onchange=()=>tsFillSubcategorySelector("");
+  subjects();
+}
+function tsFillSeriesManager(){
+  const el=$("tsSeriesExisting"),all=tsAdminSeries(),old=el.value;
+  el.innerHTML=Object.entries(all).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v.label)+' ('+esc(k)+')</option>').join("");
+  if(all[old])el.value=old;
+}
+function tsSeriesText(series){
+  return (series.subjects||[]).map(x=>x.key+":"+x.name).join("; ");
+}
+function tsCategoryText(series){
+  return (series.subjects||[]).filter(x=>(x.categories||x.subs||[]).length).map(x=>x.key+"="+(x.categories||x.subs||[]).map(y=>y.key+":"+y.name).join(",")).join("; ");
+}
+function tsSubcategoryText(series){
+  return (series.subjects||[]).flatMap(x=>(x.categories||[]).filter(c=>(c.subs||[]).length).map(c=>x.key+"/"+c.key+"="+c.subs.map(y=>y.key+":"+y.name).join(","))).join("; ");
+}
+function tsParsePairs(raw,sep){
+  return String(raw||"").split(";").map(part=>{const i=part.indexOf(sep);if(i<1)return null;return{left:part.slice(0,i).trim().toLowerCase(),right:part.slice(i+1).split(",").map(v=>{const p=v.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim()};}).filter(x=>x.key&&x.name)};}).filter(Boolean);
+}
+function tsParseSubjects(raw){
+  return String(raw||"").split(";").map(part=>{const p=part.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim(),emoji:"📚",color:"#5B7CFA",categories:[],subs:[]};}).filter(x=>x.key&&x.name);
+}
+function tsApplyCategories(subjects,categoryRaw,subcategoryRaw){
+  const byKey=Object.fromEntries(subjects.map(x=>[x.key,x]));
+  tsParsePairs(categoryRaw,"=").forEach(p=>{const subject=byKey[p.left];if(subject)subject.categories=p.right.map(x=>({key:x.key,name:x.name,subs:[]}));});
+  const byPath={};subjects.forEach(x=>(x.categories||[]).forEach(c=>byPath[x.key+"/"+c.key]=c));
+  tsParsePairs(subcategoryRaw,"=").forEach(p=>{const cat=byPath[p.left];if(cat)cat.subs=p.right;});
+  subjects.forEach(x=>{x.subs=(x.categories||[]).map(c=>({key:c.key,name:c.name}));});
+  return subjects;
+}
+async function tsAdminRequest(method,body){if(method==="GET"){const r=await fetch("/api/test-series",{credentials:"same-origin",cache:"no-store"}),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"Could not load tests");return j;}const j=await apiPost("/api/test-series",body);if(!j.ok)throw new Error(j.error||"Save failed");return j;}
+function tsRenderList(){const q=$("tsSearch").value.trim().toLowerCase(),rows=Object.entries(tsAdminData.tests||{}).filter(([id,t])=>t&&t.cls&&((t.chapter||"")+" "+t.cls+" "+t.subject+" "+id).toLowerCase().includes(q)).sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));$("tsCount").textContent="("+rows.length+")";$("tsList").innerHTML=rows.length?rows.map(([id,t])=>'<div class="admin-row" style="display:block"><b>'+esc(t.chapter||"Untitled")+'</b> '+(t.active===false?'<span class="tag-blocked">HIDDEN</span>':'<span style="color:var(--success)">LIVE</span>')+'<small style="display:block;color:var(--muted);margin:4px 0">'+esc((tsAdminSeries()[t.cls]||{label:t.cls}).label)+' / '+esc(t.subject)+(t.sub?' / '+esc(t.sub):'')+' · '+(t.count||0)+' questions · '+(t.duration||t.count||0)+' min · ID '+esc(id)+'</small><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini secondary" data-tsact="edit" data-id="'+esc(id)+'">Edit</button><button class="mini secondary" data-tsact="toggle" data-id="'+esc(id)+'">'+(t.active===false?'Publish':'Hide')+'</button><button class="mini danger" data-tsact="delete" data-id="'+esc(id)+'">Delete</button></div></div>').join(""):'<div class="empty">No tests found. Add the first objective test above.</div>';}
+async function tsLoadAdmin(){ $("tsList").innerHTML='<div class="skel"></div>';const j=await tsAdminRequest("GET");tsAdminData={tests:j.tests||{},series:j.series||{}};tsFillSelectors();tsFillSeriesManager();tsRenderList();}
+function tsResetEditor(){tsEditId=null;$("tsFormTitle").textContent="Add objective test";$("tsSaveTest").textContent="Save test";$("tsCancelEdit").hidden=true;$("tsChapter").value="";$("tsCategory").value="";$("tsSub").value="";$("tsDuration").value="60";$("tsFile").value="";$("tsQuestions").value="";$("tsPreview").textContent="Choose a file or paste questions. Preview will be checked before saving.";}
+$("tsSaveSeries").onclick=async()=>{try{const key=$("tsClassKey").value.trim(),label=$("tsClassLabel").value.trim();if(!key||!label)throw new Error("Enter class key and class name");const subjects=tsApplyCategories(tsParseSubjects($("tsSubjects").value),$("tsCategories").value,$("tsSubcategories").value);if(!subjects.length)throw new Error("Add at least one subject");await tsAdminRequest("POST",{action:"saveSeries",key,label,subjects});toast("Class, subjects and categories saved ✓");await tsLoadAdmin();}catch(e){toast(e.message,"error");}};
+$("tsSeriesLoad").onclick=()=>{const key=$("tsSeriesExisting").value,s=tsAdminData.series[key]||tsDefault[key];if(!s)return; $("tsClassKey").value=key;$("tsClassLabel").value=s.label||key;let raw=s.subjects;if(raw&&!Array.isArray(raw))raw=Object.values(raw);const data={subjects:raw||[]};$("tsSubjects").value=tsSeriesText(data);$("tsCategories").value=tsCategoryText(data);$("tsSubcategories").value=tsSubcategoryText(data);$("tsClassKey").focus();toast("Class loaded. Edit subjects and categories separately.");};
+$("tsSeriesDelete").onclick=async()=>{const key=$("tsSeriesExisting").value;if(!key)return;if(!await askConfirm("Delete this class / series?","Its subjects will be hidden from the User App."))return;try{await tsAdminRequest("POST",{action:"deleteSeries",key});toast("Class deleted");await tsLoadAdmin();}catch(e){toast(e.message,"error");}};
+
+$("tsSaveTest").onclick=async()=>{const b=$("tsSaveTest");b.disabled=true;try{const file=$("tsFile").files[0],raw=$("tsQuestions").value.trim();if(!file&&!raw)throw new Error("Select a question file or paste the questions");const source=file?await file.text():raw,parsed=parseQuizFile(source,file?file.name:"questions.txt");if(!parsed.questions||!parsed.questions.length)throw new Error("No valid objective questions found");$("tsPreview").textContent=parsed.questions.length+" valid questions parsed"+(parsed.warnings&&parsed.warnings.length?" · "+parsed.warnings.length+" skipped":"")+". Saving…";await tsAdminRequest("POST",{action:"saveTest",id:tsEditId||"",cls:$("tsClass").value,subject:$("tsSubject").value,category:$("tsCategory").value.trim(),subcategory:$("tsSub").value.trim(),sub:$("tsCategory").value.trim(),chapter:$("tsChapter").value.trim(),duration:$("tsDuration").value,questions:parsed.questions});toast((tsEditId?"Test updated":"Test added")+" ✓ · "+parsed.questions.length+" questions");tsResetEditor();await tsLoadAdmin();}catch(e){$("tsPreview").textContent=e.message;toast(e.message,"error");}b.disabled=false;};
+$("tsBulkFile").onchange=async()=>{const f=$("tsBulkFile").files[0];if(!f)return;try{$("tsBulkData").value=await f.text();const j=JSON.parse($("tsBulkData").value),a=Array.isArray(j)?j:j.tests;if(!Array.isArray(a))throw new Error("JSON must contain a tests array");$("tsBulkPreview").textContent=a.length+" tests ready to import."; }catch(e){$("tsBulkPreview").textContent=e.message;toast(e.message,"error");}};
+$("tsBulkSave").onclick=async()=>{const b=$("tsBulkSave");b.disabled=true;try{const j=JSON.parse($("tsBulkData").value),tests=Array.isArray(j)?j:j.tests;if(!Array.isArray(tests)||!tests.length)throw new Error("No tests found in bulk JSON");$("tsBulkPreview").textContent="Importing "+tests.length+" tests…";const out=await tsAdminRequest("POST",{action:"saveBulkTests",tests});toast(out.count+" tests imported ✓");$("tsBulkData").value="";$("tsBulkFile").value="";$("tsBulkPreview").textContent=out.count+" tests imported successfully.";await tsLoadAdmin();}catch(e){$("tsBulkPreview").textContent=e.message;toast(e.message,"error");}finally{b.disabled=false;}};
+$("tsCancelEdit").onclick=tsResetEditor;$("tsRefresh").onclick=()=>tsLoadAdmin().catch(e=>toast(e.message,"error"));$("tsSearch").oninput=tsRenderList;
+$("tsFile").onchange=async()=>{const f=$("tsFile").files[0];if(!f)return;try{const p=parseQuizFile(await f.text(),f.name);$("tsPreview").textContent=p.questions.length+" valid questions"+(p.warnings&&p.warnings.length?" · "+p.warnings.length+" skipped":"")+". Review answers before saving.";$("tsQuestions").value=JSON.stringify(p.questions,null,2);}catch(e){$("tsPreview").textContent=e.message;toast(e.message,"error");}};
+$("tsList").onclick=async e=>{const b=e.target.closest("[data-tsact]");if(!b)return;const id=b.dataset.id,act=b.dataset.tsact;try{if(act==="edit"){const r=await fetch("/api/test-series?id="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),x=await r.json();if(!r.ok||!x.ok)throw new Error(x.error||"Could not open test");$("tsClass").value=x.meta.cls;tsFillSelectors();$("tsSubject").value=x.meta.subject;tsFillCategorySelectors(x.meta.category||x.meta.sub||"",x.meta.subcategory||"");$("tsChapter").value=x.meta.chapter||"";$("tsDuration").value=x.meta.duration||60;$("tsQuestions").value=JSON.stringify(x.questions||[],null,2);$("tsFile").value="";tsEditId=id;$("tsFormTitle").textContent="Edit objective test";$("tsSaveTest").textContent="Save changes";$("tsCancelEdit").hidden=false;$("tsPreview").textContent=(x.questions||[]).length+" questions loaded for editing";document.getElementById("sec-testseries").scrollIntoView({behavior:"smooth"});}else if(act==="toggle"){await tsAdminRequest("POST",{action:"toggle",id});toast("Test status updated ✓");await tsLoadAdmin();}else if(act==="delete"){if(!await askConfirm("Delete this test?","Questions, scores and reports for this test will also be deleted."))return;await tsAdminRequest("POST",{action:"delete",id});toast("Test deleted ✓");await tsLoadAdmin();}}catch(err){toast(err.message,"error");}};
+
+async function adminDataGet(node,id){
+  const params=new URLSearchParams({node});if(id)params.set('id',id);
+  const r=await fetch('/api/admin-data?'+params.toString(),{credentials:'same-origin',cache:'no-store'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error([j.error,j.detail].filter(Boolean).join(': ')||('Could not load '+node+' (HTTP '+r.status+')'));
+  if(node==='users'){
+    const merged=Object.assign({},j.accounts||{});
+    Object.entries(j.users||{}).forEach(([k,v])=>merged[k]=Object.assign({},merged[k]||{},v||{}));
+    const clean={};Object.entries(merged).forEach(([k,v])=>{if(!v||typeof v!=='object')return;clean[k]={name:v.name||k,gmail:v.gmail||v.email||(String(v.userId||'').includes('@')?v.userId:''),loginId:v.loginId||v.gmail||v.email||v.userId||k,userId:v.userId||k,firstSeen:v.firstSeen||v.createdAt||'',lastSeen:v.lastSeen||'',days:v.days||{},blocked:v.blocked===true};});return clean;
+  }
+  if(node==='chats')return j.chats||{};
+  if(node==='vip')return j;
+  if(node==='ratings')return j.ratings||{};
+  if(node==='settings')return j.settings||{};
+  return j.data||{};
+}
+async function adminDataPost(body){
+  const r=await fetch('/api/admin-data',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('Admin data update failed (HTTP '+r.status+')'));return j;
+}
+async function safe(fn,fallback=null,timeout=9000){
+  try{return await withTimeout(Promise.resolve().then(fn),timeout)}
+  catch(err){console.error("Admin load error:",err);return fallback}
+}
+async function uploadImg(file){
+  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  return await uploadImageFile(file);
+}
+async function adminLogout(){
+  try{await apiPost("/api/logout",{})}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}
+  sessionStorage.removeItem("him_admin_exp");location.replace("/");
+}
+async function enterPanel(exp){
+  const t=await apiPost("/api/token",{});
+  if(!t.ok||!t.token)throw new Error("Admin session token API failed ("+(t.status||"network")+"): "+(t.error||"check /api/token deployment"));
+  if(typeof firebase==="undefined")throw new Error("Firebase SDK did not load. Refresh the page and check internet.");
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  if((typeof testDb==="undefined"||!testDb)&&typeof initFirebase==="function")initFirebase();
+  if((typeof testDb==="undefined"||!testDb)&&firebase.database){testDb=firebase.database();db=testDb;}
+  if(!testDb)throw new Error("Firebase Realtime Database did not initialize. Check /api/config and FIREBASE_* settings.");
+  if(!firebase.auth)throw new Error("Firebase Auth SDK did not load.");
+  await firebase.auth().signInWithCustomToken(t.token);
+  sessionStorage.setItem("him_admin_exp",String(exp));
+  $("apw").value="";openAdmin();window.dispatchEvent(new Event("him-admin-ready"));
+}
+window.enterPanel=enterPanel;
+window.openAdmin=openAdmin;
+
+
+$("logoutBtn").onclick=adminLogout;
+let expT=null;
+function watchExpiry(){clearInterval(expT);expT=setInterval(async()=>{try{const r=await fetch("/api/me",{credentials:"same-origin"});if(r.status===401||r.status===403){toast("Session ended — please log in again","error");clearInterval(expT);setTimeout(()=>location.replace("/"),1500)}}catch(e){}},45000)}
+
+let started=false;
+function openAdmin(){
+  $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
+  if(started)return;started=true;
+  startUsers();
+  const lazy={chat:0,group:0,banners:0,analysis:0,settings:0,modapks:0,vip:0,testseries:0};
+  const load={chat:()=>startChats(),group:()=>startGroupDiscuss(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),vip:()=>vipLoad().catch(e=>toast(e.message,"error")),testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
+  window._lazyLoad=t=>{if(lazy[t]!==0||!load[t])return;lazy[t]=1;Promise.resolve(load[t]()).catch(e=>{lazy[t]=0;console.error("Lazy module load failed:",t,e&&e.message||e);if(t==="vip")toast(e&&e.message||"VIP data load failed","error")})};
+  watchExpiry();renderDash();setTimeout(()=>{_lazyLoad("chat");_lazyLoad("modapks");loadJoinPopup()},1800);                 
+  setTimeout(()=>{["settings","banners","analysis"].forEach(_lazyLoad)},4000);
+}
+
+/* ---------- Users (live) ---------- */
+function startUsers(){
+  const list=$("users");if(!list)return;
+  try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
+  if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
+  testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};renderUsers()},err=>console.warn("Group roles:",err&&err.message));
+  testDb.ref("users").on("value",s=>{
+    users=s.val()||{};
+    try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
+    $("uCount").textContent=Object.keys(users).length;
+    $("usersCount").textContent="("+Object.keys(users).length+")";
+    renderUsers();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+  },err=>{
+    console.error("Users listener:",err);
+    list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  });
+}
+const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
+function renderUsers(){
+  if(!$("users")||!$("userSearch"))return;
+  const q=$("userSearch").value.trim().toLowerCase();
+  const onlineCount=Object.values(users).filter(u=>u&&u.online===true&&(Date.now()-(+u.onlineAt||0))<90000).length;
+  $("usersCount").textContent="("+Object.keys(users).length+" · "+onlineCount+" online)";
+  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
+   .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("users").innerHTML=rows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock":"Block"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
+}
+$("userSearch").oninput=renderUsers;
+$("users").onclick=async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const uid=b.closest("[data-uid]").dataset.uid,u=users[uid]||{};
+  if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
+  else if(b.dataset.act==="block"){
+    try{
+      if(u.blocked){await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove()}
+      else{await testDb.ref("users/"+uid+"/blocked").set(true);await testDb.ref("blocked_users/"+uid).set(true)}
+    }catch(err){toast("Block update failed","error")}
+  }
+  if(b.dataset.act==="del"){
+    if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
+    try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
+  }
+};
+
+$("users").addEventListener("change",async e=>{
+ const sel=e.target.closest('input[data-act="role"]');if(!sel)return;
+ const uid=sel.closest("[data-uid]").dataset.uid,role=sel.value.trim().slice(0,24);
+ sel.disabled=true;
+ try{if(role)await testDb.ref("group_discuss/roles/"+uid).set(role);else await testDb.ref("group_discuss/roles/"+uid).remove();toast(role?("Group tag assigned: "+role):"Group tag removed")}
+ catch(err){toast("Tag update failed: "+(err.message||"Permission error"),"error");renderUsers()}
+ finally{sel.disabled=false}
+});
+
+/* ---------- Daily Activity ---------- */
+let actDate=himYmd(),actView="came";
+const addDays=(ds,n)=>{const [y,m,d]=ds.split("-").map(Number);return himYmd(new Date(y,m-1,d+n))};
+const dayDiff=(a,b)=>{const p=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(a)-p(b))/864e5)};
+function lastSeenDay(u){return u.lastSeen?himYmd(new Date(u.lastSeen)):"";}
+function cameOn(u,d){return !!(u.days&&u.days[d])||lastSeenDay(u)===d;}
+function lastActiveDay(u){let m=lastSeenDay(u);Object.keys(u.days||{}).forEach(k=>{if(k>m)m=k});return m}
+function renderActivity(){
+  if(!$("actDate"))return;
+  $("actDate").value=actDate;
+  const today=himYmd(),all=Object.entries(users),total=all.length;
+  const came=[],not=[];
+  all.forEach(([uid,u])=>(cameOn(u,actDate)?came:not).push([uid,u]));
+  const newU=all.filter(([,u])=>u.firstSeen&&himYmd(new Date(u.firstSeen))===actDate).length;
+  const pct=total?Math.round(came.length*100/total):0;
+  $("actStats").innerHTML=`<div class="stat"><b>${came.length}</b><small>Visited (${pct}%)</small></div><div class="stat"><b>${not.length}</b><small>Not visited</small></div><div class="stat"><b>${newU}</b><small>Naye users</small></div>`;
+  const days=[];for(let i=13;i>=0;i--)days.push(addDays(actDate,-i));
+  const cnt=days.map(d=>all.reduce((n,[,u])=>n+(cameOn(u,d)?1:0),0)),mx=Math.max(1,...cnt);
+  $("actChart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:84px">'+days.map((d,i)=>`<div data-d="${d}" title="${d}: ${cnt[i]}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;height:100%"><small style="font-size:9px;color:var(--muted)">${cnt[i]}</small><div style="width:100%;height:${Math.max(3,Math.round(cnt[i]*60/mx))}px;border-radius:4px;background:${d===actDate?"var(--brand1)":"var(--line)"}"></div><small style="font-size:8.5px;color:var(--muted)">${d.slice(8)}</small></div>`).join("")+'</div>';
+  $("actTabCame").className="mini"+(actView==="came"?"":" secondary");
+  $("actTabNot").className="mini"+(actView==="not"?"":" secondary");
+  $("actTabCame").textContent="Visited ("+came.length+")";$("actTabNot").textContent="Not visited ("+not.length+")";
+  $("actGap").style.display=actView==="not"?"":"none";
+  const q=$("actSearch").value.trim().toLowerCase(),gap=+$("actGap").value||0;
+  let rows=(actView==="came"?came:not).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q));
+  const info=u=>{
+    if(actView==="came"){const t=u.lastSeen&&lastSeenDay(u)===actDate?new Date(u.lastSeen).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return t?"Last seen "+t:"Aaya tha"}
+    const la=lastActiveDay(u);if(!la)return "Never visited";const n=dayDiff(actDate,la);return n>0?n+" days since last visit (last: "+la+")":"Visited after this day"};
+  const gapOf=u=>{const la=lastActiveDay(u);return la?dayDiff(actDate,la):9999};
+  if(actView==="not"){rows=rows.filter(([,u])=>gapOf(u)>=gap);rows.sort((a,b)=>gapOf(a[1])-gapOf(b[1]))}
+  else rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
+  if(rows.length>300)$("actList").insertAdjacentHTML("beforeend",`<div class="state">Showing the first 300 — use search or filters (${rows.length} total)</div>`);
+}
+$("actPrev").onclick=()=>{actDate=addDays(actDate,-1);renderActivity()};
+$("actNext").onclick=()=>{if(actDate<himYmd()){actDate=addDays(actDate,1);renderActivity()}};
+$("actToday").onclick=()=>{actDate=himYmd();renderActivity()};
+$("actDate").onchange=e=>{if(e.target.value&&e.target.value<=himYmd()){actDate=e.target.value;renderActivity()}else renderActivity()};
+$("actTabCame").onclick=()=>{actView="came";renderActivity()};
+$("actTabNot").onclick=()=>{actView="not";renderActivity()};
+$("actGap").onchange=renderActivity;
+$("actSearch").oninput=renderActivity;
+$("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
+$("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
+
+/* ---------- Shared Group Discuss ---------- */
+let adminGroupStarted=false,adminGroupPhotoFile=null;
+let adminGroupOlder={},adminGroupLive={},adminGroupHasOlder=true,adminGroupLoadingOlder=false;
+function renderAdminGroup(snap){
+ adminGroupLive=snap.val()||{};
+ const box=$("adminGroupMessages");if(!box)return;
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
+ const merged=Object.assign({},adminGroupOlder,adminGroupLive);
+ const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ let html=rows.length>=100&&adminGroupHasOlder?'<button type="button" id="loadOlderAdminGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+ html+=rows.map(([key,m])=>{
+  const tag=m.uid==="admin"?"ADMIN":(groupRoles[m.uid]||"");
+  const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" alt="">':"";
+  const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
+  return '<div class="bubble '+(tag?"":"me")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-weight:900">♥ '+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
+ }).join("")||'<div class="empty">No group messages yet</div>';
+ box.innerHTML=html;
+ const older=$("loadOlderAdminGroup");if(older)older.onclick=loadOlderAdminGroupMessages;
+ if(near)box.scrollTop=box.scrollHeight;
+}
+async function loadOlderAdminGroupMessages(){
+ if(adminGroupLoadingOlder||!adminGroupHasOlder)return;
+ const merged=Object.assign({},adminGroupOlder,adminGroupLive);
+ const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ if(!rows.length)return;const oldest=rows[0][1].timestamp;if(!oldest)return;
+ adminGroupLoadingOlder=true;const box=$("adminGroupMessages"),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+ const btn=$("loadOlderAdminGroup");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+ try{
+  const snap=await testDb.ref("group_discuss/messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+  const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!merged[k]);
+  if(!fresh.length)adminGroupHasOlder=false;else fresh.forEach(([k,m])=>{adminGroupOlder[k]=m});
+  renderAdminGroup({val:()=>adminGroupLive});box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+ }catch(e){toast("Older group messages failed to load","error")}
+ finally{adminGroupLoadingOlder=false}
+}
+function startGroupDiscuss(){
+ if(adminGroupStarted)return;adminGroupStarted=true;
+ if(!testDb){$("adminGroupMessages").innerHTML='<div class="empty">Firebase is not ready</div>';return}
+ testDb.ref("group_discuss/messages").orderByChild("timestamp").limitToLast(100).on("value",renderAdminGroup,err=>{$("adminGroupMessages").innerHTML='<div class="empty">Group load failed: '+esc(err.message||"Permission/network error")+'</div>'});
+ $("adminGroupPhotoBtn").onclick=()=>$("adminGroupPhoto").click();
+ $("adminGroupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!String(f.type||"").toLowerCase().startsWith("image/")||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");e.target.value="";return}adminGroupPhotoFile=f;$("adminGroupStatus").textContent=f.name+" selected"};
+ async function sendGroup(){
+  const input=$("adminGroupText"),text=input.value.trim();if(!text&&!adminGroupPhotoFile)return;
+  const btn=$("adminGroupSend");btn.disabled=true;
+  try{
+   const data={uid:"admin",sender_name:"Admin",sender_role:"ADMIN",timestamp:new Date().toISOString(),kind:adminGroupPhotoFile?"photo":"text",text:text||(adminGroupPhotoFile?"📷 Photo":"")};
+   if(adminGroupPhotoFile)data.photo_url=await uploadAdminPhoto(adminGroupPhotoFile);
+   await testDb.ref("group_discuss/messages").push(data);
+   input.value="";adminGroupPhotoFile=null;$("adminGroupPhoto").value="";$("adminGroupStatus").textContent="Latest 100 messages";
+  }catch(err){toast(err.message||"Group message failed","error")}
+  finally{btn.disabled=false}
+ }
+ $("adminGroupSend").onclick=sendGroup;
+ $("adminGroupText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendGroup()}};
+}
+
+/* ---------- Conversations ---------- */
+const metaOf=v=>({user_name:v.user_name,last_message:v.last_message,last_sender:v.last_sender,last_timestamp:v.last_timestamp,admin_read_until:v.admin_read_until});
+const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_until||c.last_timestamp>c.admin_read_until);
+function startChats(){
+  if(chatsStarted)return;chatsStarted=true;
+  if(!testDb){$("chatUsers").innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
+  const ref=testDb.ref("chats");
+  $("chatUsers").innerHTML='<div class="empty">Loading conversations…</div>';
+  setTimeout(()=>{chatsReady=true},3500);
+  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},err=>{
+    console.error("Chat list listener:",err);
+    $("chatUsers").innerHTML='<div class="empty">Chat load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  });
+  ref.on("child_changed",s=>{
+    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
+    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
+    chatsChanged();
+  });
+  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
+}
+function chatsChanged(){
+  $("cCount").textContent=Object.keys(chatMeta).length;
+  renderChatList();try{renderDash()}catch(e){}
+}
+function renderChatList(){
+  const rows=Object.entries(chatMeta).sort((a,b)=>String(b[1].last_timestamp||"").localeCompare(String(a[1].last_timestamp||"")));
+  const unread=rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid).length;
+  const bd=$("chatBadge");bd.textContent=unread;bd.hidden=!unread;const bd2=$("chatBadge2");if(bd2){bd2.textContent=unread;bd2.hidden=!unread}
+  $("chatUnreadCount").textContent=unread;
+  $("chatFilterAll").className="mini "+(chatFilter==="all"?"primary":"secondary");
+  $("chatFilterUnread").className="mini "+(chatFilter==="unread"?"primary":"secondary");
+  const shown=chatFilter==="unread"?rows.filter(([uid,c])=>isUnread(c)&&uid!==activeUid):rows;
+  $("chatUsers").innerHTML=shown.map(([uid,c])=>{
+    const nm=c.user_name||users[uid]?.name||"User",un=isUnread(c)&&uid!==activeUid;
+    return `<div class="chat-user${uid===activeUid?" active":""}${un?" unread":""}" data-uid="${esc(uid)}"><div class="av">${(users[uid]?.profilePhoto||chatMeta[uid]?.user_photo)?`<img src="${esc(safeUrl(users[uid]?.profilePhoto||chatMeta[uid]?.user_photo))}" alt="">`:esc(initial(nm))}</div><div class="cu-main"><div class="cu-top"><b>${esc(nm)}</b><span class="cu-time">${esc(timeAgoShort(c.last_timestamp))}</span></div><small>${c.last_message?(c.last_sender==="admin"?"You: ":"")+esc(c.last_message):"No messages"}</small></div>${un?'<i class="udot"></i>':""}</div>`;
+  }).join("")||(chatFilter==="unread"?'<div class="empty">No unread messages</div>':'<div class="empty">No conversations yet</div>');
+}
+$("chatFilterAll").onclick=()=>{chatFilter="all";renderChatList()};
+$("chatFilterUnread").onclick=()=>{chatFilter="unread";renderChatList()};
+$("chatUsers").onclick=e=>{const r=e.target.closest(".chat-user");if(r)openChat(r.dataset.uid)};
+
+function closeChatListeners(){
+ if(chatRef&&chatHandler)chatRef.off("value",chatHandler);
+ chatMetaListeners.forEach(x=>x.ref.off("value",x.fn));chatMetaListeners=[];
+ if(chatMessageRef&&chatMessageHandler)chatMessageRef.off("value",chatMessageHandler);
+ chatMessageRef=null;chatMessageHandler=null;chatRef=null;chatHandler=null;
+ chatOlderMessages={};chatLiveMessages={};chatHasOlder=true;chatLoadingOlder=false;
+}
+function closeChat(){
+  closeChatListeners();activeUid=null;
+  $("chatWrap").classList.remove("show-window");
+  $("chatBox").style.display="none";$("chatEmpty").style.display="flex";
+  renderChatList();
+}
+function openChat(uid){
+ closeChatListeners();
+ activeUid=uid;const my=uid;
+ const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
+ $("chatWrap").classList.add("show-window");
+ $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
+ $("chatName").textContent=nm;const headPhoto=users[uid]?.profilePhoto||chatMeta[uid]?.user_photo||"";$("chatAv").innerHTML=headPhoto?`<img src="${esc(safeUrl(headPhoto))}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`:esc(initial(nm));$("chatPresence").textContent="";
+ $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
+ renderChatList();
+ chatRef=testDb.ref("chats/"+uid);
+ const state={};
+ const updateMeta=()=>{if(activeUid!==my)return;renderPresence(state);markRead(my,state)};
+ ["user_typing","online","last_seen","last_sender","last_timestamp","admin_read_until"].forEach(key=>{
+  const r=chatRef.child(key),fn=snap=>{state[key]=snap.val();updateMeta()};
+  r.on("value",fn);chatMetaListeners.push({ref:r,fn});
+ });
+ chatMessageRef=chatRef.child("messages").orderByChild("timestamp").limitToLast(100);
+ chatMessageHandler=snap=>{if(activeUid===my)renderMessages(snap.val()||{})};
+ chatMessageRef.on("value",chatMessageHandler,err=>{
+  console.error("Chat detail listener:",err);
+  $("adminMessages").innerHTML='<div class="empty">Messages load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+ });
+ chatRef.child("admin_typing").onDisconnect().remove().catch(()=>{});
+ setTimeout(()=>{if(activeUid===my)$("adminText").focus()},50);
+}
+const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
+let chatMessageCache={};
+function chatUrlFromText(text){const m=String(text||"").match(new RegExp("https?://[^\\\\s<>\\\"']+","i"));return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+function linkifyChatText(value){return esc(value||"").replace(new RegExp("https?://[^\\\\s<>\\\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
+function renderMessages(ms){
+ chatLiveMessages=ms||{};
+ chatMessageCache=Object.assign({},chatOlderMessages,chatLiveMessages);
+ const box=$("adminMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120||box.querySelector(".empty");
+ const arr=Object.entries(chatMessageCache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ let last=null,html=arr.length>=100&&chatHasOlder?'<button type="button" id="loadOlderAdminMessages" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+ arr.forEach(([k,m])=>{
+  const dl=dayLabel(m.timestamp);if(dl!==last){html+=`<div class="date-sep">${dl}</div>`;last=dl}
+  const mediaUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
+  const img=mediaUrl&&isImageUrl(mediaUrl)?`<img class="photo" src="${esc(mediaUrl)}" loading="lazy" alt="">`:"";
+  const vid=mediaUrl&&isVideoUrl(mediaUrl)?`<video class="chat-video" src="${esc(mediaUrl)}" controls playsinline preload="metadata"></video>`:"";
+  const lnk=m.link_url&&mediaUrl&&!isImageUrl(mediaUrl)&&!isVideoUrl(mediaUrl)?`<a href="${esc(mediaUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;font-size:11px">${esc(m.link_title||"Open link")}</a>`:"";
+  html+=`<div class="bubble ${m.sender==="admin"?"me":""}" data-key="${esc(k)}">${m.broadcast?'<small style="display:block;font-weight:700;color:var(--brand1)">BROADCAST</small>':""}${m.reply_to?`<div class="reply">${esc(m.reply_to.text||"")}</div>`:""}${img}${vid}<div>${linkifyChatText(m.text||"")}</div>${lnk}<small>${new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>${m.sender==="user"?'<button class="b-reply" type="button">Reply</button>':""}<button class="b-del" type="button" title="Delete message" aria-label="Delete message">${icon("trash",13)}</button></div>`;
+ });
+ box.innerHTML=arr.length?html:'<div class="empty">No messages yet — say hello 👋</div>';
+ const older=$("loadOlderAdminMessages");if(older)older.onclick=loadOlderAdminMessages;
+ if(near)box.scrollTop=box.scrollHeight;
+}
+async function loadOlderAdminMessages(){
+ if(chatLoadingOlder||!chatHasOlder||!chatRef)return;
+ const arr=Object.entries(chatMessageCache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+ if(!arr.length)return;const oldest=arr[0][1].timestamp;if(!oldest)return;
+ chatLoadingOlder=true;const box=$("adminMessages"),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+ const btn=$("loadOlderAdminMessages");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+ try{
+  const snap=await chatRef.child("messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+  const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!chatMessageCache[k]);
+  if(!fresh.length)chatHasOlder=false;else fresh.forEach(([k,m])=>{chatOlderMessages[k]=m});
+  renderMessages(chatLiveMessages);box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+ }catch(e){toast("Older messages load failed","error")}
+ finally{chatLoadingOlder=false}
+}
+function renderPresence(d){
+  const typing=d.user_typing&&(Date.now()-new Date(d.user_typing).getTime()<4000);
+  $("chatPresence").innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing…':d.online?"Online":d.last_seen?"Last seen "+esc(new Date(d.last_seen).toLocaleString()):"";
+}
+function markRead(uid,d){
+  if(d.last_sender==="user"&&d.last_timestamp&&(!d.admin_read_until||d.admin_read_until<d.last_timestamp)){
+    const t=new Date(Math.max(Date.now(),Date.parse(d.last_timestamp))).toISOString();
+    testDb.ref("chats/"+uid).update({admin_read_until:t}).catch(()=>{});
+  }
+}
+$("backToList").onclick=closeChat;
+
+let adminReply=null,adminPendingPhoto=null;
+async function uploadAdminPhoto(file){
+  if(!file||!/^image\//i.test(file.type))throw new Error("Please choose an image");
+  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type,"X-Requested-With":"him-admin"},body:file,credentials:"same-origin"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok||!j.url)throw new Error(j.error||"Photo upload failed");
+  return j.url;
+}
+function setAdminReply(m){
+  adminReply={sender:m.sender||"user",text:m.text||"📷 Photo"};
+  $("adminReplyText").textContent="Replying to: "+adminReply.text;
+  $("adminReplyBar").style.display="flex";
+  $("adminText").focus();
+}
+function clearAdminReply(){adminReply=null;$("adminReplyBar").style.display="none"}
+function clearAdminPhoto(){adminPendingPhoto=null;$("adminPhoto").value="";$("adminPhotoPending").classList.remove("show")}
+$("adminReplyCancel").onclick=clearAdminReply;
+$("adminPhotoCancel").onclick=clearAdminPhoto;
+$("adminPhotoBtn").onclick=()=>$("adminPhoto").click();
+$("adminPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("image/")){toast("Choose an image","error");clearAdminPhoto();return}if(f.size>4*1024*1024){toast("Image must be smaller than 4 MB","error");clearAdminPhoto();return}adminPendingPhoto=f;$("adminPhotoName").textContent=f.name;$("adminPhotoPending").classList.add("show")};
+async function sendAdmin(){
+  const uid=activeUid;if(!uid)return;
+  const i=$("adminText"),t=i.value.trim();if(!t&&!adminPendingPhoto)return;
+  const btn=$("adminSend");btn.disabled=true;
+  try{
+    const ts=new Date().toISOString(),data={sender:"admin",text:t||"📷 Photo",timestamp:ts,admin_read:false};
+    if(adminPendingPhoto){data.link_title="Photo";data.link_url=await uploadAdminPhoto(adminPendingPhoto)}
+    if(adminReply)data.reply_to={sender:adminReply.sender,text:adminReply.text};
+    await testDb.ref("chats/"+uid+"/messages").push(data);
+    await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:data.text,last_sender:"admin",last_timestamp:ts,admin_typing:null});
+    i.value="";clearAdminReply();clearAdminPhoto();
+  }catch(e){toast(e.message||"Message send failed","error")}
+  finally{btn.disabled=false}
+}
+async function sendBroadcast(){
+  const input=$("bcText"),file=$("bcPhoto").files[0],message=input.value.trim();
+  if(!message&&!file){toast("Write a message or attach a photo","error");return}
+  const targets=Object.keys(users||{}).filter(uid=>uid&&users[uid]);
+  if(!targets.length){toast("No eligible users found","error");return}
+  const btn=$("bcSend"),status=$("bcStatus");btn.disabled=true;status.textContent="Preparing broadcast…";
+  try{
+    const ts=new Date().toISOString(),url=file?await uploadAdminPhoto(file):"";
+    const base={sender:"admin",text:message||"📷 Photo",timestamp:ts,admin_read:false,broadcast:true};
+    if(url){base.link_title="Photo";base.link_url=url}
+    let sent=0,failed=0;const errors=[];
+    for(let i=0;i<targets.length;i+=20){
+      const group=targets.slice(i,i+20);
+      const results=await Promise.allSettled(group.map(async uid=>{
+        const chat=testDb.ref("chats/"+uid),key=chat.child("messages").push().key;
+        const name=String(users[uid].name||users[uid].gmail||users[uid].loginId||"User").slice(0,100);
+        await chat.update({
+          ["messages/"+key]:base,
+          user_name:name,
+          last_message:base.text,
+          last_sender:"admin",
+          last_timestamp:ts
+        });
+      }));
+      results.forEach((x,j)=>{
+        if(x.status==="fulfilled")sent++;
+        else{failed++;if(errors.length<3)errors.push(targets[i+j]+": "+(x.reason?.message||String(x.reason)))}
+      });
+      status.textContent="Sent "+sent+" / "+targets.length+" · Failed "+failed;
+    }
+    if(failed){
+      status.textContent="Sent "+sent+" / "+targets.length+" · Failed "+failed+(errors.length?" · "+errors.join(" | "):"");
+      toast("Broadcast partially sent: "+sent+" success, "+failed+" failed","error");
+    }else{
+      status.textContent="Broadcast sent successfully to "+sent+" users";
+      toast("Broadcast sent to "+sent+" users");
+    }
+    if(sent){input.value="";$("bcPhoto").value="";$("bcPhotoName").textContent=""}
+  }catch(e){
+    status.textContent="Broadcast failed: "+(e.message||"Upload / database error");
+    toast(status.textContent,"error");
+  }finally{btn.disabled=false}
+}
+$("bcPhotoBtn").onclick=()=>$("bcPhoto").click();
+$("bcPhoto").onchange=e=>{const f=e.target.files[0];$("bcPhotoName").textContent=f?f.name:""};
+$("bcSend").onclick=sendBroadcast;
+$("adminSend").onclick=sendAdmin;
+$("adminText").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAdmin()}};
+$("adminText").oninput=()=>{
+  if(!activeUid||Date.now()-typingT<1500)return;typingT=Date.now();
+  testDb.ref("chats/"+activeUid+"/admin_typing").set(new Date().toISOString()).catch(()=>{});
+};
+$("adminMessages").onclick=async e=>{
+  const b=e.target.closest(".b-del"),rb=e.target.closest(".b-reply");
+  if(rb){const bub=rb.closest(".bubble"),m=chatMessageCache[bub.dataset.key];if(m)setAdminReply(m);return}
+  if(!b){const bub=e.target.closest(".bubble");document.querySelectorAll(".bubble.sel").forEach(x=>x!==bub&&x.classList.remove("sel"));bub?.classList.toggle("sel");return}
+  const uid=activeUid,key=b.closest(".bubble").dataset.key;if(!uid||!key)return;
+  if(!await askConfirm("Delete this message?","It will also disappear for the user."))return;
+  try{
+    await testDb.ref("chats/"+uid+"/messages/"+key).remove();
+    await refreshChatMeta(testDb.ref("chats/"+uid));
+    toast("Message deleted");
+  }catch(err){toast("Delete failed","error")}
+};
+$("delChat").onclick=async()=>{
+  const uid=activeUid;if(!uid)return;
+  if(!await askConfirm("Delete this conversation?","All messages with this user will be removed."))return;
+  try{await testDb.ref("chats/"+uid).remove();toast("Conversation deleted")}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Banners ---------- */
+$("bannerForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    let url=$("bannerUrl").value.trim();
+    const f=$("bannerFile").files[0];
+    if(f){url=await uploadImg(f);}
+    if(!url)throw new Error("Photo or GIF URL/file required");
+    await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
+    toast("Banner added");e.target.reset();renderBanners();
+  }catch(err){toast(err.message,"error")}
+};
+async function renderBanners(){
+  const s=await safe(()=>testDb.ref("banners").once("value"),null);
+  const d=s?.val()||{};
+  $("bannerList").innerHTML=Object.entries(d).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+}
+$("bannerList").onclick=async e=>{
+  const b=e.target.closest("[data-act=delb]");if(!b)return;
+  try{await testDb.ref("banners/"+b.closest("[data-id]").dataset.id).remove();renderBanners()}catch(err){toast("Delete failed","error")}
+};
+
+/* ---------- Analysis ---------- */
+async function loadRatings(){
+  const rs=await safe(()=>testDb.ref("ratings").once("value"),null);
+  ratingData=rs?.val()||{};
+  const list=Object.values(ratingData).sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+  $("rCount").textContent=list.length;
+  const avg=list.length?list.reduce((a,x)=>a+(Number(x.stars)||0),0)/list.length:0;
+  $("avgRating").textContent=list.length?"· avg "+avg.toFixed(1)+" ★":"";
+  $("ratings").innerHTML=list.map(x=>`<div class="admin-row"><div><b>${esc(x.userName||"User")} <span style="color:#f5b301">${"★".repeat(Number(x.stars)||0)}</span></b><small style="display:block;color:var(--muted)">${esc(x.review||"No review")}</small></div></div>`).join("")||'<div class="empty">No ratings yet</div>';
+}
+
+/* ---------- Settings ---------- */
+async function loadSettings(){
+  const s=await safe(()=>testDb.ref("settings").once("value"),null);
+  if(!s){$("maintBtn").textContent="⚠️ Status could not be loaded — tap to check";return}
+  const d=s.val()||{};
+  $("domain").value=d.domain||"";
+  $("maintReason").value=d.maintenance?.reason||"";
+  $("maintBtn").textContent=maintLabel(!!d.maintenance?.enabled);
+}
+function maintLabel(on){return on?"✅ Turn website ON (users currently see the maintenance screen)":"⛔ Turn website OFF (start maintenance)"}
+$("settingsForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    await withTimeout(testDb.ref("settings/domain").set($("domain").value.trim()),7000);
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:!!cur.enabled,reason:$("maintReason").value.trim()}),7000);
+    toast("Settings saved");
+  }catch(err){toast("Settings save failed","error")}
+};
+$("maintBtn").onclick=async()=>{
+  try{
+    const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
+    const on=!cur.enabled;
+    if(!confirm(on?"Turn the website OFF? All users will see the maintenance screen.":"Turn the website back ON?"))return;
+    await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
+    $("maintBtn").textContent=maintLabel(on);
+    toast(on?"Website OFF":"Website ON");
+  }catch(err){toast("Maintenance update failed","error")}
+};
+
+/* ---------- Accounts: Gmail & Password ---------- */
+$("accGen").onclick=()=>{
+  const L="abcdefghjkmnpqrstuvwxyz",D="23456789",r=new Uint32Array(8);crypto.getRandomValues(r);
+  let p="";for(let i=0;i<5;i++)p+=L[r[i]%L.length];for(let i=5;i<8;i++)p+=D[r[i]%D.length];
+  $("accPw").value=p;
+};
+$("accForm").onsubmit=async e=>{
+  e.preventDefault();
+  const gmail=$("accId").value.trim().toLowerCase(),pw=$("accPw").value,name=$("accName").value.trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(gmail)){toast("Please enter a valid Gmail address","error");return;}
+  if(pw.length<6){toast("Password must be at least 6 characters","error");return}
+  const btn=$("accBtn");btn.disabled=true;btn.textContent="Working...";
+  try{
+    const r=await apiPost("/api/accounts",{gmail,name,password:pw});
+    if(!r.ok)throw new Error(r.error==="bad_gmail"?"Invalid Gmail address":r.error==="bad_password"?"Password must be 6+ characters":(r.error||"error"));
+    const old=!r.created;
+    $("accOut").innerHTML=`<div class="admin-row" style="display:block;margin-top:12px;border-left:4px solid #34B47C"><b>${old?"✅ Password reset":"✅ New account created"}</b><small style="display:block;margin-top:6px;color:var(--muted);line-height:1.7">Gmail: <b style="color:var(--text)">${esc(gmail)}</b><br>Password: <b style="color:var(--text)">${esc(pw)}</b></small><button type="button" class="secondary" id="accCopy" style="margin-top:8px;width:auto">📋 Copy Gmail + Password</button></div>`;
+    $("accCopy").onclick=async()=>{try{await navigator.clipboard.writeText("HIM APP\nGmail: "+gmail+"\nPassword: "+pw);toast("Copied")}catch(x){toast("Could not copy","error")}};
+    $("accPw").value="";
+  }catch(err){
+    console.error("Account save:",err);
+    toast("❌ Could not save the account: "+(err&&err.message||"error"),"error");
+  }finally{btn.disabled=false;btn.textContent="Create account / Reset password"}
+};
+
+/* ---------- Dashboard ---------- */
+
+function renderDash(){
+  if(!$("dashGrid"))return;
+  const today=himYmd(),all=Object.values(users);
+  const came=all.filter(u=>cameOn(u,today)).length,fresh=all.filter(u=>u.firstSeen&&himYmd(new Date(u.firstSeen))===today).length;
+  const unread=Object.entries(chatMeta).filter(([,c])=>isUnread(c)).length;
+  const live=o=>Object.values(o).filter(x=>x.active!==false).length;
+  const cards=[["users","users","Total users",all.length],["activity","calendar","Visited today",came],["users","user","New today",fresh],["chat","chat","Unread chats",unread],["modapks","android","Total APKs",live(modData.apks)]];
+  $("dashGrid").innerHTML=cards.map(([t,i,l,n])=>`<div class="stat" data-go="${t}"><div class="si">${icon(i,20)}</div><div><b>${n}</b><small>${l}</small></div></div>`).join("");
+  document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&!b.dataset.ok){b.dataset.ok=1;const m={modapks:["plus","Add Mod APK"],chat:["chat","Open chats"]}[b.dataset.go];if(m)b.innerHTML=icon(m[0],16)+" "+m[1]}});
+  const exp=+sessionStorage.getItem("him_admin_exp")||0,left=Math.max(0,Math.round((exp-Date.now())/60000));
+  $("secStatus").innerHTML="🔐 Admin login is verified on the server (the password is not stored in the browser or database).<br>⏱️ Session expires in "+(left>=60?Math.floor(left/60)+" hours "+left%60+" min":left+" min")+".<br>🚫 4 wrong attempts lock the login for 15 minutes and send a Telegram alert.";
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
+
+/* ---------- Mod APKs ---------- */
+const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
+const modEdit={apks:null};
+function modReset(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;g("Vip").checked=false;
+  g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
+}
+async function modLoad(node){
+  const list=$(MODCFG[node].p+"List");
+  const cacheKey="him_admin_mod_"+node;
+  let hadCache=false;
+  try{
+    const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");
+    if(cached&&cached.data&&typeof cached.data==="object"){
+      modData[node]=cached.data; modRender(node); hadCache=true;
+    }
+  }catch(e){}
+  if(!hadCache) list.innerHTML='<div class="empty">Loading APK list…</div>';
+
+  /* APKs use the authenticated Admin API instead of the browser Firebase REST/SDK.
+     This avoids client-side database timeouts while preserving the existing UI. */
+  if(node==="apks"){
+    try{
+      const data=await adminDataGet("apks");
+      modData[node]=data||{};
+      try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
+      modRender(node);try{renderDash()}catch(e){}
+      return;
+    }catch(e){
+      console.error("APK Admin API load:",e);
+      if(hadCache)return;
+    }
+  }
+
+  if(!testDb){
+    if(!hadCache) list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';
+    return;
+  }
+  let lastErr=null;
+  try{
+    const snap=await withTimeout(testDb.ref(node).once("value"),10000);
+    modData[node]=snap.val()||{};
+    try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),data:modData[node]}))}catch(e){}
+    modRender(node);try{renderDash()}catch(e){}
+    return;
+  }catch(err){
+    lastErr=err;
+    console.error("APK list load:",lastErr);
+  }
+  if(!hadCache) list.innerHTML='<div class="empty">APK list load failed: '+esc(lastErr&&lastErr.message||"Firebase permission / network error")+'<br><button class="secondary" type="button" onclick="modLoad(\'apks\')">Try again</button></div>';
+}
+function modRender(node){
+  const c=MODCFG[node],p=c.p,q=$(p+"Search").value.trim().toLowerCase();
+  const rows=Object.entries(modData[node]).filter(([,x])=>x&&x.name&&(!q||(x.name+" "+(x.about||"")).toLowerCase().includes(q)))
+   .sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));
+  $(p+"Count").textContent="("+rows.length+")";
+  $(p+"List").innerHTML=rows.map(([id,x])=>{
+    const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.vipEnabled?"👑 VIP":""].filter(Boolean).join(" · ");
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+  }).join("")||'<div class="empty">Nothing added yet</div>';
+  if(node==="apks"&&$("apkVipAll")){
+    const items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
+    const all=items.length>0&&items.every(x=>x.vipEnabled===true),btn=$("apkVipAll");
+    btn.textContent=all?"👑 VIP Enabled for All Sites":"👑 Add VIP to All Sites";
+    btn.style.background=all?"#16a34a":"#dc2626";
+    btn.style.borderColor=all?"#16a34a":"#dc2626";
+    btn.style.color="#fff";
+    btn.dataset.enabled=all?"1":"0";
+    btn.title=all?"Click to disable VIP on all sites":"Click to enable VIP on all sites";
+  }
+}
+function modInit(node){
+  const c=MODCFG[node],p=c.p,g=k=>$(p+k);
+  g("File").onchange=async()=>{
+    const f=g("File").files[0];if(!f)return;
+    try{toast("Uploading the image...");const u=await uploadImg(f);g("Img").value=u;g("Prev").src=u;toast("Image upload ho gayi ✓")}
+    catch(err){toast(err.message,"error")}
+  };
+  g("Img").oninput=()=>{g("Prev").src=safeUrl(g("Img").value)||APP_LOGO};
+  g("Cancel").onclick=()=>modReset(node);
+  g("Search").oninput=()=>modRender(node);
+  if(node==="apks"){
+    const refreshApkVipAll=()=>{
+      const btn=$("apkVipAll"),items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
+      const all=items.length>0&&items.every(x=>x.vipEnabled===true);
+      btn.textContent=all?"👑 VIP Enabled for All Sites":"👑 Add VIP to All Sites";
+      btn.style.background=all?"#16a34a":"#dc2626";
+      btn.style.borderColor=all?"#16a34a":"#dc2626";
+      btn.style.color="#fff";
+      btn.dataset.enabled=all?"1":"0";
+      btn.title=all?"Click to disable VIP on all sites":"Click to enable VIP on all sites";
+    };
+    $("apkVipAll").onclick=async()=>{
       const btn=$("apkVipAll"),enabled=btn.dataset.enabled!=="1";
       if(!await askConfirm(enabled?"Add VIP to all sites?":"Disable VIP for all sites?",enabled?"All existing APK sites will be marked as VIP. Nothing will be deleted.":"VIP will be disabled for every existing APK site. Nothing will be deleted."))return;
       btn.disabled=true;
@@ -6,8 +1235,369 @@
         Object.values(modData.apks||{}).forEach(x=>{if(x&&typeof x==="object"&&x.name)x.vipEnabled=enabled});
         modRender(node);refreshApkVipAll();try{await vipLoad()}catch(e){}
         toast(j.updated?j.updated+" site"+(j.updated===1?"":"s")+(enabled?" added to VIP ✓":" removed from VIP ✓"):(enabled?"All sites are already VIP ✓":"VIP is already disabled for all sites ✓"));
-      }catch(err){console.error("apkBulkVip failed",err);toast("Could not "+(enabled?"save VIP to all APKs":"disable VIP for all APKs")+": "+(err&&err.message||"database error"),"error")}
+      }catch(err){console.error("apkBulkVip failed",err);toast("Could not "+(enabled?"add VIP to all sites":"disable VIP for all sites"),"error")}
       finally{btn.disabled=false;refreshApkVipAll()}
     };
     refreshApkVipAll();
   }
+  g("Form").onsubmit=async e=>{
+    e.preventDefault();
+    const name=g("Name").value.trim(),url=safeUrl(g("Url").value),img=g("Img").value.trim();
+    if(!name)return toast("Enter a name","error");
+    if(!url)return toast("Enter a valid link (https://...)","error");
+    if(img&&!safeUrl(img))return toast("The image link is invalid","error");
+    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked,vipEnabled:g("Vip").checked};
+    Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
+    const btn=g("Save");btn.disabled=true;
+    try{
+      if(node==="apks"){
+        await adminDataPost({action:"apkSave",id:modEdit[node]||"",item:o});
+      }else if(modEdit[node]){
+        await withTimeout(testDb.ref(node+"/"+modEdit[node]).update(o),8000);
+      }else{
+        await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
+      }
+      try{HIMData.clear()}catch(x){}
+      toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
+    }catch(err){toast("Could not save — check the Firebase/database connection","error")}
+    finally{btn.disabled=false}
+  };
+  g("List").onclick=async e=>{
+    const b=e.target.closest("[data-act]");if(!b)return;
+    const id=b.closest("[data-id]").dataset.id,x=modData[node][id]||{};
+    try{
+      if(b.dataset.act==="edit"){
+        modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
+        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;g("Vip").checked=x.vipEnabled===true;
+        Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
+        g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
+        g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(b.dataset.act==="vip"){
+        const enabled=x.vipEnabled!==true;
+        await adminDataPost({action:"apkUpdate",id,patch:{vipEnabled:enabled}});
+        x.vipEnabled=enabled;toast(enabled?"VIP enabled ✓":"VIP disabled");try{await vipLoad()}catch(e){}
+        modRender(node);return;
+      }
+      if(b.dataset.act==="del"){
+        if(!await askConfirm("Delete this item?",x.name||""))return;
+        if(node==="apks")await adminDataPost({action:"apkDelete",id});
+        else await withTimeout(testDb.ref(node+"/"+id).remove(),8000);
+        delete modData[node][id];toast("Deleted");
+      }else{
+        const upd=b.dataset.act==="pin"?{pin:!x.pin}:{active:x.active===false};
+        if(node==="apks")await adminDataPost({action:"apkUpdate",id,patch:upd});
+        else await withTimeout(testDb.ref(node+"/"+id).update(upd),8000);
+        Object.assign(x,upd);
+      }
+      try{HIMData.clear()}catch(x2){}
+      modRender(node);renderDash();
+    }catch(err){toast("Could not update","error")}
+  };
+}
+modInit("apks");
+/* ---------- VIP management ---------- */
+let vipRows=[],vipCodes=[],vipPlans={},vipRedemptions=[],vipRequests=[];
+async function vipApi(method,body){
+ const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
+ if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
+ const r=await fetch(method==="GET"?"/api/admin-data?node=vip":"/api/admin-data",opt),j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.ok){const msg=[j.error,j.detail].filter(Boolean).join(": ");if(msg)throw new Error(msg);if(r.status===401)throw new Error("Admin session expired. Please login again.");if(r.status===403)throw new Error("Admin access blocked or request rejected.");throw new Error("VIP API failed ("+r.status+")");}return j;
+}
+function vipPlanName(id){return (vipPlans[id]||{}).name||id||"Plan"}
+function vipSetScopeUi(){
+ const single=$("vipSubScope").value==="single";$("vipSubApkWrap").style.display=single?"block":"none";
+}
+function vipPopulateApks(){
+ const opts=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("vipSubApk").innerHTML=opts||'<option value="">No VIP batch enabled</option>';
+ const g=$("vipGenerateApk"); if(g)g.innerHTML=opts||'<option value="">No VIP site enabled</option>';
+}
+function vipRenderPlans(){
+ const L=$("vipPlansList");if(!L)return;
+ const rows=Object.entries(vipPlans);
+ L.innerHTML=rows.length?rows.map(([id,p])=>{
+  const site=p.scope==="all"?"All VIP":(vipRows.find(x=>x.id===p.apkId)||{}).name||p.apkId||"Site";
+  return '<div class="admin-row" style="display:block"><b>'+esc(p.name||id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(p.price)+' · '+esc(site)+' · '+(p.lifetime===true?"Lifetime":esc(p.validityDays)+' day(s)')+' · '+(p.active!==false?"ACTIVE":"DISABLED")+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini secondary" data-vip-edit-plan="'+esc(id)+'">Edit</button><button type="button" class="mini '+(p.active!==false?"danger":"secondary")+'" data-vip-toggle-plan="'+esc(id)+'" data-active="'+(p.active!==false?'0':'1')+'">'+(p.active!==false?"Disable":"Enable")+'</button></div></div>';
+ }).join(""):'<div class="empty">No subscription plans.</div>';
+}
+function vipRenderCodes(){
+ const L=$("vipCodesList");if(!L)return;
+ L.innerHTML=vipCodes.length?vipCodes.slice().reverse().map(x=>{
+  const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+  const exp=x.validUntil?new Date(x.validUntil).toLocaleString():"—";
+  const st=x.revoked?"REVOKED":(Number(x.redemptionCount||0)>=Number(x.maxUsers||1)?"USED / EXPIRED":(x.validUntil&&x.validUntil<=Date.now()?"EXPIRED":"UNUSED"));
+  return '<div class="admin-row" style="display:block"><b>👑 '+esc(x.planName||site)+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(site)+' · '+esc(exp)+' · '+esc(st)+' · '+esc(x.redemptionCount||0)+'/'+esc(x.maxUsers||1)+' users · '+esc(x.platform||'all')+'</small><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="mini danger" data-vip-revoke="'+esc(x.id)+'">Revoke</button></div></div>';
+ }).join(""):'<div class="empty">No generated keys yet.</div>';
+}
+function vipRenderRedemptions(){
+ const L=$("vipRedemptionsList");if(!L)return;
+ L.innerHTML=vipRedemptions.length?vipRedemptions.slice().reverse().map(x=>{
+  const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+  const exp=x.expiresAt?new Date(x.expiresAt).toLocaleString():"—";
+  const when=x.redeemedAt?new Date(x.redeemedAt).toLocaleString():"—";
+  return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+' · Platform: '+esc(x.platform||"all")+'<br>Device: <code>'+esc(String(x.deviceHash||"").slice(0,20)||"—")+'</code></small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
+ }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
+}
+function vipRenderRequests(){
+ const L=$("vipRequestsList");if(!L)return;
+ L.innerHTML=vipRequests.length?vipRequests.slice().reverse().map(x=>{
+   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+   const when=x.createdAt?new Date(x.createdAt).toLocaleString():"—";
+   const st=x.status||"pending";
+   return '<div class="admin-row" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
+     (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
+     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><input class="search vip-req-secret" type="password" autocomplete="off" placeholder="Security password" style="max-width:190px"><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button></div>':'')+
+     '</div>';
+ }).join(""):'<div class="empty">No payment verification requests yet.</div>';
+}
+function vipResetPlan(){
+ $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubValidity").value="days";$("vipSubDays").disabled=false;$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
+}
+async function vipLoad(){
+ const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];vipRequests=j.requests||[];
+ const p=j.payment||{};$("vipPayMethod").value=p.paymentMethod||"bank";$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipQrUrl").value=p.qrCodeUrl||"";$("vipQrFile").value="";$("vipPayInstructions").value=p.instructions||"";
+ vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();vipRenderRequests();
+ const gs=$("vipGenerateScope");
+ if(gs){
+   gs.innerHTML='<option value="all">All VIP Sites</option>'+vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="single:'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+   if(![...gs.options].some(o=>o.value===gs.value))gs.value="all";
+   gs.onchange=vipGenerateScopeUi;
+   vipGenerateScopeUi();
+ }
+ vipSetScopeUi();
+}
+function vipPaymentMethodUi(){
+ const m=$("vipPayMethod")?.value||"bank",bank=m!=="qr",qr=m!=="bank";
+ ["vipBank","vipHolder","vipAccount","vipIfsc"].forEach(id=>{const el=$(id)?.closest(".field");if(el)el.style.display=bank?"":"none"});
+ ["vipQrFile","vipQrUrl"].forEach(id=>{const el=$(id)?.closest(".field");if(el)el.style.display=qr?"":"none"});
+}
+$("vipPayMethod").onchange=vipPaymentMethodUi;
+$("vipSubScope").onchange=vipSetScopeUi;
+$("vipSubCancel").onclick=vipResetPlan;
+$("vipPayForm").onsubmit=async e=>{
+ e.preventDefault();const b=e.submitter;b.disabled=true;
+ try{
+   let qrUrl=$("vipQrUrl").value.trim();
+   const qrFile=$("vipQrFile").files?.[0];
+   if(qrFile)qrUrl=await uploadImg(qrFile);
+   await vipApi("POST",{action:"vipSavePayment",payment:{paymentMethod:$("vipPayMethod").value,bankName:$("vipBank").value,accountHolder:$("vipHolder").value,accountNumber:$("vipAccount").value,ifsc:$("vipIfsc").value,qrCodeUrl:qrUrl,instructions:$("vipPayInstructions").value}});toast("Payment settings saved ✓");await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+};
+$("vipSubValidity").onchange=()=>{$("vipSubDays").disabled=$("vipSubValidity").value==="lifetime";};
+$("vipSubForm").onsubmit=async e=>{
+ e.preventDefault();const b=$("vipSubSave");b.disabled=true;
+ try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime";await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:scope==="single"?$("vipSubApk").value:"",validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+};
+$("vipPlansList").onclick=async e=>{
+ const edit=e.target.closest("[data-vip-edit-plan]"),tog=e.target.closest("[data-vip-toggle-plan]");
+ try{
+  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubValidity").value=p.lifetime===true?"lifetime":"days";$("vipSubDays").disabled=p.lifetime===true;$("vipSubActive").checked=p.active!==false;if(p.apkId)$("vipSubApk").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
+  if(tog){await vipApi("POST",{action:"vipSubscriptionToggle",id:tog.dataset.vipTogglePlan,active:tog.dataset.active==="1"});toast("Subscription status updated ✓");await vipLoad()}
+ }catch(err){toast(err.message,"error")}
+};
+function vipGenerateScopeUi(){
+ const v=$("vipGenerateScope")?.value||"all",single=v.startsWith("single:");
+ const wrap=$("vipGenerateSiteWrap"); if(wrap)wrap.style.display=single?"block":"none";
+ if(single&&$("vipGenerateApk"))$("vipGenerateApk").value=v.slice(7);
+}
+function vipGenerateValidityUi(){
+ const life=$("vipGenerateValidity")?.value==="lifetime";
+ $("vipGenerateDays").disabled=life;
+ $("vipGenerateDays").style.opacity=life?".55":"1";
+}
+$("vipGenerateValidity").onchange=vipGenerateValidityUi; vipGenerateValidityUi();
+$("vipGenerate").onclick=async()=>{
+ const b=$("vipGenerate");b.disabled=true;
+ try{
+   const scopeValue=$("vipGenerateScope").value,single=scopeValue.startsWith("single:"),apkId=single?scopeValue.slice(7):"";
+   const lifetime=$("vipGenerateValidity").value==="lifetime";
+   const validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number($("vipGenerateDays").value)||0)));
+   const maxUsers=Math.max(1,Math.min(10000,Math.floor(Number($("vipGenerateUsers").value)||1)));
+   const platform=$("vipGeneratePlatform").value,secretPassword=$("vipGenerateSecret").value;
+   if(!secretPassword)throw new Error("Enter the Security Centre password.");
+   if(!lifetime&&!validityDays)throw new Error("Enter validity days.");
+   if(single&&!apkId)throw new Error("Select a VIP site.");
+   const j=await vipApi("POST",{action:"generateVip",scope:single?"single":"all",apkId,validityDays,lifetime,maxUsers,platform,secretPassword});
+   const r=$("vipResult");r.style.display="block";
+   const exp=j.lifetime?"Lifetime":new Date(j.validUntil).toLocaleString();
+   r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">'+esc(exp)+' · '+esc(String(maxUsers))+' user'+(maxUsers===1?"":"s")+' · '+esc(platform)+'</small></div>';
+   $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
+   await vipLoad();$("vipGenerateSecret").value="";toast("VIP key generated ✓");
+ }catch(e){toast(e.message,"error")}finally{b.disabled=false}
+};
+$("vipCodesList").onclick=async e=>{
+ const b=e.target.closest("[data-vip-revoke]");if(!b)return;
+ if(!await askConfirm("Revoke this VIP key?","The key will stop working immediately."))return;
+ try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+};
+$("vipRequestsList").onclick=async e=>{
+ const approve=e.target.closest("[data-vip-approve-request]"),reject=e.target.closest("[data-vip-reject-request]");
+ try{
+  if(approve){
+    const card=approve.closest(".admin-row"),users=Math.max(1,Math.min(10000,Number(card.querySelector(".vip-req-users")?.value)||1)),platform=card.querySelector(".vip-req-platform")?.value||"all";
+    if(!await askConfirm("Generate VIP Key?","Payment screenshot verify karke selected plan ke according key generate hogi."))return;
+    approve.disabled=true;
+    const secretPassword=card.querySelector(".vip-req-secret")?.value||"";
+    if(!secretPassword)throw new Error("Enter the Security Centre password.");
+    const j=await vipApi("POST",{action:"vipGenerateForRequest",requestId:approve.dataset.vipApproveRequest,maxUsers:users,platform,secretPassword});
+    await navigator.clipboard?.writeText(j.key).catch(()=>{});
+    toast("VIP key generated ✓"+(j.key?" · "+j.key:""));await vipLoad();
+  }else if(reject){
+    if(!await askConfirm("Reject payment request?","User ko access nahi milega."))return;
+    await vipApi("POST",{action:"vipRejectRequest",requestId:reject.dataset.vipRejectRequest});toast("Payment request rejected");await vipLoad();
+  }
+ }catch(err){toast(err.message,"error")}
+};
+$("vipRedemptionsList").onclick=async e=>{
+ const b=e.target.closest("[data-vip-revoke-access]");if(!b)return;
+ if(!await askConfirm("Revoke this user's VIP access?","Access will stop immediately."))return;
+ try{await vipApi("POST",{action:"vipRevokeAccess",uid:b.dataset.vipUser,accessId:b.dataset.vipRevokeAccess});toast("VIP access revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+};
+/* ---------- Telegram join popup settings ---------- */
+async function loadJoinPopup(){
+  const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
+  $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
+}
+$("jpForm").onsubmit=async e=>{
+  e.preventDefault();const url=safeUrl($("jpUrl").value);
+  if(!url)return toast("Enter a valid Telegram link","error");
+  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
+  catch(err){toast("Could not save","error")}
+};
+
+/* ---------- Security centre ---------- */
+let secPass="",secData=null,secView="sessions",secT=null;
+function secLockUi(){secPass="";secData=null;clearTimeout(secT);$("secBody").style.display="none";$("secLock").style.display="block";$("secPass").value=""}
+function secBump(){clearTimeout(secT);secT=setTimeout(secLockUi,5*60e3)}
+async function secCall(action,extra){
+  const r=await apiPost("/api/security",Object.assign({action,secPass},extra||{}));
+  if(r.status===401&&r.error==="sec_password"){secLockUi();throw new Error("Wrong security password")}
+  if(r.status===401||r.status===403){toast("Session ended — please log in again","error");setTimeout(()=>location.replace("/"),1200);throw new Error("session")}
+  if(r.status===429)throw new Error("Too many wrong attempts. Wait "+fmtWait(r.wait));
+  if(!r.ok)throw new Error(r.error==="own_ip"?"This is YOUR current IP — it cannot be blocked":(r.error||"Failed"));
+  secBump();return r;
+}
+function shortUa(u){u=String(u||"");const os=/Android/i.test(u)?"Android":/iPhone|iPad/i.test(u)?"iOS":/Windows/i.test(u)?"Windows":/Mac/i.test(u)?"Mac":/Linux/i.test(u)?"Linux":"?";const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Firefox/i.test(u)?"Firefox":/Chrome/i.test(u)?"Chrome":/Safari/i.test(u)?"Safari":"";return os+(br?" · "+br:"")}
+async function secLoad(){
+  try{secData=await secCall("overview");secRender()}catch(e){if(e.message!=="session")toast(e.message,"error")}
+}
+$("secUnlockForm").onsubmit=async e=>{
+  e.preventDefault();const b=$("secUnlockBtn");b.disabled=true;secPass=$("secPass").value;
+  try{await secCall("unlock");$("secLock").style.display="none";$("secBody").style.display="block";$("secPass").value="";await secLoad()}
+  catch(err){if(err.message!=="session")toast(err.message,"error")}
+  b.disabled=false;
+};
+$("secRelock").onclick=secLockUi;$("secRefresh").onclick=secLoad;
+document.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{secView=b.dataset.sv;document.querySelectorAll("[data-sv]").forEach(x=>x.classList.toggle("secondary",x!==b));secRender()});
+function secBtn(act,label,attrs,cls){return `<button type="button" class="mini ${cls||"secondary"}" data-sa="${act}" ${attrs||""}>${label}</button>`}
+function secRender(){
+  if(!secData)return;const d=secData,L=$("secList"),me=d.me||{};
+  $("secInfo").innerHTML="Your IP: <b>"+esc(me.ip||"")+"</b> · it can never be blocked from here.";
+  if(secView==="sessions"){
+    L.innerHTML=d.sessions.map(s=>{const bl=s.status==="blocked";
+      return `<div class="admin-row" style="display:block"><b>${esc(s.name||s.gmail||s.loginId)}</b> <small style="color:var(--muted)">(${esc(s.gmail||s.loginId)})</small> ${bl?'<span class="tag-blocked">BLOCKED</span>':""}${s.ipBlocked?' <span class="tag-blocked">IP BLOCKED</span>':""}
+        <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Session <b>${esc(s.id)}</b> · IP <b>${esc(s.ip||"?")}</b> · ${esc(shortUa(s.ua))}<br>Login ${esc(timeAgoShort(s.createdAt))} · last seen ${esc(timeAgoShort(s.lastSeen))}</small>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${bl?secBtn("unblock_session","Unblock",`data-key="${esc(s.key)}"`):secBtn("block_session","Block session",`data-key="${esc(s.key)}"`,"danger")}
+        ${bl?"":secBtn("block_session_ip","Block session + IP",`data-key="${esc(s.key)}"`,"danger")}
+        ${s.ip&&!s.ipBlocked?secBtn("block_ip","Block IP",`data-ip="${esc(s.ip)}"`,"danger"):""}
+        ${secBtn("block_account","Block account",`data-login="${esc(s.gmail||s.loginId)}"`)}${secBtn("delete_session","Delete",`data-key="${esc(s.key)}"`)}</div></div>`}).join("")||'<div class="empty">No sessions yet</div>';
+  }else if(secView==="attempts"){
+    L.innerHTML=(d.attemptsByIp.length?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'+secBtn("clear_attempts","Clear log")+"</div>":"")+d.attemptsByIp.map(a=>`<div class="admin-row" style="display:block"><b>${esc(a.ip)}</b> · ${a.count} wrong attempt${a.count>1?"s":""} ${a.blocked?'<span class="tag-blocked">BLOCKED</span>':""}
+      <small style="display:block;color:var(--muted);margin-top:4px;line-height:1.6">Last: ${esc(timeAgoShort(a.last))}<br>IDs tried: ${a.ids.map(esc).join(", ")||"-"}</small>
+      <div style="margin-top:8px">${a.blocked?secBtn("unblock_ip","Unblock IP",`data-ip="${esc(a.ip)}"`):secBtn("block_ip","Block IP",`data-ip="${esc(a.ip)}"`,"danger")}</div></div>`).join("")||'<div class="empty">No failed logins recorded</div>';
+  }else if(secView==="ips"){
+    L.innerHTML=`<form id="ipAddForm" style="display:flex;gap:8px;margin-bottom:10px"><input class="search" id="ipAdd" placeholder="IP address to block" style="flex:1" maxlength="45"><button class="mini danger" type="submit">Block</button></form>`+d.blockedIps.map(i=>`<div class="admin-row"><div><b>${esc(i.ip)}</b><small style="display:block;color:var(--muted)">${esc(i.reason||"")} · ${esc(timeAgoShort(i.at))}</small></div>${secBtn("unblock_ip","Unblock",`data-ip="${esc(i.ip)}"`)}</div>`).join("")||'<div class="empty">No blocked IPs</div>';
+    $("ipAddForm").onsubmit=async e=>{e.preventDefault();const ip=$("ipAdd").value.trim();if(!ip)return;try{await secCall("block_ip",{ip,reason:"blocked by admin"});toast("IP blocked ✓");await secLoad()}catch(err){toast(err.message,"error")}};
+  }else{
+    L.innerHTML=d.adminSessions.map(s=>`<div class="admin-row"><div><b>${esc(s.id)}</b> ${s.current?"(this session)":""} ${s.ok&&s.expiresAt>Date.now()?"":'<span class="tag-blocked">ENDED</span>'}<small style="display:block;color:var(--muted)">IP ${esc(s.ip||"?")} · ${esc(shortUa(s.ua))} · ${esc(timeAgoShort(s.createdAt))}</small></div>${s.ok&&s.expiresAt>Date.now()?secBtn("kill_admin_session","End",`data-key="${esc(s.key)}"`,"danger"):""}</div>`).join("")||'<div class="empty">Nothing</div>';
+  }
+}
+$("secList").onclick=async e=>{
+  const b=e.target.closest("[data-sa]");if(!b)return;const a=b.dataset.sa,ds=b.dataset;
+  try{
+    if(a==="delete_session"&&!await askConfirm("Delete this session?","The device will be logged out and can log in again with the password."))return;
+    if(a==="block_ip"&&!await askConfirm("Block IP "+ds.ip+"?","Everyone on this network will lose access. Mobile-data IPs are often shared by many people."))return;
+    if(a==="block_session_ip"&&!await askConfirm("Block this session AND its IP?","Everyone on that network will lose access."))return;
+    if(a==="block_account"&&!await askConfirm("Block account "+ds.login+"?","All its logins end and it cannot log in again."))return;
+    if(a==="clear_attempts"&&!await askConfirm("Clear the failed-login log?",""))return;
+    if(a==="kill_admin_session"&&!await askConfirm("End this admin login?","It is logged out at once."))return;
+    const extra=a==="block_session_ip"?{key:ds.key,alsoIp:true}:{key:ds.key,ip:ds.ip,loginId:ds.login,reason:"blocked by admin"};
+    await secCall(a==="block_session_ip"?"block_session":a,extra);toast("Done ✓");await secLoad();
+  }catch(err){if(err.message!=="session")toast(err.message,"error")}
+};
+
+(async function(){
+  try{const r=await fetch("/api/me",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)await enterPanel(j.exp)}catch(e){}
+})();
+});
+</script>
+<script>
+(function(){
+ const ADMIN_VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
+ const ENABLED_KEY='him_admin_push_enabled_v1',DISABLED_KEY='him_admin_push_disabled_v1',TOKEN_KEY='him_admin_push_token_v1';
+ let adminReady=false,registering=false,pushButton=null;
+ const wasEnabled=()=>{try{return localStorage.getItem(ENABLED_KEY)==='1'}catch(e){return false}};
+ const wasDisabled=()=>{try{return localStorage.getItem(DISABLED_KEY)==='1'}catch(e){return false}};
+ function pushUi(on){
+  if(pushButton){pushButton.textContent=on?'🔔 Notifications ON · Turn OFF':'🔔 Enable admin notifications';pushButton.className=on?'danger':'primary';}
+  const s=document.getElementById('himPushStatus');
+  if(s)s.textContent=on?'ON — user login, chat and VIP payment alerts will arrive on this device.':'OFF — tap Enable to receive user login, chat and VIP payment alerts.';
+ }
+ async function registerThisDevice(){
+  if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('This browser does not support push notifications.');
+  if(typeof firebase==='undefined'||!firebase.messaging||typeof firebaseConfig==='undefined'||!firebaseConfig.messagingSenderId)throw new Error('Firebase Messaging config/SDK is missing. Check FIREBASE_MESSAGING_SENDER_ID in Vercel.');
+  const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+  const token=await firebase.messaging().getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
+  if(!token)throw new Error('Firebase did not return a push token.');
+  const r=await fetch('/api/push-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not save this device. Please login again.');
+  try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
+  return {reg,token};
+ }
+ async function disablePush(){
+  const token=(()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}})();
+  if(token){
+   const r=await fetch('/api/push-token',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not turn notifications off.');
+  }
+  try{if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){console.warn('FCM token cleanup:',e&&e.message)}
+  try{localStorage.removeItem(ENABLED_KEY);localStorage.removeItem(TOKEN_KEY);localStorage.setItem(DISABLED_KEY,'1')}catch(e){}
+  pushUi(false);
+ }
+ async function restorePush(){
+  if(!adminReady||registering||!pushButton)return;
+  if(wasDisabled()){pushUi(false);return;}
+  if(!('Notification' in window)){pushUi(false);pushButton.disabled=true;return;}
+  if(Notification.permission!=='granted'){pushUi(false);return;}
+  registering=true;
+  try{await registerThisDevice();localStorage.setItem(ENABLED_KEY,'1');pushUi(true)}
+  catch(e){console.error('Push token refresh failed:',e);pushUi(wasEnabled())}
+  finally{registering=false;}
+ }
+ window.addEventListener('him-admin-ready',()=>{adminReady=true;restorePush()});
+ function initPushControl(){
+  pushButton=document.getElementById('himPushSetup');
+  if(!pushButton)return;
+  pushButton.addEventListener('click',async()=>{
+   if(!adminReady){alert('पहले Admin Panel में Login करें।');return;}
+   if(registering)return;
+   pushButton.disabled=true;
+   try{
+    if(wasEnabled()){await disablePush();return;}
+    if(!('Notification' in window))throw new Error('This browser does not support notifications.');
+    const permission=await Notification.requestPermission();
+    if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications from browser site settings.');
+    const result=await registerThisDevice();
+    localStorage.setItem(ENABLED_KEY,'1');localStorage.removeItem(DISABLED_KEY);pushUi(true);
+    await result.reg.showNotification('SK Education Admin',{body:'User login, chat and VIP payment alerts are enabled on this device.',icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3'});
+   }catch(e){alert(e.message||'Notification setup failed.');}
+   finally{pushButton.disabled=false;}
+  });
+  pushUi(wasEnabled());
+  if(adminReady)restorePush();
+ }
+ window.addEventListener('DOMContentLoaded',initPushControl);
+})();</script>
+<!-- VIP navigation enabled: 2026-11-17 -->
+<!-- Vercel deployment refresh: VIP payment controls current build 2026-11-18 -->
+</body></html>
