@@ -57,7 +57,7 @@ async function dbReq(method, path, body, qs) {
   const base = String(process.env.FIREBASE_DATABASE_URL || '').replace(/\/$/, '');
   if (!base) throw new Error('FIREBASE_DATABASE_URL env not set');
   let last = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await fetch(base + '/' + path + '.json' + (qs ? '?' + qs : ''), {
         method,
@@ -68,11 +68,11 @@ async function dbReq(method, path, body, qs) {
       let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
       if (r.ok) return j;
       last = 'DB ' + method + ' ' + path + ' ' + r.status + (t ? ' ' + t.slice(0, 300) : '');
-      if (r.status === 401 || r.status >= 500) { _tok = { v: '', exp: 0 }; continue; }
+      if (r.status === 401 || r.status >= 500) { _tok = { v: '', exp: 0 }; if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1))); continue; }
       break;
     } catch (e) {
       last = String(e && e.message || 'DB request failed');
-      if (attempt === 0) continue;
+      if (attempt < 2) { await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1))); continue; }
     }
   }
   throw new Error(last || 'DB request failed');
