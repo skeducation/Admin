@@ -1373,7 +1373,7 @@ $("vipGenerate").onclick=async()=>{
    const exp=j.lifetime?"Lifetime":new Date(j.validUntil).toLocaleString();
    r.innerHTML='<div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)"><b>New VIP key</b><code id="newVipKey" style="display:block;font-size:18px;letter-spacing:1px;margin:8px 0;word-break:break-all">'+esc(j.key)+'</code><button class="secondary" id="copyVipKey" type="button">Copy key</button><small style="display:block;color:var(--muted);margin-top:8px">'+esc(exp)+' · '+esc(String(maxUsers))+' user'+(maxUsers===1?"":"s")+' · '+esc(platform)+'</small></div>';
    $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
-   await vipLoad();toast("VIP key generated ✓");
+   await vipLoad();$("vipGenerateSecret").value="";toast("VIP key generated ✓");
  }catch(e){toast(e.message,"error")}finally{b.disabled=false}
 };
 $("vipCodesList").onclick=async e=>{
