@@ -374,6 +374,11 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <p style="color:var(--muted);font-size:12px">Kis user ne kaunsi VIP key use ki, plan, site aur expiry yahan dikhegi.</p>
 <div id="vipRedemptionsList" class="admin-list"></div>
 </div>
+<div class="page-card">
+<h2>🧾 Payment Verification Requests</h2>
+<p style="color:var(--muted);font-size:12px">User ke uploaded payment screenshots yahan saved rahenge. Screenshot verify karke isi card se plan ke according VIP Key generate karein.</p>
+<div id="vipRequestsList" class="admin-list"></div>
+</div>
 </div>
 <div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/*,.gif,image/gif"></div><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
@@ -1252,7 +1257,7 @@ function modInit(node){
 }
 modInit("apks");
 /* ---------- VIP management ---------- */
-let vipRows=[],vipCodes=[],vipPlans={},vipRedemptions=[];
+let vipRows=[],vipCodes=[],vipPlans={},vipRedemptions=[],vipRequests=[];
 async function vipApi(method,body){
  const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
  if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
@@ -1294,13 +1299,25 @@ function vipRenderRedemptions(){
   return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+'</small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
  }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
 }
+function vipRenderRequests(){
+ const L=$("vipRequestsList");if(!L)return;
+ L.innerHTML=vipRequests.length?vipRequests.slice().reverse().map(x=>{
+   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+   const when=x.createdAt?new Date(x.createdAt).toLocaleString():"—";
+   const st=x.status||"pending";
+   return '<div class="admin-row" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
+     (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
+     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button></div>':'')+
+     '</div>';
+ }).join(""):'<div class="empty">No payment verification requests yet.</div>';
+}
 function vipResetPlan(){
  $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubValidity").value="days";$("vipSubDays").disabled=false;$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
 }
 async function vipLoad(){
- const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];
+ const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];vipRequests=j.requests||[];
  const p=j.payment||{};$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipContact").value=p.paymentContact||"";$("vipPayInstructions").value=p.instructions||"";
- vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();
+ vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();vipRenderRequests();
  const gs=$("vipGenerateScope");
  if(gs){
    gs.innerHTML='<option value="all">All VIP Sites</option>'+vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="single:'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
@@ -1361,6 +1378,22 @@ $("vipCodesList").onclick=async e=>{
  const b=e.target.closest("[data-vip-revoke]");if(!b)return;
  if(!await askConfirm("Revoke this VIP key?","The key will stop working immediately."))return;
  try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
+};
+$("vipRequestsList").onclick=async e=>{
+ const approve=e.target.closest("[data-vip-approve-request]"),reject=e.target.closest("[data-vip-reject-request]");
+ try{
+  if(approve){
+    const card=approve.closest(".admin-row"),users=Math.max(1,Math.min(10000,Number(card.querySelector(".vip-req-users")?.value)||1)),platform=card.querySelector(".vip-req-platform")?.value||"all";
+    if(!await askConfirm("Generate VIP Key?","Payment screenshot verify karke selected plan ke according key generate hogi."))return;
+    approve.disabled=true;
+    const j=await vipApi("POST",{action:"vipGenerateForRequest",requestId:approve.dataset.vipApproveRequest,maxUsers:users,platform});
+    await navigator.clipboard?.writeText(j.key).catch(()=>{});
+    toast("VIP key generated ✓"+(j.key?" · "+j.key:""));await vipLoad();
+  }else if(reject){
+    if(!await askConfirm("Reject payment request?","User ko access nahi milega."))return;
+    await vipApi("POST",{action:"vipRejectRequest",requestId:reject.dataset.vipRejectRequest});toast("Payment request rejected");await vipLoad();
+  }
+ }catch(err){toast(err.message,"error")}
 };
 $("vipRedemptionsList").onclick=async e=>{
  const b=e.target.closest("[data-vip-revoke-access]");if(!b)return;
