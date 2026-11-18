@@ -29,10 +29,10 @@ async function getVipNode(){
  if(!Object.keys(payment).length){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
  }
- const codes=obj(await safeGet('vipCodes',{}));
- const red=obj(await safeGet('vipRedemptions',{}));
- const access=obj(await safeGet('vipAccess',{}));
- const paymentRequests=obj(await safeGet('vipPaymentRequests',{}));
+ const [codesRaw,redRaw,accessRaw,paymentRequestsRaw]=await Promise.all([
+   safeGet('vipCodes',{}),safeGet('vipRedemptions',{}),safeGet('vipAccess',{}),safeGet('vipPaymentRequests',{})
+ ]);
+ const codes=obj(codesRaw),red=obj(redRaw),access=obj(accessRaw),paymentRequests=obj(paymentRequestsRaw);
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
