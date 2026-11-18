@@ -1267,7 +1267,7 @@ async function vipApi(method,body){
  const opt={method,credentials:"same-origin",cache:"no-store",headers:{"X-Requested-With":"him-admin"}};
  if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body)}
  const r=await fetch(method==="GET"?"/api/admin-data?node=vip":"/api/admin-data",opt),j=await r.json().catch(()=>({}));
- if(!r.ok||!j.ok)throw new Error([j.error,j.detail].filter(Boolean).join(": ")||("VIP API failed ("+r.status+")"));return j;
+ if(!r.ok||!j.ok){const msg=[j.error,j.detail].filter(Boolean).join(": ");if(msg)throw new Error(msg);if(r.status===401)throw new Error("Admin session expired. Please login again.");if(r.status===403)throw new Error("Admin access blocked or request rejected.");throw new Error("VIP API failed ("+r.status+")");}return j;
 }
 function vipPlanName(id){return (vipPlans[id]||{}).name||id||"Plan"}
 function vipSetScopeUi(){
