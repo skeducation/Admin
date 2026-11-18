@@ -1598,6 +1598,13 @@ $("secList").onclick=async e=>{
  }
  window.addEventListener('DOMContentLoaded',initPushControl);
 })();</script>
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(e){console.warn('Admin PWA service worker registration failed:',e&&e.message||e)});});
+  }
+})();
+</script>
 <!-- VIP navigation enabled: 2026-11-17 -->
 <!-- Vercel deployment refresh: VIP payment controls current build 2026-11-18 -->
 </body></html>
