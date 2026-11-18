@@ -11,9 +11,11 @@ async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
  const safeGet=async(path,fallback)=>{try{const v=await dbGet(path);return v==null?fallback:v}catch(e){console.error('VIP node read failed:',path,e&&e.message||e);return fallback;}};
- const apks=obj(await safeGet('apks',{}));
+ const [apksRaw,rawSubscriptions,paymentRaw]=await Promise.all([
+   safeGet('apks',{}),safeGet('vipSubscriptions',{}),safeGet('vipPaymentSettings',{})
+ ]);
+ const apks=obj(apksRaw);
  const rows=Object.entries(apks).filter(([,x])=>x&&x.name).map(([id,x])=>({id,name:x.name,active:x.active!==false,vipEnabled:x.vipEnabled===true}));
- const rawSubscriptions=await safeGet('vipSubscriptions',{});
  let subscriptions=Array.isArray(rawSubscriptions)?Object.fromEntries(rawSubscriptions.map((p,i)=>{const x=obj(p),sid=clean(x.id||x.key||('plan-'+i),120);return[sid,{...x}]}).filter(([id])=>ID_RE.test(id))):obj(rawSubscriptions);
  const firstVip=rows.find(x=>x.vipEnabled&&x.active);
  if(!Object.keys(subscriptions).length){
@@ -25,7 +27,7 @@ async function getVipNode(){
  }else if(firstVip&&subscriptions.site99&&subscriptions.site99.scope==='single'&&!subscriptions.site99.apkId){
    subscriptions.site99.apkId=firstVip.id;
  }
- let payment=obj(await safeGet('vipPaymentSettings',{}));
+ let payment=obj(paymentRaw);
  if(!Object.keys(payment).length){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
  }
