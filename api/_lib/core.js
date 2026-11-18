@@ -12,10 +12,15 @@ let _sa = null;
 export function serviceAccount() {
   if (_sa) return _sa;
   let raw = String(process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
-  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env not set');
-  if (raw[0] !== '{') raw = Buffer.from(raw, 'base64').toString('utf8'); // base64 is also accepted
-  const j = JSON.parse(raw);
-  j.private_key = String(j.private_key || '').replace(/\\n/g, '\n');
+  if (!raw) throw new Error('firebase service account missing');
+  if (raw[0] !== '{') {
+    try { raw = Buffer.from(raw, 'base64').toString('utf8'); }
+    catch (e) { throw new Error('firebase service account invalid json'); }
+  }
+  let j;
+  try { j = JSON.parse(raw); } catch (e) { throw new Error('firebase service account invalid json'); }
+  if (!j || !j.client_email || !j.private_key) throw new Error('firebase service account incomplete');
+  j.private_key = String(j.private_key).replace(/\\n/g, '\n');
   return (_sa = j);
 }
 function signJwt(payload, key) {
@@ -38,7 +43,7 @@ async function accessToken() {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt })
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new Error('Google auth failed');
+  if (!r.ok || !j.access_token) throw new Error('google auth failed ' + r.status + (j.error ? ' ' + String(j.error) : ''));
   _tok = { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   return _tok.v;
 }
@@ -55,7 +60,7 @@ export function customToken(uid, claims) {
 /* ---------------- Realtime Database (REST, service account) ---------------- */
 async function dbReq(method, path, body, qs) {
   const base = String(process.env.FIREBASE_DATABASE_URL || '').replace(/\/$/, '');
-  if (!base) throw new Error('FIREBASE_DATABASE_URL env not set');
+  if (!/^https:\/\//i.test(base)) throw new Error('firebase database url missing or invalid');
   let last = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -68,11 +73,15 @@ async function dbReq(method, path, body, qs) {
       let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
       if (r.ok) return j;
       last = 'DB ' + method + ' ' + path + ' ' + r.status + (t ? ' ' + t.slice(0, 300) : '');
-      if (r.status === 401 || r.status >= 500) { _tok = { v: '', exp: 0 }; if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1))); continue; }
+      if (r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500) {
+        _tok = { v: '', exp: 0 };
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+        continue;
+      }
       break;
     } catch (e) {
       last = String(e && e.message || 'DB request failed');
-      if (attempt < 2) { await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1))); continue; }
+      if (attempt < 2) { await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1))); continue; }
     }
   }
   throw new Error(last || 'DB request failed');
