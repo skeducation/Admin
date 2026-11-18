@@ -29,10 +29,14 @@ async function getVipNode(){
  if(!Object.keys(payment).length){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
  }
- const codes=obj(await safeGet('vipCodes',{}));
- const red=obj(await safeGet('vipRedemptions',{}));
- const access=obj(await safeGet('vipAccess',{}));
- const paymentRequests=obj(await safeGet('vipPaymentRequests',{}));
+ const requiredGet=async(path,fallback)=>{
+   try{const v=await dbGet(path);return v==null?fallback:v}
+   catch(e){console.error('VIP required node read failed:',path,e&&e.message||e);throw e}
+ };
+ const codes=obj(await requiredGet('vipCodes',{}));
+ const red=obj(await requiredGet('vipRedemptions',{}));
+ const access=obj(await requiredGet('vipAccess',{}));
+ const paymentRequests=obj(await requiredGet('vipPaymentRequests',{}));
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
