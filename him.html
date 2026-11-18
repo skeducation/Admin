@@ -325,13 +325,16 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <h2>💳 Payment System</h2>
 <form id="vipPayForm">
 <div class="set-grid">
+<div class="field"><label>Payment Method</label><select id="vipPayMethod" class="search"><option value="bank">Bank Account</option><option value="qr">QR Code</option><option value="both">Bank Account + QR Code</option></select></div>
 <div class="field"><label>Bank Name</label><input id="vipBank" maxlength="100"></div>
 <div class="field"><label>Account Holder</label><input id="vipHolder" maxlength="100"></div>
 <div class="field"><label>Account Number</label><input id="vipAccount" maxlength="40"></div>
 <div class="field"><label>IFSC</label><input id="vipIfsc" maxlength="30"></div>
-<div class="field"><label>Payment / Screenshot Number</label><input id="vipContact" maxlength="30"></div>
+<div class="field"><label>QR Code — upload from gallery</label><input id="vipQrFile" type="file" accept="image/*"></div>
+<div class="field"><label>Or QR Code image link</label><input id="vipQrUrl" type="url" placeholder="https://..."></div>
 <div class="field"><label>Instructions</label><input id="vipPayInstructions" maxlength="500"></div>
 </div>
+<small style="display:block;color:var(--muted);font-size:11px;margin-top:6px">Bank Account, QR Code, ya dono me se koi ek choose karein. User ko wahi payment option dikhega.</small>
 <button class="primary" type="submit">Save Payment Settings</button>
 </form>
 </div>
@@ -1317,7 +1320,7 @@ function vipResetPlan(){
 }
 async function vipLoad(){
  const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];vipRequests=j.requests||[];
- const p=j.payment||{};$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipContact").value=p.paymentContact||"";$("vipPayInstructions").value=p.instructions||"";
+ const p=j.payment||{};$("vipPayMethod").value=p.paymentMethod||"bank";$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipQrUrl").value=p.qrCodeUrl||"";$("vipQrFile").value="";$("vipPayInstructions").value=p.instructions||"";
  vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();vipRenderRequests();
  const gs=$("vipGenerateScope");
  if(gs){
@@ -1332,7 +1335,11 @@ $("vipSubScope").onchange=vipSetScopeUi;
 $("vipSubCancel").onclick=vipResetPlan;
 $("vipPayForm").onsubmit=async e=>{
  e.preventDefault();const b=e.submitter;b.disabled=true;
- try{await vipApi("POST",{action:"vipSavePayment",payment:{bankName:$("vipBank").value,accountHolder:$("vipHolder").value,accountNumber:$("vipAccount").value,ifsc:$("vipIfsc").value,paymentContact:$("vipContact").value,instructions:$("vipPayInstructions").value}});toast("Payment settings saved ✓");await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+ try{
+   let qrUrl=$("vipQrUrl").value.trim();
+   const qrFile=$("vipQrFile").files?.[0];
+   if(qrFile)qrUrl=await uploadImg(qrFile);
+   await vipApi("POST",{action:"vipSavePayment",payment:{paymentMethod:$("vipPayMethod").value,bankName:$("vipBank").value,accountHolder:$("vipHolder").value,accountNumber:$("vipAccount").value,ifsc:$("vipIfsc").value,qrCodeUrl:qrUrl,instructions:$("vipPayInstructions").value}});toast("Payment settings saved ✓");await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
 };
 $("vipSubValidity").onchange=()=>{$("vipSubDays").disabled=$("vipSubValidity").value==="lifetime";};
 $("vipSubForm").onsubmit=async e=>{
