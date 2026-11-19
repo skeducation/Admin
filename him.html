@@ -788,6 +788,7 @@ function startGroupDiscuss(){
    const data={uid:"admin",sender_name:"Admin",sender_role:"ADMIN",timestamp:new Date().toISOString(),kind:adminGroupPhotoFile?"photo":"text",text:text||(adminGroupPhotoFile?"📷 Photo":"")};
    if(adminGroupPhotoFile)data.photo_url=await uploadAdminPhoto(adminGroupPhotoFile);
    await testDb.ref("group_discuss/messages").push(data);
+   try{await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"him-admin"},body:JSON.stringify({broadcast:true,title:"Group Discussion",body:(data.text||"New group message").slice(0,180),type:"group",url:"/group-discuss.html"})})}catch(e){}
    input.value="";adminGroupPhotoFile=null;$("adminGroupPhoto").value="";$("adminGroupStatus").textContent="Latest 100 messages";
   }catch(err){toast(err.message||"Group message failed","error")}
   finally{btn.disabled=false}
@@ -954,6 +955,7 @@ async function sendAdmin(){
     if(adminReply)data.reply_to={sender:adminReply.sender,text:adminReply.text};
     await testDb.ref("chats/"+uid+"/messages").push(data);
     await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:data.text,last_sender:"admin",last_timestamp:ts,admin_typing:null});
+    try{await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"him-admin"},body:JSON.stringify({uids:[uid],title:"Chat with Admin",body:(data.text||"New message").slice(0,180),type:"chat",url:"/private-chat.html"})})}catch(e){}
     i.value="";clearAdminReply();clearAdminPhoto();
   }catch(e){toast(e.message||"Message send failed","error")}
   finally{btn.disabled=false}
@@ -995,7 +997,10 @@ async function sendBroadcast(){
       status.textContent="Broadcast sent successfully to "+sent+" users";
       toast("Broadcast sent to "+sent+" users");
     }
-    if(sent){input.value="";$("bcPhoto").value="";$("bcPhotoName").textContent=""}
+    if(sent){
+      try{await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"him-admin"},body:JSON.stringify({broadcast:true,title:"Chat with Admin",body:(base.text||"New message").slice(0,180),type:"chat",url:"/private-chat.html"})})}catch(e){}
+      input.value="";$("bcPhoto").value="";$("bcPhotoName").textContent=""
+    }
   }catch(e){
     status.textContent="Broadcast failed: "+(e.message||"Upload / database error");
     toast(status.textContent,"error");
