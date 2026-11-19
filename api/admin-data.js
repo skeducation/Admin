@@ -136,6 +136,12 @@ async function write(b){
   await dbPatch('vipPaymentRequests/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),reviewedBy:'admin'});
   return{};
  }
+ if(a==='vipDeleteRequest'){
+  const requestId=clean(b.requestId,120);if(!ID_RE.test(requestId))throw Error('bad_request');
+  const req=await dbGet('vipPaymentRequests/'+requestId);if(!req)throw Error('request_not_found');
+  await dbDel('vipPaymentRequests/'+requestId);
+  return{};
+ }
 
  if(a==='revokeVip'){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);await dbSet('vipCodes/'+id+'/status','revoked');return{};
