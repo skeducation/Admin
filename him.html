@@ -1347,7 +1347,7 @@ function vipRenderRequests(){
    const st=x.status||"pending";
    return '<div class="admin-row" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
      (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
-     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><input class="search vip-req-secret" type="password" autocomplete="off" placeholder="Security password" style="max-width:190px"><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button></div>':'')+
+     (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><input class="search vip-req-secret" type="password" autocomplete="off" placeholder="Security password" style="max-width:190px"><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button><button type="button" class="mini danger" data-vip-delete-request="'+esc(x.id)+'">Delete</button></div>':'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="mini danger" data-vip-delete-request="'+esc(x.id)+'">Delete</button></div>')+
      '</div>';
  }).join(""):'<div class="empty">No payment verification requests yet.</div>';
 }
@@ -1432,9 +1432,14 @@ $("vipCodesList").onclick=async e=>{
  try{await vipApi("POST",{action:"revokeVip",id:b.dataset.vipRevoke});toast("VIP key revoked");await vipLoad()}catch(e){toast(e.message,"error")}
 };
 $("vipRequestsList").onclick=async e=>{
- const approve=e.target.closest("[data-vip-approve-request]"),reject=e.target.closest("[data-vip-reject-request]");
+ const approve=e.target.closest("[data-vip-approve-request]"),reject=e.target.closest("[data-vip-reject-request]"),del=e.target.closest("[data-vip-delete-request]");
  try{
-  if(approve){
+  if(del){
+    if(!await askConfirm("Delete payment request?","The payment screenshot/request will be permanently deleted from the admin list."))return;
+    await vipApi("POST",{action:"vipDeleteRequest",requestId:del.dataset.vipDeleteRequest});
+    toast("Payment request deleted");
+    await vipLoad();
+  }else if(approve){
     const card=approve.closest(".admin-row"),users=Math.max(1,Math.min(10000,Number(card.querySelector(".vip-req-users")?.value)||1)),platform=card.querySelector(".vip-req-platform")?.value||"all";
     if(!await askConfirm("Generate VIP Key?","Payment screenshot verify karke selected plan ke according key generate hogi."))return;
     approve.disabled=true;
