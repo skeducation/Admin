@@ -92,6 +92,36 @@ export const dbPatch = (p, v) => dbReq('PATCH', p, v);
 export const dbPush = (p, v) => dbReq('POST', p, v);
 export const dbDel = (p) => dbReq('DELETE', p);
 
+
+/* ---------------- User browser push alerts (Firebase Cloud Messaging) ---------------- */
+export async function pushUserAlert(uids, title, body, eventType, url) {
+  try {
+    const projectId=String(process.env.FIREBASE_PROJECT_ID||serviceAccount().project_id||'');
+    if(!projectId)return false;
+    const wanted=Array.isArray(uids)?uids.map(String).filter(Boolean):[];
+    const all=await dbGet('user_push_tokens');
+    if(!all||typeof all!=='object')return false;
+    const entries=[];
+    for(const [uid,tokens] of Object.entries(all)){
+      if(wanted.length&&!wanted.includes(uid))continue;
+      if(tokens&&typeof tokens==='object')for(const [key,v] of Object.entries(tokens))if(v&&v.token)entries.push([uid,key,v]);
+    }
+    if(!entries.length)return false;
+    const access=await accessToken();
+    let sent=0;
+    await Promise.all(entries.slice(0,100).map(async([uid,key,v])=>{
+      const payload={message:{token:v.token,notification:{title:String(title).slice(0,80),body:String(body).slice(0,180)},data:{type:String(eventType||'chat'),url:String(url||'/chat.html')},webpush:{headers:{Urgency:'high'},notification:{icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3',tag:'him-user-'+String(eventType||'chat')}}}};
+      const rr=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const jj=await rr.json().catch(()=>({}));
+      if(rr.ok)sent++;
+      else if(rr.status===404||rr.status===400){
+        if(/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(jj)))await dbDel('user_push_tokens/'+uid+'/'+key).catch(()=>{});
+      }
+    }));
+    return sent>0;
+  }catch(e){console.error('User push failed:',e&&e.message);return false;}
+}
+
 /* ---------------- small utilities ---------------- */
 export const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 export const newSid = () => crypto.randomBytes(32).toString('hex');
