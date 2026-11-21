@@ -88,7 +88,9 @@ async function write(b){
   const req=await dbGet('girlsAccessRequests/'+targetUid+'/'+requestId);if(!req)throw Error('not_found');
   const decisions=obj(req.siteDecisions);decisions[siteId]={status:'rejected',at:new Date().toISOString()};
   const requested=Array.isArray(req.requestedSites)?req.requestedSites:[];const done=requested.length>0&&requested.every(s=>decisions[s]&&['granted','rejected'].includes(decisions[s].status));
-  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date().toISOString():(req.reviewedAt||'')});return {ok:true};
+  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date().toISOString():(req.reviewedAt||'')});
+  void pushUserAlert(targetUid,'Girls Free Access Update','Your Girls Free Access request for '+siteId+' was rejected for this site.','girls','/profile.html');
+  return {ok:true};
  }
  if(a==='girlsReject'){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
