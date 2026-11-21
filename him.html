@@ -582,9 +582,11 @@ function renderGirls(){
 }
 function renderGirlsAccessHistory(){
  const host=$("girlsAccessHistory");if(!host)return;
- const users=girlsData?.users||{},apks=girlsData?.apks||{},hist=girlsData?.history||{},vip=girlsData?.vipRedemptions||{};
+ const users=girlsData?.users||{},apks=girlsData?.apks||{},hist=girlsData?.history||{},girlsAccess=girlsData?.access||{},vipAccess=girlsData?.vipAccess||{},vip=girlsData?.vipRedemptions||{};
  const rows=[];
  Object.values(hist).forEach(x=>{if(x&&typeof x==="object")rows.push({...x,source:"saved"});});
+ Object.entries(girlsAccess).forEach(([uid,node])=>Object.entries(node||{}).forEach(([siteId,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:uid,siteId:x.siteId||siteId,accessType:"Girls Free Access",source:"current"});}));
+ Object.entries(vipAccess).forEach(([uid,node])=>Object.entries(node||{}).forEach(([siteId,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:uid,siteId:x.apkId||siteId,accessType:"VIP Access",source:"vip-current"});}));
  Object.entries(vip).forEach(([key,node])=>{
    if(node&&node.keyId)rows.push({...node,_key:key,source:"vip"});
    else Object.entries(node||{}).forEach(([uid,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:x.userId||uid,_key:key,source:"vip"});});
