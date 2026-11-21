@@ -1605,7 +1605,7 @@ $("secList").onclick=async e=>{
   const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
   const token=await firebase.messaging().getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
   if(!token)throw new Error('Firebase did not return a push token.');
-  const r=await fetch('/api/push-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+  const r=await fetch('/api/user-push',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not save this device. Please login again.');
   try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
   return {reg,token};
@@ -1613,7 +1613,7 @@ $("secList").onclick=async e=>{
  async function disablePush(){
   const token=(()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}})();
   if(token){
-   const r=await fetch('/api/push-token',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+   const r=await fetch('/api/user-push',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not turn notifications off.');
   }
   try{if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){console.warn('FCM token cleanup:',e&&e.message)}
