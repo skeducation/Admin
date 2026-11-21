@@ -251,6 +251,30 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['displayName','updatedAt']) && newData.child('displayName').isString() && newData.child('displayName').val().length >= 2 && newData.child('displayName').val().length <= 40 && newData.child('updatedAt').isString() && newData.child('updatedAt').val().length <= 40 && (!newData.child('photoUrl').exists() || (newData.child('photoUrl').isString() && newData.child('photoUrl').val().length <= 2048 && newData.child('photoUrl').val().beginsWith('https://i.ibb.co/')))"
       }
+    },
+    "vipSubscriptions": {
+      ".read": false,
+      ".write": false
+    },
+    "vipPaymentSettings": {
+      ".read": false,
+      ".write": false
+    },
+    "vipPaymentRequests": {
+      ".read": false,
+      ".write": false
+    },
+    "vipCodes": {
+      ".read": false,
+      ".write": false
+    },
+    "vipRedemptions": {
+      ".read": false,
+      ".write": false
+    },
+    "vipAccess": {
+      ".read": false,
+      ".write": false
     }
   }
 }
