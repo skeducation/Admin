@@ -518,6 +518,21 @@ $("siU").innerHTML=icon("users",20);$("siC").innerHTML=icon("chat",20);$("siR").
 
 const TAB_NAME=Object.fromEntries(TABS.map(x=>[x[0],x[1]]));
 function admDrawer(open){document.documentElement.classList.toggle("adm-drawer",!!open)}
+let _usersRenderQueued=false,_activityRenderQueued=false;
+function scheduleUsersRender(){
+  if(_usersRenderQueued)return;
+  _usersRenderQueued=true;
+  requestAnimationFrame(()=>{_usersRenderQueued=false;try{renderUsers();renderBlockedUserSections();}catch(e){console.warn("Users render:",e)}});
+}
+function scheduleActivityRender(){
+  if(_activityRenderQueued)return;
+  _activityRenderQueued=true;
+  requestAnimationFrame(()=>{_activityRenderQueued=false;try{renderActivity();}catch(e){console.warn("Activity render:",e)}});
+}
+function debounce(fn,wait){
+  let t=0;
+  return function(){clearTimeout(t);const args=arguments;t=setTimeout(()=>fn.apply(this,args),wait)};
+}
 function setTab(t){
   if(window._lazyLoad)_lazyLoad(t);
   admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
@@ -720,14 +735,14 @@ function startUsers(){
   const list=$("users");if(!list)return;
   try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
-  testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};renderUsers()},err=>console.warn("Group roles:",err&&err.message));
-  testDb.ref("girlsAccessBlocks").on("value",s=>{girlsBlocks=s.val()||{};renderBlockedUserSections()},err=>console.warn("Girls blocks:",err&&err.message));
+  testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};scheduleUsersRender()},err=>console.warn("Group roles:",err&&err.message));
+  testDb.ref("girlsAccessBlocks").on("value",s=>{girlsBlocks=s.val()||{};scheduleUsersRender()},err=>console.warn("Girls blocks:",err&&err.message));
   testDb.ref("users").on("value",s=>{
     users=s.val()||{};
     try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
     $("uCount").textContent=Object.keys(users).length;
     $("usersCount").textContent="("+Object.keys(users).length+")";
-    renderUsers();renderBlockedUserSections();try{renderActivity()}catch(e){}try{renderDash()}catch(e){}
+    scheduleUsersRender();scheduleActivityRender();requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
   },err=>{
     console.error("Users listener:",err);
     list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
@@ -758,7 +773,7 @@ function renderUsers(){
    .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
   $("users").innerHTML=rows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock Account":"Block Account"}</button><button class="mini ${girlsBlocks[uid]?.blocked?"secondary":"danger"}" data-act="girls-block">${girlsBlocks[uid]?.blocked?"Unblock Girls":"Block Girls"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
 }
-$("userSearch").oninput=renderUsers;
+$("userSearch").oninput=debounce(renderUsers,120);
 $("accountBlockedUsers").onclick=async e=>{const b=e.target.closest("[data-unblock-account]");if(!b)return;const uid=b.dataset.unblockAccount;try{await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("accounts/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove();toast("Account unblocked ✓");}catch(err){toast("Account unblock failed","error")}};
 $("girlsBlockedUsers").onclick=async e=>{const b=e.target.closest("[data-unblock-girls]");if(!b)return;const uid=b.dataset.unblockGirls;try{await testDb.ref("girlsAccessBlocks/"+uid).remove();toast("Girls Free Access unblocked ✓");}catch(err){toast("Girls unblock failed","error")}};
 
@@ -793,7 +808,7 @@ $("users").addEventListener("change",async e=>{
  const uid=sel.closest("[data-uid]").dataset.uid,role=sel.value.trim().slice(0,24);
  sel.disabled=true;
  try{if(role)await testDb.ref("group_discuss/roles/"+uid).set(role);else await testDb.ref("group_discuss/roles/"+uid).remove();toast(role?("Group tag assigned: "+role):"Group tag removed")}
- catch(err){toast("Tag update failed: "+(err.message||"Permission error"),"error");renderUsers()}
+ catch(err){toast("Tag update failed: "+(err.message||"Permission error"),"error");scheduleUsersRender()}
  finally{sel.disabled=false}
 });
 
@@ -831,15 +846,15 @@ function renderActivity(){
   $("actList").innerHTML=rows.slice(0,300).map(([uid,u])=>`<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${esc(u.gmail||u.loginId||"")} · ${esc(info(u))}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button></div></div>`).join("")||'<div class="empty">No users</div>';
   if(rows.length>300)$("actList").insertAdjacentHTML("beforeend",`<div class="state">Showing the first 300 — use search or filters (${rows.length} total)</div>`);
 }
-$("actPrev").onclick=()=>{actDate=addDays(actDate,-1);renderActivity()};
-$("actNext").onclick=()=>{if(actDate<himYmd()){actDate=addDays(actDate,1);renderActivity()}};
-$("actToday").onclick=()=>{actDate=himYmd();renderActivity()};
-$("actDate").onchange=e=>{if(e.target.value&&e.target.value<=himYmd()){actDate=e.target.value;renderActivity()}else renderActivity()};
-$("actTabCame").onclick=()=>{actView="came";renderActivity()};
-$("actTabNot").onclick=()=>{actView="not";renderActivity()};
-$("actGap").onchange=renderActivity;
-$("actSearch").oninput=renderActivity;
-$("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;renderActivity()}};
+$("actPrev").onclick=()=>{actDate=addDays(actDate,-1);scheduleActivityRender()};
+$("actNext").onclick=()=>{if(actDate<himYmd()){actDate=addDays(actDate,1);scheduleActivityRender()}};
+$("actToday").onclick=()=>{actDate=himYmd();scheduleActivityRender()};
+$("actDate").onchange=e=>{if(e.target.value&&e.target.value<=himYmd()){actDate=e.target.value;scheduleActivityRender()}else scheduleActivityRender()};
+$("actTabCame").onclick=()=>{actView="came";scheduleActivityRender()};
+$("actTabNot").onclick=()=>{actView="not";scheduleActivityRender()};
+$("actGap").onchange=scheduleActivityRender;
+$("actSearch").oninput=debounce(renderActivity,120);
+$("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.dataset.d;scheduleActivityRender()}};
 $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
 
 /* ---------- Shared Group Discuss ---------- */
