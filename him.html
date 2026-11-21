@@ -447,7 +447,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="page-card" style="margin-top:12px"><h3 style="margin:0 0 10px">👑 Direct Girls VIP Access</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">User ko bina pending request ke sirf selected site aur selected validity tak Girls access dene ke liye.</p><div class="set-grid"><div class="field"><label>User</label><select id="girlsDirectUser" class="search"></select></div><div class="field"><label>Site</label><select id="girlsDirectSite" class="search"></select></div><div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="girlsDirectValue" class="search" type="number" min="1" value="30" style="flex:1"><select id="girlsDirectUnit" class="search" style="flex:1"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select></div></div><div class="field"><label>Secret View Password</label><input id="girlsDirectSecret" type="password" class="search" autocomplete="off"></div></div><button class="primary" id="girlsDirectGrant" type="button">Grant Girls VIP Access</button><div id="girlsDirectStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div></div>
 <div id="girlsBody" style="display:none">
 <div class="toolbar" style="justify-content:space-between;align-items:center"><b id="girlsSummary">Loading…</b><button class="mini secondary" type="button" id="girlsRefresh">Refresh</button></div>
-<div id="girlsRequests" class="admin-list"><div class="skel"></div></div>
+<div id="girlsRequests" class="admin-list"><div class="skel"></div></div><div class="page-card" style="margin-top:12px"><h3 style="margin:0 0 10px">👥 Granted Access Details</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">VIP Access aur Girls Free Access jinko mila hai, unka record yahin saved rahega.</p><div id="girlsAccessHistory" class="admin-list"></div></div>
 </div>
 </div>
 </div><div class="admin-section" id="sec-testseries">
@@ -572,12 +572,28 @@ function renderGirls(){
  rows.sort((a,b)=>Number(b.q.createdAt||0)-Number(a.q.createdAt||0));
  const pending=rows.filter(x=>x.q.status==="pending").length;
  $("girlsSummary").textContent=pending+" pending · "+rows.length+" total";
- if(!rows.length){box.innerHTML='<div class="empty">No Girls Access requests.</div>';return;}
- box.innerHTML=rows.map(({uid,rid,q})=>{
-   const blocked=blocks[uid]?.blocked===true, name=escG(q.name||users[uid]?.name||"Unknown"),email=escG(q.userEmail||""),mobile=escG(q.mobile||""),sites=Array.isArray(q.requestedSites)?q.requestedSites:[];
+ box.innerHTML=rows.length?rows.map(({uid,rid,q})=>{
+   const blocked=blocks[uid]?.blocked===true,name=escG(q.name||users[uid]?.name||"Unknown"),email=escG(q.userEmail||users[uid]?.gmail||""),mobile=escG(q.mobile||users[uid]?.mobile||""),sites=Array.isArray(q.requestedSites)?q.requestedSites:[];
    const decisions=q.siteDecisions&&typeof q.siteDecisions==="object"?q.siteDecisions:{};
    const siteHtml=sites.map(s=>{const d=decisions[s]||{},label=escG(apks[s]?.name||s);return '<div class="page-card" style="margin:8px 0;padding:12px"><b>'+label+'</b><div style="color:var(--muted);font-size:11px;margin:4px 0">Status: '+escG(d.status||"pending")+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><select class="search g-unit" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select><input class="search g-val" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'" type="number" min="1" value="1" style="max-width:90px"><button class="mini primary g-grant" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Grant</button><button class="mini secondary g-reject" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Reject</button></div></div>';}).join("");
    return '<div class="page-card" style="margin-bottom:12px"><div class="urow"><div class="meta"><b>'+name+'</b><small>'+email+' · '+mobile+'</small><small>Request: '+escG(rid)+' · '+new Date(Number(q.createdAt||0)).toLocaleString()+'</small></div></div><div style="margin-top:10px">'+siteHtml+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini secondary g-reject-all" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Reject Request</button><button class="mini secondary g-block" data-uid="'+escG(uid)+'" data-block="'+(!blocked)+'">'+(blocked?"Unblock Girls Access":"Block Girls Access")+'</button><button class="mini secondary g-delete" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Delete Request</button></div></div>';
+ }).join(""):'<div class="empty">No Girls Access requests.</div>';
+ renderGirlsAccessHistory();
+}
+function renderGirlsAccessHistory(){
+ const host=$("girlsAccessHistory");if(!host)return;
+ const users=girlsData?.users||{},apks=girlsData?.apks||{},hist=girlsData?.history||{},vip=girlsData?.vipRedemptions||{};
+ const rows=[];
+ Object.values(hist).forEach(x=>{if(x&&typeof x==="object")rows.push({...x,source:"saved"});});
+ Object.entries(vip).forEach(([key,node])=>{
+   if(node&&node.keyId)rows.push({...node,_key:key,source:"vip"});
+   else Object.entries(node||{}).forEach(([uid,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:x.userId||uid,_key:key,source:"vip"});});
+ });
+ rows.sort((a,b)=>String(b.grantedAt||b.redeemedAt||"").localeCompare(String(a.grantedAt||a.redeemedAt||"")));
+ if(!rows.length){host.innerHTML='<div class="empty">No granted VIP / Girls access records yet.</div>';return;}
+ host.innerHTML=rows.map(x=>{
+   const uid=x.userId||"",u=users[uid]||{},siteId=x.siteId||x.apkId||"",site=apks[siteId]||{},name=escG(x.userName||u.name||u.displayName||u.gmail||u.loginId||uid||"User"),email=escG(x.userEmail||u.gmail||u.email||""),mobile=escG(x.mobile||u.mobile||u.phone||""),type=escG(x.accessType||(x.source==="vip"?"VIP Access":"Girls Free Access")),status=String(x.status||"active"),exp=Number(x.expiresAt||0),expiry=exp?new Date(exp).toLocaleString():"Lifetime",when=x.grantedAt||x.redeemedAt||"";
+   return '<div class="admin-row" style="display:block;margin-bottom:8px"><div class="urow"><div class="meta"><b>'+name+'</b><small>'+email+(mobile?" · "+mobile:"")+'</small><small>'+type+' · Site: '+escG(site.name||siteId)+' · '+escG(status)+'</small><small>Granted/Redeemed: '+(when?escG(new Date(when).toLocaleString()):"—")+' · Expiry: '+escG(expiry)+'</small></div></div></div>';
  }).join("");
 }
 $("girlsUnlockForm").onsubmit=async e=>{
