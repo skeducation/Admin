@@ -60,8 +60,10 @@ async function getNode(node,id){
 }
 async function getGirlsNode(){
  const safe=async(path,fallback)=>{try{return (await dbGet(path))??fallback}catch(e){console.error('Girls node read failed:',path,e&&e.message||e);return fallback;}};
- const [requests,access,blocks,users,apks]=await Promise.all([safe('girlsAccessRequests',{}),safe('girlsSiteAccess',{}),safe('girlsAccessBlocks',{}),safe('users',{}),safe('apks',{})]);
- return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:obj(users),apks:obj(apks)};
+ const [requests,access,blocks,users,accounts,apks]=await Promise.all([safe('girlsAccessRequests',{}),safe('girlsSiteAccess',{}),safe('girlsAccessBlocks',{}),safe('users',{}),safe('accounts',{}),safe('apks',{})]);
+ const merged={...obj(accounts)};
+ Object.entries(obj(users)).forEach(([uid,x])=>{merged[uid]={...(merged[uid]||{}),...(x&&typeof x==='object'?x:{})};});
+ return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:merged,apks:obj(apks)};
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
