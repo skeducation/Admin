@@ -772,7 +772,7 @@ function startUsers(){
     try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
     $("uCount").textContent=Object.keys(users).length;
     $("usersCount").textContent="("+Object.keys(users).length+")";
-    scheduleUsersRender();scheduleActivityRender();requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
+    scheduleUsersRender();scheduleActivityRender();requestAnimationFrame(()=>{try{renderDash()}catch(e){}});try{fillVipDirectSelectors()}catch(e){}
   },err=>{
     console.error("Users listener:",err);
     list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
