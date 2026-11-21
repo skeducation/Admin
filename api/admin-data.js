@@ -7,6 +7,13 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
 const securityPasswords=()=>[process.env.SECRET_VIEW_PASSWORD,process.env.SEC_VIEW_PASSWORD].map(v=>String(v==null?'':v)).filter(Boolean);
 const vipSecretOk=v=>{const given=String(v==null?'':v),wants=securityPasswords();if(!given||!wants.length)return false;return wants.some(want=>{if(given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}})};
+const validityMs=(value,unit)=>{const n=Math.max(1,Math.min(525600,Number(value)||0));if(unit==='lifetime')return 0;if(unit==='minutes')return n*60000;if(unit==='hours')return n*3600000;if(unit==='days')return n*86400000;throw Error('invalid_validity')};
+async function recordVipAccessHistory(uid,siteId,meta){
+ const targetUid=clean(uid,160),targetSite=clean(siteId,120);if(!targetUid||!ID_RE.test(targetSite))return;
+ try{const [u,a]=await Promise.all([dbGet('users/'+targetUid),dbGet('accounts/'+targetUid)]),user={...obj(a),...obj(u)},now=Date.now();
+  await dbPush('vipAccessHistory',{userId:targetUid,userName:clean(user.name||user.displayName||user.loginId,160),userEmail:clean(user.gmail||user.email||user.loginId,200),mobile:clean(user.mobile||user.phone||'',40),siteId:targetSite,siteName:clean(meta?.siteName||'',160),accessType:'VIP Access',grantMethod:clean(meta?.method||'admin',40),grantedAt:new Date(now).toISOString(),expiresAt:Number(meta?.expiresAt)||0,lifetime:meta?.lifetime===true,status:'active'});
+ }catch(e){console.error('VIP access history save failed:',e&&e.message||e);}
+}
 async function getVipNode(){async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
@@ -153,12 +160,12 @@ async function write(b){async function write(b){
   if(!targetUid||!ID_RE.test(siteId))throw Error('bad_request');
   const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
   if(apk.vipEnabled!==true)throw Error('batch_not_vip');
-  const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
+  const ttl=validityMs(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
   const access={keyId:'admin-direct',subscriptionId:'',planName:'Admin Direct VIP',price:0,scope:'single',apkId:siteId,
     activatedAt:new Date(now).toISOString(),expiresAt,lifetime,status:'active',deviceHash:'',lastSeenAt:new Date(now).toISOString(),
     platform:['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all',grantedBy:'admin'};
   await dbSet('vipAccess/'+targetUid+'/'+siteId,access);
-  void recordGirlsAccessHistory(targetUid,siteId,'vip',{siteName:apk?.name,method:'direct',expiresAt,lifetime});
+  void recordVipAccessHistory(targetUid,siteId,{siteName:apk?.name,method:'direct',expiresAt,lifetime});
   void pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
   return{ok:true,expiresAt,lifetime,siteId};
  }
