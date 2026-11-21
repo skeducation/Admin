@@ -7,6 +7,8 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
 const securityPasswords=()=>[process.env.SECRET_VIEW_PASSWORD,process.env.SEC_VIEW_PASSWORD].map(v=>String(v==null?'':v)).filter(Boolean);
 const vipSecretOk=v=>{const given=String(v==null?'':v),wants=securityPasswords();if(!given||!wants.length)return false;return wants.some(want=>{if(given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}})};
+const girlsSecretOk=v=>vipSecretOk(v);
+const girlsValidity=(value,unit)=>{const n=Math.max(1,Math.min(525600,Number(value)||0));if(unit==='lifetime')return 0;if(unit==='minutes')return n*60000;if(unit==='hours')return n*3600000;if(unit==='days')return n*86400000;throw Error('invalid_validity')};
 async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
