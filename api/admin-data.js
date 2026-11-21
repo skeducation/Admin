@@ -38,10 +38,11 @@ async function getVipNode(){
  if(!Object.keys(payment).length){
    payment={paymentMethod:'bank',bankName:'',accountHolder:'',accountNumber:'',ifsc:'',qrCodeUrl:'',instructions:'Payment screenshot yahin User App se upload karein. Admin Panel me verify hone ke baad VIP Key generate hogi.'};
  }
- const [codesRaw,redRaw,accessRaw,paymentRequestsRaw]=await Promise.all([
-   safeGet('vipCodes',{}),safeGet('vipRedemptions',{}),safeGet('vipAccess',{}),safeGet('vipPaymentRequests',{})
+ const [codesRaw,redRaw,accessRaw,paymentRequestsRaw,usersRaw,accountsRaw]=await Promise.all([
+   safeGet('vipCodes',{}),safeGet('vipRedemptions',{}),safeGet('vipAccess',{}),safeGet('vipPaymentRequests',{}),
+   safeGet('users',{}),safeGet('accounts',{})
  ]);
- const codes=obj(codesRaw),red=obj(redRaw),access=obj(accessRaw),paymentRequests=obj(paymentRequestsRaw);
+ const codes=obj(codesRaw),red=obj(redRaw),access=obj(accessRaw),paymentRequests=obj(paymentRequestsRaw),users=obj(usersRaw),accounts=obj(accountsRaw);
  const totalEarning=Object.values(paymentRequests).reduce((sum,x)=>sum+(x&&x.status==='approved'?Math.max(0,Number(x.price)||0):0),0);
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
@@ -50,7 +51,18 @@ async function getVipNode(){
    else Object.entries(obj(node)).forEach(([uid,x])=>{if(x&&typeof x==='object')redemptions.push({id:keyId+'-'+uid,keyId:x.keyId||keyId,userId:x.userId||uid,userEmail:x.userEmail||'',apkId:x.apkId||'',subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',redeemedAt:x.redeemedAt||'',expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:x.status||'active',deviceHash:x.deviceHash||'',platform:x.platform||'all'});});
  });
  const userAccess=[];
- Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{if(x&&typeof x==='object')userAccess.push({userId:uid,accessId:k,keyId:x.keyId||'',planName:x.planName||'',scope:x.scope||'',apkId:x.apkId||k,expiresAt:Number(x.expiresAt)||0,status:x.status||'active',activatedAt:x.activatedAt||''})}));
+ Object.entries(access).forEach(([uid,node])=>Object.entries(obj(node)).forEach(([k,x])=>{
+   if(!x||typeof x!=='object')return;
+   const profile={...obj(accounts[uid]),...obj(users[uid])};
+   userAccess.push({
+     userId:uid,accessId:k,keyId:x.keyId||'',userName:clean(profile.name||profile.displayName||profile.loginId,160),
+     userEmail:clean(profile.gmail||profile.email||profile.loginId,200),mobile:clean(profile.mobile||profile.phone||'',40),
+     planName:x.planName||'VIP',price:Number(x.price)||0,scope:x.scope||'single',apkId:x.apkId||k,
+     expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:x.status||'active',
+     activatedAt:x.activatedAt||'',redeemedAt:x.activatedAt||'',deviceHash:x.deviceHash||'',
+     platform:x.platform||'all',grantMethod:x.grantedBy==='admin'?'admin-direct':'vip-access'
+   });
+ }));
  const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
  return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests,totalEarning};
 }
