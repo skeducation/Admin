@@ -410,7 +410,19 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
 </div></div>
 
-<div class="admin-section" id="sec-testseries">
+<div class="admin-section" id="sec-girls">
+<div class="page-card">
+<h2>👩 Girls Free Access</h2>
+<p style="color:var(--muted);font-size:12px;line-height:1.6">Girls Free Access requests yahin review honge. Unlock ke liye wahi <b>Secret View Password</b> use hoga jo Security Centre aur VIP Key generation me use hota hai.</p>
+<div id="girlsLock">
+<form id="girlsUnlockForm" autocomplete="off"><div class="field"><input id="girlsSecret" type="password" maxlength="200" autocomplete="off" placeholder="Secret View Password" required></div><button class="primary" type="submit">Unlock Girls Access</button></form>
+</div>
+<div id="girlsBody" style="display:none">
+<div class="toolbar" style="justify-content:space-between;align-items:center"><b id="girlsSummary">Loading…</b><button class="mini secondary" type="button" id="girlsRefresh">Refresh</button></div>
+<div id="girlsRequests" class="admin-list"><div class="skel"></div></div>
+</div>
+</div>
+</div><div class="admin-section" id="sec-testseries">
 <div class="page-card"><h2>🧪 Test Series Manager</h2><p style="color:var(--muted);font-size:12px">Manage classes, subjects, subcategories and objective tests. Changes publish to the User App.</p>
 <div class="field"><label>Edit an existing class / series</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tsSeriesExisting" class="search" style="flex:1;min-width:150px"></select><button class="secondary" id="tsSeriesLoad" type="button">Load / Edit</button><button class="danger" id="tsSeriesDelete" type="button">Delete</button></div></div>
 <div class="set-grid"><div class="field"><label>Class key (e.g. 12)</label><input id="tsClassKey" maxlength="20" placeholder="12"></div><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="Class 12th"></div></div>
@@ -471,7 +483,7 @@ $("adminLogin").addEventListener("submit",async e=>{
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["girls","Girls Free Access","users"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
@@ -505,6 +517,39 @@ function setTab(t){
 $("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
 
 
+/* ---------- Girls Free Access manager ---------- */
+let girlsPass="",girlsData=null;
+function escG(v){return String(v==null?"":v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));}
+async function girlsCall(action,extra){const r=await apiPost("/api/admin-data",{action,secretPassword:girlsPass,...(extra||{})});if(!r.ok)throw new Error(r.error||"Request failed");return r;}
+function girlsLock(){girlsPass="";girlsData=null;$("girlsBody").style.display="none";$("girlsLock").style.display="block";$("girlsSecret").value="";}
+async function loadGirls(){const r=await girlsCall("girlsData");girlsData=r;renderGirls();}
+function renderGirls(){
+ const box=$("girlsRequests"),reqs=girlsData?.requests||{},users=girlsData?.users||{},apks=girlsData?.apks||{},blocks=girlsData?.blocks||{};
+ const rows=[];Object.entries(reqs).forEach(([uid,node])=>Object.entries(node||{}).forEach(([rid,q])=>{if(q&&typeof q==="object")rows.push({uid,rid,q})}));
+ rows.sort((a,b)=>Number(b.q.createdAt||0)-Number(a.q.createdAt||0));
+ const pending=rows.filter(x=>x.q.status==="pending").length;
+ $("girlsSummary").textContent=pending+" pending · "+rows.length+" total";
+ if(!rows.length){box.innerHTML='<div class="empty">No Girls Access requests.</div>';return;}
+ box.innerHTML=rows.map(({uid,rid,q})=>{
+   const blocked=blocks[uid]?.blocked===true, name=escG(q.name||users[uid]?.name||"Unknown"),email=escG(q.userEmail||""),mobile=escG(q.mobile||""),sites=Array.isArray(q.requestedSites)?q.requestedSites:[];
+   const decisions=q.siteDecisions&&typeof q.siteDecisions==="object"?q.siteDecisions:{};
+   const siteHtml=sites.map(s=>{const d=decisions[s]||{},label=escG(apks[s]?.name||s);return '<div class="page-card" style="margin:8px 0;padding:12px"><b>'+label+'</b><div style="color:var(--muted);font-size:11px;margin:4px 0">Status: '+escG(d.status||"pending")+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><select class="search g-unit" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select><input class="search g-val" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'" type="number" min="1" value="1" style="max-width:90px"><button class="mini primary g-grant" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Grant</button><button class="mini secondary g-reject" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Reject</button></div></div>';}).join("");
+   return '<div class="page-card" style="margin-bottom:12px"><div class="urow"><div class="meta"><b>'+name+'</b><small>'+email+' · '+mobile+'</small><small>Request: '+escG(rid)+' · '+new Date(Number(q.createdAt||0)).toLocaleString()+'</small></div></div><div style="margin-top:10px">'+siteHtml+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini secondary g-reject-all" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Reject Request</button><button class="mini secondary g-block" data-uid="'+escG(uid)+'" data-block="'+(!blocked)+'">'+(blocked?"Unblock Girls Access":"Block Girls Access")+'</button><button class="mini secondary g-delete" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Delete Request</button></div></div>';
+ }).join("");
+}
+$("girlsUnlockForm").onsubmit=async e=>{e.preventDefault();girlsPass=$("girlsSecret").value;try{await loadGirls();$("girlsLock").style.display="none";$("girlsBody").style.display="block";$("girlsSecret").value="";}catch(err){girlsLock();toast(err.message==="security_password"?"Wrong Secret View Password":"Girls Access load failed","error");}};
+$("girlsRefresh").onclick=()=>loadGirls().catch(e=>{girlsLock();toast("Girls Access session expired","error")});
+$("girlsRequests").onclick=async e=>{
+ const b=e.target.closest("button");if(!b)return;const uid=b.dataset.uid,rid=b.dataset.rid,site=b.dataset.site;
+ try{
+  if(b.classList.contains("g-grant")){const unit=document.querySelector('.g-unit[data-uid="'+CSS.escape(uid)+'"][data-rid="'+CSS.escape(rid)+'"][data-site="'+CSS.escape(site)+'"]').value;const val=document.querySelector('.g-val[data-uid="'+CSS.escape(uid)+'"][data-rid="'+CSS.escape(rid)+'"][data-site="'+CSS.escape(site)+'"]').value;await girlsCall("girlsGrant",{uid,requestId:rid,siteId:site,value:val,unit});}
+  else if(b.classList.contains("g-reject"))await girlsCall("girlsRejectSite",{uid,requestId:rid,siteId:site});
+  else if(b.classList.contains("g-reject-all"))await girlsCall("girlsReject",{uid,requestId:rid});
+  else if(b.classList.contains("g-block"))await girlsCall("girlsBlock",{uid,blocked:b.dataset.block==="true"});
+  else if(b.classList.contains("g-delete")){if(!confirm("Delete this request?"))return;await girlsCall("girlsDeleteRequest",{uid,requestId:rid});}
+  await loadGirls();
+ }catch(err){if(err.message==="security_password")girlsLock();toast(err.message||"Action failed","error");}
+};
 /* ---------- Test Series manager ---------- */
 let tsAdminData={tests:{},series:{}},tsEditId=null;
 const tsDefault={"10":{label:"Class 10th",subjects:[{key:"science",name:"Science"},{key:"sst",name:"Social Science"},{key:"hindi",name:"Hindi"},{key:"sanskrit",name:"Sanskrit"},{key:"math",name:"Math"}]},"12":{label:"Class 12th",subjects:[{key:"hindi",name:"Hindi"},{key:"english",name:"English"},{key:"math",name:"Math"},{key:"physics",name:"Physics"},{key:"chemistry",name:"Chemistry"},{key:"biology",name:"Biology"}]}};
