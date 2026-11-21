@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel } from './_lib/core.js';
+import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
@@ -79,6 +79,7 @@ async function write(b){
   const decisions=obj(req.siteDecisions);decisions[siteId]={status:'granted',at:new Date(now).toISOString(),expiresAt,lifetime};
   const requested=Array.isArray(req.requestedSites)?req.requestedSites:[];const done=requested.length>0&&requested.every(s=>decisions[s]&&['granted','rejected'].includes(decisions[s].status));
   await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date(now).toISOString():(req.reviewedAt||'')});
+  void pushUserAlert(targetUid,'Girls Free Access Approved','Your Girls Free Access for '+String(apk?.name||siteId).slice(0,80)+' has been approved.','girls','/profile.html');
   return {ok:true};
  }
  if(a==='girlsRejectSite'){
@@ -93,12 +94,17 @@ async function write(b){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100);if(!targetUid||!requestId)throw Error('bad_request');
   const req=await dbGet('girlsAccessRequests/'+targetUid+'/'+requestId);if(!req)throw Error('not_found');
-  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),rejectReason:clean(b.reason,300)});return {ok:true};
+  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),rejectReason:clean(b.reason,300)});
+  void pushUserAlert(targetUid,'Girls Free Access Rejected','Your Girls Free Access verification request was rejected.','girls','/profile.html');
+  return {ok:true};
  }
  if(a==='girlsBlock'){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   const targetUid=clean(b.uid,160);if(!targetUid)throw Error('bad_request');
-  await dbSet('girlsAccessBlocks/'+targetUid,{blocked:b.blocked!==false,reason:clean(b.reason,300),at:new Date().toISOString()});return {ok:true};
+  const blocked=b.blocked!==false;
+  await dbSet('girlsAccessBlocks/'+targetUid,{blocked,reason:clean(b.reason,300),at:new Date().toISOString()});
+  if(blocked)void pushUserAlert(targetUid,'Girls Free Access Disabled','Girls Free Access has been disabled for your account.','girls','/profile.html');
+  return {ok:true};
  }
  if(a==='girlsDeleteRequest'){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
@@ -182,6 +188,7 @@ async function write(b){
   const requestId=clean(b.requestId,120);if(!ID_RE.test(requestId))throw Error('bad_request');
   const req=await dbGet('vipPaymentRequests/'+requestId);if(!req)throw Error('request_not_found');
   await dbPatch('vipPaymentRequests/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),reviewedBy:'admin'});
+  void pushUserAlert(String(req.userId||''),'VIP Payment Rejected','Your VIP payment request was rejected. Please check the payment details and try again.','vip','/vip-access.html');
   return{};
  }
  if(a==='vipDeleteRequest'){
@@ -203,6 +210,7 @@ async function write(b){
     if(child)await dbSet('vipRedemptions/'+x.keyId+'/'+uid+'/status','revoked');
     else await dbSet('vipRedemptions/'+x.keyId+'/status','revoked');
   }
+  void pushUserAlert(uid,'VIP Access Revoked','Your VIP access has been revoked by Admin.','vip','/profile.html');
   return{};
  }
  if(a.startsWith('apk')){
@@ -222,7 +230,7 @@ async function write(b){
  }
  if(a.startsWith('chat')){
   if(!uid||!ID_RE.test(uid))throw Error('bad_user_id');const base='chats/'+uid;
-  if(a==='chatSend'){const text=clean(b.text,4000);if(!text)throw Error('empty_message');const timestamp=new Date().toISOString();const r=await dbPush(base+'/messages',{sender:'admin',text,timestamp,admin_read:false});await dbPatch(base,{last_message:text,last_sender:'admin',last_timestamp:timestamp,admin_typing:null});return{timestamp,key:r&&r.name}}
+  if(a==='chatSend'){const text=clean(b.text,4000);if(!text)throw Error('empty_message');const timestamp=new Date().toISOString();const r=await dbPush(base+'/messages',{sender:'admin',text,timestamp,admin_read:false});await dbPatch(base,{last_message:text,last_sender:'admin',last_timestamp:timestamp,admin_typing:null});void pushUserAlert(uid,'New message from Admin',text.slice(0,180),'chat','/chat.html');return{timestamp,key:r&&r.name}}
   if(a==='chatRead'||a==='chatTyping'){await dbPatch(base,{[a==='chatRead'?'admin_read_until':'admin_typing']:clean(b.value,50)||new Date().toISOString()});return{}}
   if(a==='chatDelete'){await dbDel(base);return{}}
   if(a==='chatDeleteMessage'){const key=clean(b.key,120);if(!ID_RE.test(key))throw Error('bad_message_id');await dbDel(base+'/messages/'+key);const ms=obj(await dbGet(base+'/messages'));const rows=Object.entries(ms).sort((x,y)=>String(x[1]?.timestamp||'').localeCompare(String(y[1]?.timestamp||'')));const last=rows.length?rows[rows.length-1][1]:null;await dbPatch(base,{last_message:last?.text||'',last_sender:last?.sender||'',last_timestamp:last?.timestamp||''});return{}}
