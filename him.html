@@ -11,10 +11,10 @@
 .tab-badge[hidden]{display:none}
 .abody{padding:18px 16px calc(40px + var(--safe-b))}
 .admin-section{display:none}.admin-section.active{display:block}
-.toolbar{display:flex;gap:10px;margin-bottom:12px}
+.toolbar{contain:layout;display:flex;gap:10px;margin-bottom:12px}
 .av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand1) 16%,transparent);color:var(--brand1);font-weight:700;font-size:14px}
 .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-.urow{display:flex;align-items:center;gap:12px}
+.urow{contain:layout paint;display:flex;align-items:center;gap:12px}
 .urow .meta{min-width:0}
 .urow b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .urow small{display:block;color:var(--muted);font-size:11.5px}
@@ -30,7 +30,7 @@
 .chat-side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 .chat-side h2{font-size:14px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
 .chat-users{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:0;padding:0}
-.chat-user{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 16px;gap:12px}
+.chat-user{contain:content;content-visibility:auto;contain-intrinsic-size:64px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 16px;gap:12px}
 .chat-user::before{display:none}
 .chat-user:hover{background:var(--surface2)}
 .chat-user.active{background:color-mix(in srgb,var(--brand1) 10%,transparent);box-shadow:inset 3px 0 0 var(--brand1)}
@@ -74,7 +74,7 @@
 .admin-list{max-height:none}
 .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:720px){.set-grid{grid-template-columns:1fr}}
-.admin-row{flex-wrap:wrap}.admin-row>*{min-width:0}
+.admin-row{contain:content;content-visibility:auto;contain-intrinsic-size:72px;flex-wrap:wrap}.admin-row>*{min-width:0}
 .abody table{display:block;max-width:100%;overflow-x:auto}
 .atab{min-height:44px}
 @media (orientation:landscape) and (max-height:480px){.chat-admin{height:calc(100dvh - 130px)}.atabs{top:calc(48px + var(--safe-t))}}
