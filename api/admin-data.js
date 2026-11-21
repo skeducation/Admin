@@ -58,12 +58,30 @@ async function getNode(node,id){
  if(!paths[node])throw Error('invalid_node');
  return{data:(await dbGet(paths[node]))||{}};
 }
+async function recordGirlsAccessHistory(uid,siteId,kind,meta){
+ const targetUid=clean(uid,160),targetSite=clean(siteId,120);
+ if(!targetUid||!ID_RE.test(targetSite))return;
+ try{
+  const [u,a]=await Promise.all([dbGet('users/'+targetUid),dbGet('accounts/'+targetUid)]);
+  const user={...obj(a),...obj(u)},now=Date.now();
+  await dbPush('girlsAccessHistory',{
+   userId:targetUid,userName:clean(meta?.name||user.name||user.displayName||user.loginId,160),
+   userEmail:clean(meta?.email||user.gmail||user.email||user.loginId,200),
+   mobile:clean(meta?.mobile||user.mobile||user.phone||'',40),
+   siteId:targetSite,siteName:clean(meta?.siteName||'',160),
+   accessType:kind==='vip'?'VIP Access':'Girls Free Access',
+   grantMethod:clean(meta?.method||'admin',40),
+   grantedAt:new Date(now).toISOString(),expiresAt:Number(meta?.expiresAt)||0,
+   lifetime:meta?.lifetime===true,status:'active'
+  });
+ }catch(e){console.error('Girls access history save failed:',e&&e.message||e);}
+}
 async function getGirlsNode(){
  const safe=async(path,fallback)=>{try{return (await dbGet(path))??fallback}catch(e){console.error('Girls node read failed:',path,e&&e.message||e);return fallback;}};
- const [requests,access,blocks,users,accounts,apks]=await Promise.all([safe('girlsAccessRequests',{}),safe('girlsSiteAccess',{}),safe('girlsAccessBlocks',{}),safe('users',{}),safe('accounts',{}),safe('apks',{})]);
+ const [requests,access,blocks,users,accounts,apks,history,vipAccess,vipRedemptions]=await Promise.all([safe('girlsAccessRequests',{}),safe('girlsSiteAccess',{}),safe('girlsAccessBlocks',{}),safe('users',{}),safe('accounts',{}),safe('apks',{}),safe('girlsAccessHistory',{}),safe('vipAccess',{}),safe('vipRedemptions',{})]);
  const merged={...obj(accounts)};
  Object.entries(obj(users)).forEach(([uid,x])=>{merged[uid]={...(merged[uid]||{}),...(x&&typeof x==='object'?x:{})};});
- return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:merged,apks:obj(apks)};
+ return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:merged,apks:obj(apks),history:obj(history),vipAccess:obj(vipAccess),vipRedemptions:obj(vipRedemptions)};
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
@@ -79,6 +97,7 @@ async function write(b){
   const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
   const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
   await dbSet('girlsSiteAccess/'+targetUid+'/'+siteId,{status:'active',apkId:siteId,grantedAt:new Date(now).toISOString(),expiresAt,lifetime,requestId,grantedBy:'admin'});
+  void recordGirlsAccessHistory(targetUid,siteId,'girls',{name:req.name,email:req.userEmail,mobile:req.mobile,siteName:apk?.name,method:'request',expiresAt,lifetime});
   const decisions=obj(req.siteDecisions);decisions[siteId]={status:'granted',at:new Date(now).toISOString(),expiresAt,lifetime};
   const requested=Array.isArray(req.requestedSites)?req.requestedSites:[];const done=requested.length>0&&requested.every(s=>decisions[s]&&['granted','rejected'].includes(decisions[s].status));
   await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date(now).toISOString():(req.reviewedAt||'')});
@@ -92,6 +111,7 @@ async function write(b){
   const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
   const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
   await dbSet('girlsSiteAccess/'+targetUid+'/'+siteId,{status:'active',apkId:siteId,grantedAt:new Date(now).toISOString(),expiresAt,lifetime,requestId:'direct',grantedBy:'admin'});
+  void recordGirlsAccessHistory(targetUid,siteId,'girls',{siteName:apk?.name,method:'direct',expiresAt,lifetime});
   void pushUserAlert(targetUid,'Girls VIP Access Granted','Girls access for '+String(apk?.name||siteId).slice(0,80)+' is now active.','girls','/profile.html');
   return{ok:true,expiresAt,lifetime,siteId};
  }
@@ -228,6 +248,7 @@ async function write(b){
     activatedAt:new Date(now).toISOString(),expiresAt,lifetime,status:'active',deviceHash:'',lastSeenAt:new Date(now).toISOString(),
     platform:['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all',grantedBy:'admin'};
   await dbSet('vipAccess/'+targetUid+'/'+siteId,access);
+  void recordGirlsAccessHistory(targetUid,siteId,'vip',{siteName:apk?.name,method:'direct',expiresAt,lifetime});
   void pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
   return{ok:true,expiresAt,lifetime,siteId};
  }
