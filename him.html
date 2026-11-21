@@ -430,7 +430,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
 </div></div>
 
-<div class="admin-section" id="sec-testseries"><div class="admin-section" id="sec-testseries">
+<div class="admin-section" id="sec-testseries">
 <div class="page-card"><h2>🧪 Test Series Manager</h2><p style="color:var(--muted);font-size:12px">Manage classes, subjects, subcategories and objective tests. Changes publish to the User App.</p>
 <div class="field"><label>Edit an existing class / series</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tsSeriesExisting" class="search" style="flex:1;min-width:150px"></select><button class="secondary" id="tsSeriesLoad" type="button">Load / Edit</button><button class="danger" id="tsSeriesDelete" type="button">Delete</button></div></div>
 <div class="set-grid"><div class="field"><label>Class key (e.g. 12)</label><input id="tsClassKey" maxlength="20" placeholder="12"></div><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="Class 12th"></div></div>
@@ -439,7 +439,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Or paste question data</label><textarea id="tsQuestions" rows="7" placeholder="Q1. ...&#10;A) ...&#10;B) ...&#10;Answer: A"></textarea></div><div id="tsPreview" style="color:var(--muted);font-size:12px;margin:8px 0">Choose a file or paste questions. Preview will be checked before saving.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="tsSaveTest" type="button">Save test</button><button class="secondary" id="tsCancelEdit" type="button" hidden>Cancel edit</button><button class="secondary" id="tsRefresh" type="button">Refresh list</button></div></div>
 <div class="page-card"><h2>Bulk add tests</h2><p style="color:var(--muted);font-size:12px">Import up to 100 tests in one go. JSON format: { "tests": [ { "cls":"12", "subject":"hindi", "category":"poetry", "subcategory":"chapter1", "chapter":"Chapter name", "duration":60, "questions":[{"q":"Question","o":["A","B","C","D"],"a":0}] } ] }</p><div class="field"><label>Bulk JSON file</label><input id="tsBulkFile" type="file" accept=".json,.txt"></div><div class="field"><label>Or paste bulk JSON</label><textarea id="tsBulkData" rows="7" placeholder='{"tests":[{"cls":"12","subject":"hindi","category":"poetry","subcategory":"chapter1","chapter":"Chapter 1","duration":60,"questions":[{"q":"Question?","o":["A","B","C","D"],"a":0}]}]}'></textarea></div><div id="tsBulkPreview" style="color:var(--muted);font-size:12px;margin:8px 0">No bulk file selected.</div><button class="primary" id="tsBulkSave" type="button">Import all tests</button></div>
-<div class="page-card"><h2>Existing tests <span id="tsCount" style="color:var(--muted);font-weight:400"></span></h2><input class="search" id="tsSearch" placeholder="Search tests..." style="margin-bottom:10px"><div id="tsList" class="admin-list"><div class="skel"></div></div></div></div></div>
+<div class="page-card"><h2>Existing tests <span id="tsCount" style="color:var(--muted);font-weight:400"></span></h2><input class="search" id="tsSearch" placeholder="Search tests..." style="margin-bottom:10px"><div id="tsList" class="admin-list"><div class="skel"></div></div></div></div>
 
 <div class="admin-section" id="sec-settings"><div class="set-grid">
   <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
@@ -540,7 +540,7 @@ function setTab(t){
 $("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
 
 
-/* ---------- Test Series manager ---------- *//* ---------- Test Series manager ---------- */
+/* ---------- Test Series manager ---------- */
 let tsAdminData={tests:{},series:{}},tsEditId=null;
 const tsDefault={"10":{label:"Class 10th",subjects:[{key:"science",name:"Science"},{key:"sst",name:"Social Science"},{key:"hindi",name:"Hindi"},{key:"sanskrit",name:"Sanskrit"},{key:"math",name:"Math"}]},"12":{label:"Class 12th",subjects:[{key:"hindi",name:"Hindi"},{key:"english",name:"English"},{key:"math",name:"Math"},{key:"physics",name:"Physics"},{key:"chemistry",name:"Chemistry"},{key:"biology",name:"Biology"}]}};
 function tsAdminSeries(){const all=JSON.parse(JSON.stringify(tsDefault));Object.entries(tsAdminData.series||{}).forEach(([k,s])=>{if(!s||s.deleted){delete all[k];return;}let raw=s.subjects;if(raw&&!Array.isArray(raw))raw=Object.values(raw);if(Array.isArray(raw))all[k]={label:s.label||k,subjects:raw.filter(x=>x&&x.key&&x.name)};});return all;}
@@ -705,7 +705,6 @@ function renderBlockedUserSections(){
 }
 
 function renderUsers(){
-function renderUsers(){
   if(!$("users")||!$("userSearch"))return;
   const q=$("userSearch").value.trim().toLowerCase();
   const onlineCount=Object.values(users).filter(u=>u&&u.online===true&&(Date.now()-(+u.onlineAt||0))<90000).length;
@@ -728,7 +727,7 @@ $("users").onclick=async e=>{
       renderBlockedUserSections();
     }catch(err){toast("Account block update failed: "+(err.message||"Permission error"),"error")}
   }
-  if(b.dataset.act==="del"){  if(b.dataset.act==="del"){
+  if(b.dataset.act==="del"){
     if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
     try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
