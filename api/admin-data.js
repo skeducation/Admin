@@ -59,7 +59,8 @@ async function getNode(node,id){
  return{data:(await dbGet(paths[node]))||{}};
 }
 async function getGirlsNode(){
- const [requests,access,blocks,users,apks]=await Promise.all([dbGet('girlsAccessRequests'),dbGet('girlsSiteAccess'),dbGet('girlsAccessBlocks'),dbGet('users'),dbGet('apks')]);
+ const safe=async(path,fallback)=>{try{return (await dbGet(path))??fallback}catch(e){console.error('Girls node read failed:',path,e&&e.message||e);return fallback;}};
+ const [requests,access,blocks,users,apks]=await Promise.all([safe('girlsAccessRequests',{}),safe('girlsSiteAccess',{}),safe('girlsAccessBlocks',{}),safe('users',{}),safe('apks',{})]);
  return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:obj(users),apks:obj(apks)};
 }
 async function write(b){
@@ -81,6 +82,16 @@ async function write(b){
   await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date(now).toISOString():(req.reviewedAt||'')});
   void pushUserAlert(targetUid,'Girls Free Access Approved','Your Girls Free Access for '+String(apk?.name||siteId).slice(0,80)+' has been approved.','girls','/profile.html');
   return {ok:true};
+ }
+ if(a==='girlsDirectGrant'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),siteId=clean(b.siteId,120),value=Math.floor(Number(b.value)||0),unit=String(b.unit||'days');
+  if(!targetUid||!ID_RE.test(siteId))throw Error('bad_request');
+  const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
+  const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
+  await dbSet('girlsSiteAccess/'+targetUid+'/'+siteId,{status:'active',apkId:siteId,grantedAt:new Date(now).toISOString(),expiresAt,lifetime,requestId:'direct',grantedBy:'admin'});
+  void pushUserAlert(targetUid,'Girls VIP Access Granted','Girls access for '+String(apk?.name||siteId).slice(0,80)+' is now active.','girls','/profile.html');
+  return{ok:true,expiresAt,lifetime,siteId};
  }
  if(a==='girlsRejectSite'){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
@@ -105,6 +116,7 @@ async function write(b){
   const targetUid=clean(b.uid,160);if(!targetUid)throw Error('bad_request');
   const blocked=b.blocked!==false;
   await dbSet('girlsAccessBlocks/'+targetUid,{blocked,reason:clean(b.reason,300),at:new Date().toISOString()});
+  if(blocked){await dbDel('girlsSiteAccess/'+targetUid);}
   if(blocked)void pushUserAlert(targetUid,'Girls Free Access Disabled','Girls Free Access has been disabled for your account.','girls','/profile.html');
   return {ok:true};
  }
