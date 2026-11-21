@@ -61,6 +61,7 @@ async function getGirlsNode(){
  return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:obj(users),apks:obj(apks)};
 }
 async function write(b){
+ const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
  if(a==='girlsData'){
   if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   return await getGirlsNode();
@@ -102,7 +103,6 @@ async function write(b){
   const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100);if(!targetUid||!requestId)throw Error('bad_request');await dbDel('girlsAccessRequests/'+targetUid+'/'+requestId);return {ok:true};
  }
 
- const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
  if(a==='setVip'){
   if(!id||!ID_RE.test(id))throw Error('bad_id');
   const apk=await dbGet('apks/'+id);if(!apk||typeof apk!=='object')throw Error('not_found');
