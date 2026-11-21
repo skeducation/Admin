@@ -215,6 +215,20 @@ async function write(b){
  if(a==='revokeVip'){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('bad_code');await dbSet('vipCodes/'+id+'/revoked',true);await dbSet('vipCodes/'+id+'/status','revoked');return{};
  }
+ if(a==='vipDirectGrant'){
+  if(!vipSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),siteId=clean(b.siteId,120),value=Math.floor(Number(b.value)||0),unit=String(b.unit||'days');
+  if(!targetUid||!ID_RE.test(siteId))throw Error('bad_request');
+  const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
+  if(apk.vipEnabled!==true)throw Error('batch_not_vip');
+  const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
+  const access={keyId:'admin-direct',subscriptionId:'',planName:'Admin Direct VIP',price:0,scope:'single',apkId:siteId,
+    activatedAt:new Date(now).toISOString(),expiresAt,lifetime,status:'active',deviceHash:'',lastSeenAt:new Date(now).toISOString(),
+    platform:['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all',grantedBy:'admin'};
+  await dbSet('vipAccess/'+targetUid+'/'+siteId,access);
+  void pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
+  return{ok:true,expiresAt,lifetime,siteId};
+ }
  if(a==='vipRevokeAccess'){
   const accessId=clean(b.accessId,120);if(!ID_RE.test(uid)||!ID_RE.test(accessId))throw Error('bad_id');
   const p='vipAccess/'+uid+'/'+accessId,x=await dbGet(p);if(!x)throw Error('not_found');
