@@ -14,7 +14,7 @@ async function recordVipAccessHistory(uid,siteId,meta){
   await dbPush('vipAccessHistory',{userId:targetUid,userName:clean(user.name||user.displayName||user.loginId,160),userEmail:clean(user.gmail||user.email||user.loginId,200),mobile:clean(user.mobile||user.phone||'',40),siteId:targetSite,siteName:clean(meta?.siteName||'',160),accessType:'VIP Access',grantMethod:clean(meta?.method||'admin',40),grantedAt:new Date(now).toISOString(),expiresAt:Number(meta?.expiresAt)||0,lifetime:meta?.lifetime===true,status:'active'});
  }catch(e){console.error('VIP access history save failed:',e&&e.message||e);}
 }
-async function getVipNode(){async function getVipNode(){
+async function getVipNode(){
  // VIP is a dashboard made from several independent nodes. One missing or
  // temporarily failing optional node must never blank the existing VIP data.
  const safeGet=async(path,fallback)=>{try{const v=await dbGet(path);return v==null?fallback:v}catch(e){console.error('VIP node read failed:',path,e&&e.message||e);return fallback;}};
@@ -62,9 +62,9 @@ async function getNode(node,id){
  if(!paths[node])throw Error('invalid_node');
  return{data:(await dbGet(paths[node]))||{}};
 }
-async function write(b){async function write(b){
+async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
- if(a==='setVip'){ if(a==='setVip'){
+ if(a==='setVip'){
   if(!id||!ID_RE.test(id))throw Error('bad_id');
   const apk=await dbGet('apks/'+id);if(!apk||typeof apk!=='object')throw Error('not_found');
   const enabled=b.enabled===true;await dbSet('apks/'+id+'/vipEnabled',enabled);return{vipEnabled:enabled};
