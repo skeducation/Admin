@@ -51,11 +51,57 @@ async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
  if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats','orderBy=%22last_timestamp%22&limitToLast=100');if(id)return{chats:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
  if(node==='vip')return await getVipNode();
+ if(node==='girls')return await getGirlsNode();
  const paths={apks:'apks',banners:'banners',ratings:'ratings',settings:'settings'};
  if(!paths[node])throw Error('invalid_node');
  return{data:(await dbGet(paths[node]))||{}};
 }
+async function getGirlsNode(){
+ const [requests,access,blocks,users,apks]=await Promise.all([dbGet('girlsAccessRequests'),dbGet('girlsSiteAccess'),dbGet('girlsAccessBlocks'),dbGet('users'),dbGet('apks')]);
+ return {requests:obj(requests),access:obj(access),blocks:obj(blocks),users:obj(users),apks:obj(apks)};
+}
 async function write(b){
+ if(a==='girlsData'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  return await getGirlsNode();
+ }
+ if(a==='girlsGrant'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100),siteId=clean(b.siteId,120),value=Math.floor(Number(b.value)||0),unit=String(b.unit||'days');
+  if(!targetUid||!requestId||!ID_RE.test(siteId))throw Error('bad_request');
+  const req=await dbGet('girlsAccessRequests/'+targetUid+'/'+requestId);if(!req)throw Error('not_found');
+  const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
+  const ttl=girlsValidity(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
+  await dbSet('girlsSiteAccess/'+targetUid+'/'+siteId,{status:'active',apkId:siteId,grantedAt:new Date(now).toISOString(),expiresAt,lifetime,requestId,grantedBy:'admin'});
+  const decisions=obj(req.siteDecisions);decisions[siteId]={status:'granted',at:new Date(now).toISOString(),expiresAt,lifetime};
+  const requested=Array.isArray(req.requestedSites)?req.requestedSites:[];const done=requested.length>0&&requested.every(s=>decisions[s]&&['granted','rejected'].includes(decisions[s].status));
+  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date(now).toISOString():(req.reviewedAt||'')});
+  return {ok:true};
+ }
+ if(a==='girlsRejectSite'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100),siteId=clean(b.siteId,120);if(!targetUid||!requestId||!ID_RE.test(siteId))throw Error('bad_request');
+  const req=await dbGet('girlsAccessRequests/'+targetUid+'/'+requestId);if(!req)throw Error('not_found');
+  const decisions=obj(req.siteDecisions);decisions[siteId]={status:'rejected',at:new Date().toISOString()};
+  const requested=Array.isArray(req.requestedSites)?req.requestedSites:[];const done=requested.length>0&&requested.every(s=>decisions[s]&&['granted','rejected'].includes(decisions[s].status));
+  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{siteDecisions:decisions,status:done?'reviewed':'pending',reviewedAt:done?new Date().toISOString():(req.reviewedAt||'')});return {ok:true};
+ }
+ if(a==='girlsReject'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100);if(!targetUid||!requestId)throw Error('bad_request');
+  const req=await dbGet('girlsAccessRequests/'+targetUid+'/'+requestId);if(!req)throw Error('not_found');
+  await dbPatch('girlsAccessRequests/'+targetUid+'/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),rejectReason:clean(b.reason,300)});return {ok:true};
+ }
+ if(a==='girlsBlock'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160);if(!targetUid)throw Error('bad_request');
+  await dbSet('girlsAccessBlocks/'+targetUid,{blocked:b.blocked!==false,reason:clean(b.reason,300),at:new Date().toISOString()});return {ok:true};
+ }
+ if(a==='girlsDeleteRequest'){
+  if(!girlsSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
+  const targetUid=clean(b.uid,160),requestId=clean(b.requestId,100);if(!targetUid||!requestId)throw Error('bad_request');await dbDel('girlsAccessRequests/'+targetUid+'/'+requestId);return {ok:true};
+ }
+
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
  if(a==='setVip'){
   if(!id||!ID_RE.test(id))throw Error('bad_id');
