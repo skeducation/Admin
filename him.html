@@ -631,7 +631,8 @@ function fillGirlsDirectSelectors(){
  const d=girlsData||{},u=$("girlsDirectUser"),s=$("girlsDirectSite");if(!u||!s)return;
  const users=d.users||{},blocks=d.blocks||{},apks=d.apks||{};
  const oldU=u.value,oldS=s.value;
- u.innerHTML=Object.entries(users).filter(([uid,x])=>x&&!x.blocked&&blocks[uid]?.blocked!==true).sort((a,b)=>String(a[1]?.name||a[1]?.gmail||a[0]).localeCompare(String(b[1]?.name||b[1]?.gmail||b[0]))).map(([uid,x])=>'<option value="'+escG(uid)+'">'+escG(x.name||x.gmail||x.loginId||uid)+'</option>').join("")||'<option value="">No eligible users</option>';
+ const seen=new Set();
+ u.innerHTML=Object.entries(users).filter(([uid,x])=>x&&!x.blocked&&blocks[uid]?.blocked!==true).map(([uid,x])=>[String(x.uid||uid),x]).filter(([target,x])=>{if(!target||seen.has(target))return false;seen.add(target);return x&&x.blocked!==true;}).sort((a,b)=>String(a[1]?.name||a[1]?.gmail||a[0]).localeCompare(String(b[1]?.name||b[1]?.gmail||b[0]))).map(([target,x])=>'<option value="'+escG(target)+'">'+escG(x.name||x.gmail||x.loginId||target)+'</option>').join("")||'<option value="">No eligible users</option>';
  s.innerHTML=Object.entries(apks).filter(([,x])=>x&&x.active!==false).map(([id,x])=>'<option value="'+escG(id)+'">'+escG(x.name||id)+'</option>').join("")||'<option value="">No active sites</option>';
  if([...u.options].some(o=>o.value===oldU))u.value=oldU;if([...s.options].some(o=>o.value===oldS))s.value=oldS;
 }
