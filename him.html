@@ -384,6 +384,19 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <p style="color:var(--muted);font-size:11.5px;margin-top:9px">1 user par set karne par first successful use ke baad key consumed ho jayegi. Zyada users choose karne par utni successful redemptions tak chalegi. Validity khatam hote hi expire.</p>
 </div>
 <div class="page-card">
+<h2>👤 Direct VIP Access</h2>
+<p style="color:var(--muted);font-size:12px;line-height:1.6;margin-top:0">Admin kisi bhi user ko kisi bhi active VIP site ka access direct de sakta hai. Key/payment ki zaroorat nahi. Sirf selected validity tak access rahega.</p>
+<div class="set-grid">
+<div class="field"><label>User</label><select id="vipDirectUser" class="search"></select></div>
+<div class="field"><label>VIP Site</label><select id="vipDirectSite" class="search"></select></div>
+<div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipDirectValue" class="search" type="number" min="1" value="30" style="flex:1"><select id="vipDirectUnit" class="search" style="flex:1"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select></div></div>
+<div class="field"><label>Platform</label><select id="vipDirectPlatform" class="search"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select></div>
+<div class="field"><label>Security Password</label><input id="vipDirectSecret" type="password" class="search" autocomplete="off" placeholder="Security Centre password"></div>
+</div>
+<button class="primary" id="vipDirectGrant" type="button">Grant VIP Access</button>
+<div id="vipDirectStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+</div>
+<div class="page-card">
 <h2>🗝️ Generated Keys</h2>
 <div id="vipCodesList" class="admin-list"></div>
 </div>
@@ -1497,6 +1510,7 @@ async function vipLoad(){
  const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];vipRequests=j.requests||[];$("vipEarnings").innerHTML='<div class="stat"><div class="si">₹</div><div><b>₹'+Number(j.totalEarning||0).toLocaleString("en-IN")+'</b><small>Total Earning Money</small></div></div>';
  const p=j.payment||{};$("vipPayMethod").value=p.paymentMethod||"bank";$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipQrUrl").value=p.qrCodeUrl||"";$("vipQrFile").value="";$("vipPayInstructions").value=p.instructions||"";
  vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();vipRenderRequests();
+ fillVipDirectSelectors();
  const gs=$("vipGenerateScope");
  if(gs){
    gs.innerHTML='<option value="all">All VIP Sites</option>'+vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="single:'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
@@ -1535,6 +1549,13 @@ $("vipPlansList").onclick=async e=>{
   if(del){const id=del.dataset.vipDeletePlan;if(!await askConfirm("Delete this subscription plan?","This plan will be permanently deleted. Existing VIP access will not be removed."))return;await vipApi("POST",{action:"vipSubscriptionDelete",id});toast("Subscription deleted ✓");vipResetPlan();await vipLoad()}
  }catch(err){toast(err.message,"error")}
 };
+function fillVipDirectSelectors(){
+ const u=$("vipDirectUser"),s=$("vipDirectSite");if(!u||!s)return;
+ const oldU=u.value,oldS=s.value;
+ u.innerHTML=Object.entries(users||{}).filter(([,x])=>x&&typeof x==="object").sort((a,b)=>String(a[1]?.name||a[1]?.gmail||a[0]).localeCompare(String(b[1]?.name||b[1]?.gmail||b[0]))).map(([uid,x])=>'<option value="'+esc(uid)+'">'+esc(x.name||x.gmail||x.loginId||uid)+'</option>').join("")||'<option value="">No users</option>';
+ s.innerHTML=(vipRows||[]).filter(x=>x&&x.active&&x.vipEnabled).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name||x.id)+'</option>').join("")||'<option value="">No active VIP sites</option>';
+ if([...u.options].some(o=>o.value===oldU))u.value=oldU;if([...s.options].some(o=>o.value===oldS))s.value=oldS;
+}
 function vipGenerateScopeUi(){
  const v=$("vipGenerateScope")?.value||"all",single=v.startsWith("single:");
  const wrap=$("vipGenerateSiteWrap"); if(wrap)wrap.style.display=single?"block":"none";
@@ -1564,6 +1585,20 @@ $("vipGenerate").onclick=async()=>{
    $("copyVipKey").onclick=()=>navigator.clipboard?.writeText(j.key).then(()=>toast("VIP key copied ✓")).catch(()=>toast("Copy failed","error"));
    await vipLoad();$("vipGenerateSecret").value="";toast("VIP key generated ✓");
  }catch(e){toast(e.message,"error")}finally{b.disabled=false}
+};
+$("vipDirectGrant").onclick=async()=>{
+ const uid=$("vipDirectUser").value,siteId=$("vipDirectSite").value,unit=$("vipDirectUnit").value,value=Number($("vipDirectValue").value)||0,platform=$("vipDirectPlatform").value,secretPassword=$("vipDirectSecret").value.trim(),out=$("vipDirectStatus"),btn=$("vipDirectGrant");
+ if(!uid||!siteId){toast("Select user and VIP site","error");return}
+ if(unit!=="lifetime"&&value<1){toast("Enter valid validity","error");return}
+ if(!secretPassword){toast("Enter the Security Centre password","error");return}
+ btn.disabled=true;out.textContent="Granting VIP access…";
+ try{
+   const j=await vipApi("POST",{action:"vipDirectGrant",uid,siteId,value,unit,platform,secretPassword});
+   out.textContent=j.lifetime?"✓ Lifetime VIP access granted.":"✓ VIP access granted until "+new Date(j.expiresAt).toLocaleString();
+   $("vipDirectSecret").value="";
+   await vipLoad();
+   toast("VIP access granted ✓");
+ }catch(e){out.textContent="";toast(e.message,"error")}finally{btn.disabled=false}
 };
 $("vipCodesList").onclick=async e=>{
  const b=e.target.closest("[data-vip-revoke]");if(!b)return;
