@@ -3,14 +3,16 @@ import { send, readJson, dbGet, dbSet, dbPatch, dbDel, ipKey, safeEq, userAgent,
 import { requireAdmin, blockSessionsWhere } from './_lib/admin.js';
 
 const KEY = /^[a-f0-9]{64}$/, IP = /^[0-9a-fA-F:.]{3,45}$/;
+const securityPasswords=()=>[process.env.SECRET_VIEW_PASSWORD,process.env.SEC_VIEW_PASSWORD].map(v=>String(v==null?'':v)).filter(Boolean);
 
 async function gate(req, res, ip, b) {
-  const want = String(process.env.SECRET_VIEW_PASSWORD || process.env.SEC_VIEW_PASSWORD || '');
-  if (!want) { send(res, 503, { ok: false, error: 'SEC_VIEW_PASSWORD not set' }); return false; }
+  const wants = securityPasswords();
+  if (!wants.length) { send(res, 503, { ok: false, error: 'SEC_VIEW_PASSWORD not set' }); return false; }
   const wait = await throttleLeft('secpw', ip);
   if (wait) { send(res, 429, { ok: false, error: 'locked', wait }); return false; }
-  const given = String(b.secPass || '');
-  if (!given || !safeEq(given, want)) {
+  const given = String(b.secPass ?? b.secretPassword ?? '');
+  const matched = given && wants.some(want => safeEq(given, want));
+  if (!matched) {
     if (given) {
       await logAttempt({ type: 'admin-security-password', ip, loginId: '(security tab)', reason: 'bad_security_password', ua: userAgent(req) });
       const lock = await throttleFail('secpw', ip, 3);
