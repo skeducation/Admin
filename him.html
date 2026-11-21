@@ -1386,10 +1386,12 @@ function vipRenderRedemptions(){
  const L=$("vipRedemptionsList");if(!L)return;
  L.innerHTML=vipRedemptions.length?vipRedemptions.slice().reverse().map(x=>{
   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
-  const exp=x.expiresAt?new Date(x.expiresAt).toLocaleString():"—";
-  const when=x.redeemedAt?new Date(x.redeemedAt).toLocaleString():"—";
-  return '<div class="admin-row" style="display:block"><b>'+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Redeemed: '+esc(when)+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+' · Platform: '+esc(x.platform||"all")+'<br>Device: <code>'+esc(String(x.deviceHash||"").slice(0,20)||"—")+'</code></small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(x.keyId||x.id)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
- }).join(""):'<div class="empty">No VIP users have redeemed a key yet.</div>';
+  const exp=x.expiresAt?new Date(x.expiresAt).toLocaleString():"Lifetime";
+  const when=x.redeemedAt||x.activatedAt;
+  const grant=x.grantMethod==="admin-direct"?"Admin Direct":"VIP Key";
+  const accessId=x.accessId||(x.scope==="all"?"all":x.apkId)||x.id;
+  return '<div class="admin-row" style="display:block"><b>'+esc(x.userName||x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.userEmail||"")+(x.mobile?' · '+esc(x.mobile):'')+'<br>'+esc(grant)+' · '+esc(x.planName||"VIP")+' · '+(x.price?'₹'+esc(x.price)+' · ':'')+esc(site)+'<br>Granted: '+esc(when?new Date(when).toLocaleString():"—")+' · Expires: '+esc(exp)+' · '+esc(x.status||"active")+' · Platform: '+esc(x.platform||"all")+'</small><div style="margin-top:8px"><button type="button" class="mini danger" data-vip-revoke-access="'+esc(accessId)+'" data-vip-user="'+esc(x.userId)+'">Revoke Access</button></div></div>';
+ }).join(""):'<div class="empty">No VIP access users yet.</div>';
 }
 function vipRenderRequests(){
  const L=$("vipRequestsList");if(!L)return;
@@ -1407,7 +1409,10 @@ function vipResetPlan(){
  $("vipSubId").value="";$("vipSubName").value="";$("vipSubPrice").value="";$("vipSubScope").value="single";$("vipSubDays").value="30";$("vipSubValidity").value="days";$("vipSubDays").disabled=false;$("vipSubActive").checked=true;$("vipSubSave").textContent="Add Subscription";$("vipSubCancel").hidden=true;vipSetScopeUi();
 }
 async function vipLoad(){
- const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};vipRedemptions=j.redemptions||[];vipRequests=j.requests||[];$("vipEarnings").innerHTML='<div class="stat"><div class="si">₹</div><div><b>₹'+Number(j.totalEarning||0).toLocaleString("en-IN")+'</b><small>Total Earning Money</small></div></div>';
+ const j=await vipApi("GET");vipRows=j.apks||[];vipCodes=j.codes||[];vipPlans=j.subscriptions||{};
+ const directAccess=(j.userAccess||[]).filter(x=>x&&x.grantMethod==="admin-direct");
+ vipRedemptions=[...(j.redemptions||[]),...directAccess];
+ vipRequests=j.requests||[];$("vipEarnings").innerHTML='<div class="stat"><div class="si">₹</div><div><b>₹'+Number(j.totalEarning||0).toLocaleString("en-IN")+'</b><small>Total Earning Money</small></div></div>';
  const p=j.payment||{};$("vipPayMethod").value=p.paymentMethod||"bank";$("vipBank").value=p.bankName||"";$("vipHolder").value=p.accountHolder||"";$("vipAccount").value=p.accountNumber||"";$("vipIfsc").value=p.ifsc||"";$("vipQrUrl").value=p.qrCodeUrl||"";$("vipQrFile").value="";$("vipPayInstructions").value=p.instructions||"";
  vipPopulateApks();vipRenderPlans();vipRenderCodes();vipRenderRedemptions();vipRenderRequests();
  fillVipDirectSelectors();
