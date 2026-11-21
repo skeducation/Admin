@@ -242,7 +242,6 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
     <div class="toolbar" style="gap:8px;flex-wrap:wrap;margin:8px 0 12px">
       <button type="button" class="mini secondary" onclick="document.getElementById('accountBlockedCard').scrollIntoView({behavior:'smooth',block:'start'})">Account Blocked Users</button>
-      <button type="button" class="mini secondary" onclick="document.getElementById('girlsBlockedCard').scrollIntoView({behavior:'smooth',block:'start'})">Girls Free Access Blocked Users</button>
     </div>
     <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
     <div id="users" class="admin-list"><div class="skel"></div></div>
@@ -252,13 +251,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <p style="color:var(--muted);font-size:12px">Yahan normal account-blocked users rahenge. Unblock karne par normal account access wapas milega.</p>
     <div id="accountBlockedUsers" class="admin-list"><div class="empty">No blocked accounts.</div></div>
   </div>
-  <div class="page-card" id="girlsBlockedCard">
-    <h2>🚫 Girls Free Access Blocked <span id="girlsBlockedCount" style="color:var(--muted);font-weight:500"></span></h2>
-    <p style="color:var(--muted);font-size:12px">Yahan sirf Girls Free Access ke blocked users rahenge. Is block se VIP access affect nahi hoga.</p>
-    <div id="girlsBlockedUsers" class="admin-list"><div class="empty">No Girls Free Access blocks.</div></div>
-  </div>
-</div>
-
+  <div class="admin-section" id="sec-accounts">
   <div class="admin-section" id="sec-accounts"><div class="set-grid">
   <div class="page-card"><h2>🔑 Create a new Gmail / Password</h2>  <form id="accForm" autocomplete="off"><div class="field"><label>Name</label><input id="accName" maxlength="40"></div>
   <div class="field"><label>Gmail</label><input id="accId" type="email" required maxlength="50" autocapitalize="off" placeholder="yourname@gmail.com"></div>
@@ -437,20 +430,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <p style="color:var(--muted);font-size:11px;margin:10px 2px 0">The daily record is saved from this update onwards. For earlier days only "last seen" is available.</p>
 </div></div>
 
-<div class="admin-section" id="sec-girls">
-<div class="page-card">
-<h2>👩 Girls Free Access</h2>
-<p style="color:var(--muted);font-size:12px;line-height:1.6">Girls Free Access requests yahin review honge. Unlock ke liye wahi <b>Secret View Password</b> use hoga jo Security Centre aur VIP Key generation me use hota hai.</p>
-<div id="girlsLock">
-<form id="girlsUnlockForm" autocomplete="off"><div class="field"><input id="girlsSecret" type="password" maxlength="200" autocomplete="off" placeholder="Secret View Password" required></div><button class="primary" type="submit">Unlock Girls Access</button></form>
-</div>
-<div class="page-card" style="margin-top:12px"><h3 style="margin:0 0 10px">👑 Direct Girls VIP Access</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">User ko bina pending request ke sirf selected site aur selected validity tak Girls access dene ke liye.</p><div class="set-grid"><div class="field"><label>User</label><select id="girlsDirectUser" class="search"></select></div><div class="field"><label>Site</label><select id="girlsDirectSite" class="search"></select></div><div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="girlsDirectValue" class="search" type="number" min="1" value="30" style="flex:1"><select id="girlsDirectUnit" class="search" style="flex:1"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select></div></div><div class="field"><label>Secret View Password</label><input id="girlsDirectSecret" type="password" class="search" autocomplete="off"></div></div><button class="primary" id="girlsDirectGrant" type="button">Grant Girls VIP Access</button><div id="girlsDirectStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div></div>
-<div id="girlsBody" style="display:none">
-<div class="toolbar" style="justify-content:space-between;align-items:center"><b id="girlsSummary">Loading…</b><button class="mini secondary" type="button" id="girlsRefresh">Refresh</button></div>
-<div id="girlsRequests" class="admin-list"><div class="skel"></div></div><div class="page-card" style="margin-top:12px"><h3 style="margin:0 0 10px">👥 Granted Access Details</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">VIP Access aur Girls Free Access jinko mila hai, unka record yahin saved rahega.</p><div id="girlsAccessHistory" class="admin-list"></div></div>
-</div>
-</div>
-</div><div class="admin-section" id="sec-testseries">
+<div class="admin-section" id="sec-testseries"><div class="admin-section" id="sec-testseries">
 <div class="page-card"><h2>🧪 Test Series Manager</h2><p style="color:var(--muted);font-size:12px">Manage classes, subjects, subcategories and objective tests. Changes publish to the User App.</p>
 <div class="field"><label>Edit an existing class / series</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tsSeriesExisting" class="search" style="flex:1;min-width:150px"></select><button class="secondary" id="tsSeriesLoad" type="button">Load / Edit</button><button class="danger" id="tsSeriesDelete" type="button">Delete</button></div></div>
 <div class="set-grid"><div class="field"><label>Class key (e.g. 12)</label><input id="tsClassKey" maxlength="20" placeholder="12"></div><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="Class 12th"></div></div>
@@ -511,7 +491,7 @@ $("adminLogin").addEventListener("submit",async e=>{
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["girls","Girls Free Access","users"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
@@ -560,89 +540,7 @@ function setTab(t){
 $("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.tab)};
 
 
-/* ---------- Girls Free Access manager ---------- */
-let girlsPass="",girlsData=null;
-function escG(v){return String(v==null?"":v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));}
-async function girlsCall(action,extra){const r=await apiPost("/api/admin-data",{action,secretPassword:girlsPass,...(extra||{})});if(!r.ok)throw new Error(r.error||"Request failed");return r;}
-function girlsLock(){girlsPass="";girlsData=null;$("girlsBody").style.display="none";$("girlsLock").style.display="block";$("girlsSecret").value="";}
-async function loadGirls(){const r=await girlsCall("girlsData");girlsData=r;renderGirls();fillGirlsDirectSelectors();}
-function renderGirls(){
- const box=$("girlsRequests"),reqs=girlsData?.requests||{},users=girlsData?.users||{},apks=girlsData?.apks||{},blocks=girlsData?.blocks||{};
- const rows=[];Object.entries(reqs).forEach(([uid,node])=>Object.entries(node||{}).forEach(([rid,q])=>{if(q&&typeof q==="object")rows.push({uid,rid,q})}));
- rows.sort((a,b)=>Number(b.q.createdAt||0)-Number(a.q.createdAt||0));
- const pending=rows.filter(x=>x.q.status==="pending").length;
- $("girlsSummary").textContent=pending+" pending · "+rows.length+" total";
- box.innerHTML=rows.length?rows.map(({uid,rid,q})=>{
-   const blocked=blocks[uid]?.blocked===true,name=escG(q.name||users[uid]?.name||"Unknown"),email=escG(q.userEmail||users[uid]?.gmail||""),mobile=escG(q.mobile||users[uid]?.mobile||""),sites=Array.isArray(q.requestedSites)?q.requestedSites:[];
-   const decisions=q.siteDecisions&&typeof q.siteDecisions==="object"?q.siteDecisions:{};
-   const siteHtml=sites.map(s=>{const d=decisions[s]||{},label=escG(apks[s]?.name||s);return '<div class="page-card" style="margin:8px 0;padding:12px"><b>'+label+'</b><div style="color:var(--muted);font-size:11px;margin:4px 0">Status: '+escG(d.status||"pending")+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><select class="search g-unit" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'"><option value="days">Days</option><option value="hours">Hours</option><option value="minutes">Minutes</option><option value="lifetime">Lifetime</option></select><input class="search g-val" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'" type="number" min="1" value="1" style="max-width:90px"><button class="mini primary g-grant" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Grant</button><button class="mini secondary g-reject" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'" data-site="'+escG(s)+'">Reject</button></div></div>';}).join("");
-   return '<div class="page-card" style="margin-bottom:12px"><div class="urow"><div class="meta"><b>'+name+'</b><small>'+email+' · '+mobile+'</small><small>Request: '+escG(rid)+' · '+new Date(Number(q.createdAt||0)).toLocaleString()+'</small></div></div><div style="margin-top:10px">'+siteHtml+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini secondary g-reject-all" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Reject Request</button><button class="mini secondary g-block" data-uid="'+escG(uid)+'" data-block="'+(!blocked)+'">'+(blocked?"Unblock Girls Access":"Block Girls Access")+'</button><button class="mini secondary g-delete" data-uid="'+escG(uid)+'" data-rid="'+escG(rid)+'">Delete Request</button></div></div>';
- }).join(""):'<div class="empty">No Girls Access requests.</div>';
- renderGirlsAccessHistory();
-}
-function renderGirlsAccessHistory(){
- const host=$("girlsAccessHistory");if(!host)return;
- const users=girlsData?.users||{},apks=girlsData?.apks||{},hist=girlsData?.history||{},girlsAccess=girlsData?.access||{},vipAccess=girlsData?.vipAccess||{},vip=girlsData?.vipRedemptions||{};
- const rows=[];
- Object.values(hist).forEach(x=>{if(x&&typeof x==="object")rows.push({...x,source:"saved"});});
- Object.entries(girlsAccess).forEach(([uid,node])=>Object.entries(node||{}).forEach(([siteId,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:uid,siteId:x.siteId||siteId,accessType:"Girls Free Access",source:"current"});}));
- Object.entries(vipAccess).forEach(([uid,node])=>Object.entries(node||{}).forEach(([siteId,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:uid,siteId:x.apkId||siteId,accessType:"VIP Access",source:"vip-current"});}));
- Object.entries(vip).forEach(([key,node])=>{
-   if(node&&node.keyId)rows.push({...node,_key:key,source:"vip"});
-   else Object.entries(node||{}).forEach(([uid,x])=>{if(x&&typeof x==="object")rows.push({...x,userId:x.userId||uid,_key:key,source:"vip"});});
- });
- rows.sort((a,b)=>String(b.grantedAt||b.redeemedAt||"").localeCompare(String(a.grantedAt||a.redeemedAt||"")));
- if(!rows.length){host.innerHTML='<div class="empty">No granted VIP / Girls access records yet.</div>';return;}
- host.innerHTML=rows.map(x=>{
-   const uid=x.userId||"",u=users[uid]||{},siteId=x.siteId||x.apkId||"",site=apks[siteId]||{},name=escG(x.userName||u.name||u.displayName||u.gmail||u.loginId||uid||"User"),email=escG(x.userEmail||u.gmail||u.email||""),mobile=escG(x.mobile||u.mobile||u.phone||""),type=escG(x.accessType||(x.source==="vip"?"VIP Access":"Girls Free Access")),status=String(x.status||"active"),exp=Number(x.expiresAt||0),expiry=exp?new Date(exp).toLocaleString():"Lifetime",when=x.grantedAt||x.redeemedAt||"";
-   return '<div class="admin-row" style="display:block;margin-bottom:8px"><div class="urow"><div class="meta"><b>'+name+'</b><small>'+email+(mobile?" · "+mobile:"")+'</small><small>'+type+' · Site: '+escG(site.name||siteId)+' · '+escG(status)+'</small><small>Granted/Redeemed: '+(when?escG(new Date(when).toLocaleString()):"—")+' · Expiry: '+escG(expiry)+'</small></div></div></div>';
- }).join("");
-}
-$("girlsUnlockForm").onsubmit=async e=>{
- e.preventDefault();e.stopPropagation();
- const btn=e.currentTarget.querySelector("button");if(btn)btn.disabled=true;
- girlsPass=$("girlsSecret").value.trim();
- try{
-   if(!girlsPass)throw new Error("security_password");
-   const vr=await apiPost("/api/security",{action:"unlock",secPass:girlsPass});
-   if(!vr.ok)throw new Error(vr.error==="sec_password"?"security_password":(vr.error||"Request failed"));
-   await loadGirls();
-   $("girlsLock").style.display="none";$("girlsBody").style.display="block";$("girlsSecret").value="";
- }catch(err){
-   console.error("Girls Access unlock failed:",err);
-   $("girlsLock").style.display="block";$("girlsBody").style.display="none";
-   const msg=err.message==="security_password"?"Wrong Secret View Password":err.message==="Request failed"?"Admin session/API request failed":"Girls Access load failed: "+(err.message||"unknown error");
-   toast(msg,"error",9000);
- }finally{if(btn)btn.disabled=false;}
-};
-$("girlsRefresh").onclick=()=>loadGirls().catch(e=>{girlsLock();toast("Girls Access session expired","error")});
-$("girlsRequests").onclick=async e=>{
- const b=e.target.closest("button");if(!b)return;const uid=b.dataset.uid,rid=b.dataset.rid,site=b.dataset.site;
- try{
-  if(b.classList.contains("g-grant")){const unit=document.querySelector('.g-unit[data-uid="'+CSS.escape(uid)+'"][data-rid="'+CSS.escape(rid)+'"][data-site="'+CSS.escape(site)+'"]').value;const val=document.querySelector('.g-val[data-uid="'+CSS.escape(uid)+'"][data-rid="'+CSS.escape(rid)+'"][data-site="'+CSS.escape(site)+'"]').value;await girlsCall("girlsGrant",{uid,requestId:rid,siteId:site,value:val,unit});}
-  else if(b.classList.contains("g-reject"))await girlsCall("girlsRejectSite",{uid,requestId:rid,siteId:site});
-  else if(b.classList.contains("g-reject-all"))await girlsCall("girlsReject",{uid,requestId:rid});
-  else if(b.classList.contains("g-block"))await girlsCall("girlsBlock",{uid,blocked:b.dataset.block==="true"});
-  else if(b.classList.contains("g-delete")){if(!confirm("Delete this request?"))return;await girlsCall("girlsDeleteRequest",{uid,requestId:rid});}
-  await loadGirls();
- }catch(err){if(err.message==="security_password")girlsLock();toast(err.message||"Action failed","error");}
-};
-function fillGirlsDirectSelectors(){
- const d=girlsData||{},u=$("girlsDirectUser"),s=$("girlsDirectSite");if(!u||!s)return;
- const users=d.users||{},blocks=d.blocks||{},apks=d.apks||{};
- const oldU=u.value,oldS=s.value;
- const seen=new Set();
- u.innerHTML=Object.entries(users).filter(([uid,x])=>x&&!x.blocked&&blocks[uid]?.blocked!==true).map(([uid,x])=>[String(x.uid||uid),x]).filter(([target,x])=>{if(!target||seen.has(target))return false;seen.add(target);return x&&x.blocked!==true;}).sort((a,b)=>String(a[1]?.name||a[1]?.gmail||a[0]).localeCompare(String(b[1]?.name||b[1]?.gmail||b[0]))).map(([target,x])=>'<option value="'+escG(target)+'">'+escG(x.name||x.gmail||x.loginId||target)+'</option>').join("")||'<option value="">No eligible users</option>';
- s.innerHTML=Object.entries(apks).filter(([,x])=>x&&x.active!==false).map(([id,x])=>'<option value="'+escG(id)+'">'+escG(x.name||id)+'</option>').join("")||'<option value="">No active sites</option>';
- if([...u.options].some(o=>o.value===oldU))u.value=oldU;if([...s.options].some(o=>o.value===oldS))s.value=oldS;
-}
-$("girlsDirectGrant").onclick=async()=>{
- const uid=$("girlsDirectUser").value,siteId=$("girlsDirectSite").value,unit=$("girlsDirectUnit").value,value=Number($("girlsDirectValue").value)||0,secret=$("girlsDirectSecret").value.trim(),out=$("girlsDirectStatus"),btn=$("girlsDirectGrant");
- if(!uid||!siteId){toast("Select user and site","error");return}if(unit!=="lifetime"&&value<1){toast("Enter valid validity","error");return}if(!secret){toast("Enter Secret View Password","error");return}
- btn.disabled=true;out.textContent="Granting…";try{const r=await girlsCall("girlsDirectGrant",{uid,siteId,value,unit,secretPassword:secret});out.textContent=r.lifetime?"✓ Lifetime Girls access granted.":"✓ Girls access granted until "+new Date(r.expiresAt).toLocaleString();$("girlsDirectSecret").value="";fillGirlsDirectSelectors();}catch(e){out.textContent="";toast(e.message||"Girls access grant failed","error");}finally{btn.disabled=false}
-};
-
-/* ---------- Test Series manager ---------- */
+/* ---------- Test Series manager ---------- *//* ---------- Test Series manager ---------- */
 let tsAdminData={tests:{},series:{}},tsEditId=null;
 const tsDefault={"10":{label:"Class 10th",subjects:[{key:"science",name:"Science"},{key:"sst",name:"Social Science"},{key:"hindi",name:"Hindi"},{key:"sanskrit",name:"Sanskrit"},{key:"math",name:"Math"}]},"12":{label:"Class 12th",subjects:[{key:"hindi",name:"Hindi"},{key:"english",name:"English"},{key:"math",name:"Math"},{key:"physics",name:"Physics"},{key:"chemistry",name:"Chemistry"},{key:"biology",name:"Biology"}]}};
 function tsAdminSeries(){const all=JSON.parse(JSON.stringify(tsDefault));Object.entries(tsAdminData.series||{}).forEach(([k,s])=>{if(!s||s.deleted){delete all[k];return;}let raw=s.subjects;if(raw&&!Array.isArray(raw))raw=Object.values(raw);if(Array.isArray(raw))all[k]={label:s.label||k,subjects:raw.filter(x=>x&&x.key&&x.name)};});return all;}
@@ -785,7 +683,6 @@ function startUsers(){
   try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
   testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};scheduleUsersRender()},err=>console.warn("Group roles:",err&&err.message));
-  testDb.ref("girlsAccessBlocks").on("value",s=>{girlsBlocks=s.val()||{};scheduleUsersRender()},err=>console.warn("Girls blocks:",err&&err.message));
   testDb.ref("users").on("value",s=>{
     users=s.val()||{};
     try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
@@ -798,21 +695,16 @@ function startUsers(){
   });
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
-let girlsBlocks={};
 function renderBlockedUserSections(){
   const accountRows=Object.entries(users).filter(([,u])=>u&&u.blocked===true);
-  const gb=Object.entries(girlsBlocks).filter(([,x])=>x&&x.blocked===true);
-  const ac=$("accountBlockedUsers"),gc=$("girlsBlockedUsers");
+  const ac=$("accountBlockedUsers");
   if(ac){
     $("accountBlockedCount").textContent="("+accountRows.length+")";
     ac.innerHTML=accountRows.map(([uid,u])=>'<div class="admin-row" data-uid="'+esc(uid)+'"><div class="urow"><div class="meta"><b>'+esc(u.name||u.gmail||u.loginId||"User")+'</b><small>'+esc(u.gmail||u.loginId||"")+'</small></div></div><div class="mini-actions"><button class="mini secondary" data-unblock-account="'+esc(uid)+'">Unblock Account</button></div></div>').join("")||'<div class="empty">No blocked accounts.</div>';
   }
-  if(gc){
-    $("girlsBlockedCount").textContent="("+gb.length+")";
-    gc.innerHTML=gb.map(([uid,x])=>{const u=users[uid]||{};return '<div class="admin-row" data-uid="'+esc(uid)+'"><div class="urow"><div class="meta"><b>'+esc(u.name||u.gmail||u.loginId||uid)+'</b><small>'+esc(u.gmail||u.loginId||"")+' · '+esc(x.reason||"Girls Free Access blocked")+'</small></div></div><div class="mini-actions"><button class="mini secondary" data-unblock-girls="'+esc(uid)+'">Unblock Girls Access</button></div></div>'}).join("")||'<div class="empty">No Girls Free Access blocks.</div>';
-  }
 }
 
+function renderUsers(){
 function renderUsers(){
   if(!$("users")||!$("userSearch"))return;
   const q=$("userSearch").value.trim().toLowerCase();
@@ -824,7 +716,6 @@ function renderUsers(){
 }
 $("userSearch").oninput=debounce(renderUsers,120);
 $("accountBlockedUsers").onclick=async e=>{const b=e.target.closest("[data-unblock-account]");if(!b)return;const uid=b.dataset.unblockAccount;try{await testDb.ref("users/"+uid+"/blocked").set(false);await testDb.ref("accounts/"+uid+"/blocked").set(false);await testDb.ref("blocked_users/"+uid).remove();toast("Account unblocked ✓");}catch(err){toast("Account unblock failed","error")}};
-$("girlsBlockedUsers").onclick=async e=>{const b=e.target.closest("[data-unblock-girls]");if(!b)return;const uid=b.dataset.unblockGirls;try{await testDb.ref("girlsAccessBlocks/"+uid).remove();toast("Girls Free Access unblocked ✓");}catch(err){toast("Girls unblock failed","error")}};
 
 $("users").onclick=async e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;
@@ -837,16 +728,7 @@ $("users").onclick=async e=>{
       renderBlockedUserSections();
     }catch(err){toast("Account block update failed: "+(err.message||"Permission error"),"error")}
   }
-  else if(b.dataset.act==="girls-block"){
-    try{
-      const isBlocked=girlsBlocks[uid]?.blocked===true;
-      if(isBlocked)await testDb.ref("girlsAccessBlocks/"+uid).remove();
-      else await testDb.ref("girlsAccessBlocks/"+uid).set({blocked:true,reason:"Blocked by admin",at:new Date().toISOString()});
-      renderBlockedUserSections();
-      toast(isBlocked?"Girls Free Access unblocked ✓":"Girls Free Access blocked ✓");
-    }catch(err){toast("Girls block update failed: "+(err.message||"Permission error"),"error")}
-  }
-  if(b.dataset.act==="del"){
+  if(b.dataset.act==="del"){  if(b.dataset.act==="del"){
     if(!await askConfirm("Delete this user?",u.name||u.gmail||u.loginId||""))return;
     try{await testDb.ref("users/"+uid).remove(); toast("User deleted successfully");}catch(err){toast("Delete failed","error")}
   }
