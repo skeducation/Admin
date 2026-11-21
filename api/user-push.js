@@ -10,7 +10,6 @@ export default async function handler(req,res){
   const raw=await readJson(req);
   if(raw.token){const token=String(raw.token).trim();if(token.length<50||token.length>5000)return send(res,400,{ok:false,error:'bad_token'});const key=sha(token).slice(0,40);await dbSet('admin_push_tokens/'+key,{token,createdAt:new Date().toISOString(),ua:String((req.headers||{})['user-agent']||'').slice(0,160)});return send(res,200,{ok:true});}
   const b=raw;
-  const b=raw;
   const type=String(b.type||'chat');
   const title=String(b.title||'HIM APP').slice(0,80);
   const body=String(b.body||'').slice(0,180);
