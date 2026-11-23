@@ -43,7 +43,7 @@ async function getVipNode(){
    safeGet('users',{}),safeGet('accounts',{})
  ]);
  const codes=obj(codesRaw),red=obj(redRaw),access=obj(accessRaw),paymentRequests=obj(paymentRequestsRaw),users=obj(usersRaw),accounts=obj(accountsRaw);
- const totalEarning=Object.values(paymentRequests).reduce((sum,x)=>sum+(x&&x.status==='approved'?Math.max(0,Number(x.price)||0):0),0);
+ const totalEarning=Object.entries(access).reduce((sum,[uid,node])=>sum+Object.values(obj(node)).reduce((inner,x)=>{if(!x||typeof x!=='object'||x.status==='revoked'||x.status==='expired')return inner;const exp=Number(x.expiresAt)||0;if(!x.lifetime&&exp>0&&exp<=Date.now())return inner;return inner+Math.max(0,Number(x.price)||0)},0),0);
  const list=Object.entries(codes).map(([h,x])=>({id:h,subscriptionId:x.subscriptionId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope,apkId:x.apkId||'',validUntil:x.validUntil||0,lifetime:x.lifetime===true,maxUsers:Number(x.maxUsers)||1,redemptionCount:Number(x.redemptionCount)||0,platform:x.platform||'all',maxDevices:x.maxDevices||1,createdAt:x.createdAt||'',revoked:x.revoked===true,usedAt:x.usedAt||0,usedBy:x.usedBy||'',usedDeviceHash:x.usedDeviceHash||''}));
  const redemptions=[];
  Object.entries(red).forEach(([keyId,node])=>{
