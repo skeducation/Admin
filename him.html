@@ -279,6 +279,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="admin-section" id="sec-group"><div class="page-card">
  <h2>👥 GROUP DISCUSS</h2><p style="color:var(--muted);font-size:12px">Shared room — all users can read and discuss. Only OWNER / ADMIN tagged users can post links.</p>
  <div class="messages" id="adminGroupMessages" style="height:min(58vh,560px);min-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0"></div>
+ <div id="adminGroupReplyBar" style="display:none;padding:7px 10px;background:var(--surface2);border-radius:10px;margin:0 0 8px;align-items:center;gap:8px;font-size:12px"><span id="adminGroupReplyText" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="icon-btn" id="adminGroupReplyCancel" type="button" aria-label="Cancel reply">×</button></div>
  <div class="chat-compose"><button class="icon-btn" id="adminGroupPhotoBtn" type="button" aria-label="Attach photo">📷</button><input id="adminGroupPhoto" type="file" accept="image/*" hidden><input id="adminGroupText" type="text" maxlength="4000" placeholder="Message the whole group…"><button class="primary" id="adminGroupSend" type="button">Send</button></div>
  <small id="adminGroupStatus" style="color:var(--muted);display:block;margin-top:7px">Latest 100 messages</small>
 </div></div>
@@ -788,7 +789,7 @@ $("actChart").onclick=e=>{const b=e.target.closest("[data-d]");if(b){actDate=b.d
 $("actList").onclick=e=>{const b=e.target.closest("button[data-act=msg]");if(b){const uid=b.closest("[data-uid]").dataset.uid;setTab("chat");openChat(uid)}};
 
 /* ---------- Shared Group Discuss ---------- */
-let adminGroupStarted=false,adminGroupPhotoFile=null;
+let adminGroupStarted=false,adminGroupPhotoFile=null,adminGroupReply=null;
 let adminGroupOlder={},adminGroupLive={},adminGroupHasOlder=true,adminGroupLoadingOlder=false;
 function renderAdminGroup(snap){
  adminGroupLive=snap.val()||{};
@@ -801,7 +802,7 @@ function renderAdminGroup(snap){
   const tag=m.uid==="admin"?"ADMIN":(groupRoles[m.uid]||"");
   const photo=m.photo_url?'<img class="photo" src="'+esc(safeUrl(m.photo_url))+'" loading="lazy" alt="">':"";
   const link=m.link_url?'<a href="'+esc(safeUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"";
-  return '<div class="bubble '+(tag?"":"me")+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-weight:900">♥ '+esc(tag)+'</small>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small></div>';
+  return '<div class="bubble '+(tag?"":"me")+'" data-key="'+esc(key)+'"><b style="font-size:11px">'+esc(m.sender_name||"User")+'</b>'+(tag?'<small style="margin-left:6px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-weight:900">♥ '+esc(tag)+'</small>':"")+(m.reply_to?'<div class="reply" style="margin-top:5px"><b>↩ Reply</b> · '+esc(m.reply_to.text||"")+'</div>':"")+'<div style="overflow-wrap:anywhere;margin-top:4px">'+linkifyChatText(m.text||"")+'</div>'+photo+link+'<small>'+esc(new Date(m.timestamp||Date.now()).toLocaleString())+'</small><div style="display:flex;gap:5px;justify-content:flex-end;margin-top:5px">'+(m.uid!=="admin"?'<button class="mini secondary" type="button" data-group-reply="'+esc(key)+'">Reply</button>':"")+'<button class="mini danger" type="button" data-group-delete="'+esc(key)+'">Delete</button></div></div>';
  }).join("")||'<div class="empty">No group messages yet</div>';
  box.innerHTML=html;
  const older=$("loadOlderAdminGroup");if(older)older.onclick=loadOlderAdminGroupMessages;
@@ -833,15 +834,22 @@ function startGroupDiscuss(){
   const btn=$("adminGroupSend");btn.disabled=true;
   try{
    const data={uid:"admin",sender_name:"Admin",sender_role:"ADMIN",timestamp:new Date().toISOString(),kind:adminGroupPhotoFile?"photo":"text",text:text||(adminGroupPhotoFile?"📷 Photo":"")};
+   if(adminGroupReply)data.reply_to={uid:adminGroupReply.uid||"",sender_name:adminGroupReply.sender_name||"User",text:adminGroupReply.text||"📷 Photo"};
    if(adminGroupPhotoFile)data.photo_url=await uploadAdminPhoto(adminGroupPhotoFile);
    await testDb.ref("group_discuss/messages").push(data);
    try{await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"him-admin"},body:JSON.stringify({broadcast:true,title:"Group Discussion",body:(data.text||"New group message").slice(0,180),type:"group",url:"/group-discuss.html"})})}catch(e){}
-   input.value="";adminGroupPhotoFile=null;$("adminGroupPhoto").value="";$("adminGroupStatus").textContent="Latest 100 messages";
+   input.value="";adminGroupPhotoFile=null;$("adminGroupPhoto").value="";adminGroupReply=null;$("adminGroupReplyBar").style.display="none";$("adminGroupStatus").textContent="Latest 100 messages";
   }catch(err){toast(err.message||"Group message failed","error")}
   finally{btn.disabled=false}
  }
  $("adminGroupSend").onclick=sendGroup;
  $("adminGroupText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendGroup()}};
+ $("adminGroupReplyCancel").onclick=()=>{adminGroupReply=null;$("adminGroupReplyBar").style.display="none"};
+ $("adminGroupMessages").addEventListener("click",async e=>{
+   const rb=e.target.closest("[data-group-reply]"),db=e.target.closest("[data-group-delete]");
+   if(rb){const key=rb.dataset.groupReply,m=Object.assign({},adminGroupOlder,adminGroupLive)[key];if(!m)return;adminGroupReply=m;$("adminGroupReplyText").textContent="Replying to: "+(m.text||"📷 Photo");$("adminGroupReplyBar").style.display="flex";$("adminGroupText").focus();return}
+   if(db){const key=db.dataset.groupDelete;if(!key)return;if(!await askConfirm("Delete this group message?","It will disappear for everyone."))return;try{await testDb.ref("group_discuss/messages/"+key).remove();toast("Group message deleted");}catch(err){toast("Delete failed","error")}}
+ });
 }
 
 /* ---------- Conversations ---------- */
