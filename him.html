@@ -1771,13 +1771,38 @@ $("secList").onclick=async e=>{
     const photo=u.profilePhoto||meta.user_photo||"";
     $("upmAvatar").innerHTML=photo?'<img src="'+esc(safeUrl(photo))+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':esc(initial(name));
     body.innerHTML='<div class="empty">Loading profile…</div>';
+    const skip=new Set(["days","password","passwordHash","salt","iter","algo","token","accessToken","refreshToken"]);
     try{
       let chat=null;
+      const profile=profileRows(u,skip);
+      const role=groupRoles[uid]||"No tag";
+      body.innerHTML=
+        '<div class="upm-section"><h3>👤 Profile & account details</h3><div class="upm-grid">'+
+          '<div class="upm-item"><small>User ID</small><b>'+esc(uid)+'</b></div>'+
+          '<div class="upm-item"><small>Group tag</small><b>'+esc(role)+'</b></div>'+
+          '<div class="upm-item"><small>Account status</small><b>'+esc(u.blocked?"BLOCKED":"Active")+'</b></div>'+
+          '<div class="upm-item"><small>Online</small><b>'+esc(u.online===true?"Yes":"No")+'</b></div>'+
+          (profile||'<div class="upm-item"><small>Details</small><b>No profile fields found</b></div>')+
+        '</div></div>'+
+        '<div class="upm-section"><h3>💬 Chat details</h3><div class="upm-grid">'+
+          '<div class="upm-item"><small>Total messages</small><b id="upmMsgCount">Loading…</b></div>'+
+          '<div class="upm-item"><small>Last sender</small><b id="upmLastSender">Loading…</b></div>'+
+          '<div class="upm-item"><small>Last message</small><b id="upmLastMessage">Loading…</b></div>'+
+          '<div class="upm-item"><small>Last chat activity</small><b id="upmLastActivity">Loading…</b></div>'+
+        '</div></div>';
       if(testDb){
-        const snap=await testDb.ref("chats/"+uid).once("value");
+        const snap=await Promise.race([
+          testDb.ref("chats/"+uid).once("value"),
+          new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),5000))
+        ]);
         chat=snap.val()||{};
       }
-      const skip=new Set(["days","password","passwordHash","salt","iter","algo","token","accessToken","refreshToken"]);
+      const msgCount=chat&&chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
+      const chatLast=chat&&chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
+      $("upmMsgCount").textContent=String(msgCount);
+      $("upmLastSender").textContent=chat&&chat.last_sender||"—";
+      $("upmLastMessage").textContent=chat&&chat.last_message||"—";
+      $("upmLastActivity").textContent=chatLast;
       const profile=profileRows(u,skip);
       const role=groupRoles[uid]||"No tag";
       const msgCount=chat&&chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
