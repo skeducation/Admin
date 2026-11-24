@@ -912,7 +912,7 @@ function openChat(uid){
  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
  $("chatWrap").classList.add("show-window");
  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
- $("chatName").textContent=nm;const headPhoto=users[uid]?.profilePhoto||chatMeta[uid]?.user_photo||"";$("chatAv").innerHTML=headPhoto?`<img src="${esc(safeUrl(headPhoto))}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`:esc(initial(nm));$("chatPresence").textContent="";
+ $("chatName").textContent=nm;const headPhoto=users[uid]?.profilePhoto||chatMeta[uid]?.user_photo||"";$("chatAv").dataset.profileUid=uid;$("chatProfileTrigger").dataset.profileUid=uid;$("chatAv").innerHTML=headPhoto?`<img src="${esc(safeUrl(headPhoto))}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`:esc(initial(nm));$("chatPresence").textContent="";
  $("adminMessages").innerHTML='<div class="empty">Loading…</div>';
  renderChatList();
  chatRef=testDb.ref("chats/"+uid);
@@ -1805,6 +1805,18 @@ $("secList").onclick=async e=>{
     modal.hidden=true;modal.setAttribute("aria-hidden","true");
   }
   window.openUserProfile=openUserProfile;
+  function bindChatProfileButtons(){
+    ["chatAv","chatProfileTrigger"].forEach(id=>{
+      const el=$(id);if(!el||el.dataset.profileBound==="1")return;
+      el.dataset.profileBound="1";
+      el.addEventListener("click",function(e){
+        e.preventDefault();e.stopPropagation();
+        const uid=this.dataset.profileUid||activeUid;
+        if(uid)openUserProfile(uid);
+      });
+    });
+  }
+  bindChatProfileButtons();
   window.closeUserProfile=closeUserProfile;
   document.addEventListener("click",function(e){
     const trigger=e.target.closest&&e.target.closest(".chat-profile-trigger");
