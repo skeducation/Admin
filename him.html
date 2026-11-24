@@ -302,7 +302,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="chat-window">
     <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
     <div id="chatBox">
-      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><div class="av" id="chatAv">U</div><div class="grow"><b id="chatName">User</b><small id="chatPresence"></small></div><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><button class="av chat-profile-trigger" id="chatAv" type="button" title="View user profile" aria-label="View user profile">U</button><button class="grow chat-profile-trigger chat-profile-main" id="chatProfileTrigger" type="button" title="View user profile"><b id="chatName">User</b><small id="chatPresence"></small></button><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
       <div class="messages" id="adminMessages"></div>
       <div class="replybar" id="adminReplyBar" style="display:none;padding:7px 12px;background:var(--surface2);font-size:12px;align-items:center;gap:8px"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="adminReplyText"></span><button class="icon-btn" id="adminReplyCancel" type="button" aria-label="Cancel reply">×</button></div>
       <div class="photo-pending" id="adminPhotoPending" style="display:none;padding:7px 12px;color:var(--muted);font-size:12px"><span id="adminPhotoName"></span><button class="icon-btn" id="adminPhotoCancel" type="button">×</button></div>
@@ -1700,4 +1700,118 @@ $("secList").onclick=async e=>{
 </script>
 <!-- VIP navigation enabled: 2026-11-17 -->
 <!-- Vercel deployment refresh: VIP payment controls current build 2026-11-18 -->
+<div id="userProfileModal" class="upm" hidden aria-hidden="true">
+  <div class="upm-backdrop" data-upm-close></div>
+  <section class="upm-card" role="dialog" aria-modal="true" aria-labelledby="upmTitle">
+    <header class="upm-head">
+      <div class="urow" style="min-width:0">
+        <div class="av upm-avatar" id="upmAvatar">U</div>
+        <div class="meta"><b id="upmTitle">User profile</b><small id="upmSubtitle"></small></div>
+      </div>
+      <button class="icon-btn" type="button" data-upm-close aria-label="Close profile">×</button>
+    </header>
+    <div class="upm-body" id="upmBody"><div class="empty">Loading profile…</div></div>
+  </section>
+</div>
+<style>
+.upm{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px}
+.upm[hidden]{display:none}
+.upm-backdrop{position:absolute;inset:0;background:rgba(5,8,14,.68);backdrop-filter:blur(2px)}
+.upm-card{position:relative;width:min(680px,100%);max-height:min(88dvh,760px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.upm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}
+.upm-avatar{width:44px;height:44px}
+.upm-body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.upm-section{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px}
+.upm-section h3{margin:0 0 10px;font-size:13px}
+.upm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.upm-item{min-width:0;padding:9px 10px;border-radius:9px;background:var(--surface2)}
+.upm-item small{display:block;color:var(--muted);font-size:10.5px;margin-bottom:3px}
+.upm-item b{display:block;font-size:12.5px;word-break:break-word}
+.chat-profile-trigger{cursor:pointer}
+.chat-profile-trigger:hover{filter:brightness(.97)}
+.chat-profile-main{border:0;background:none;color:inherit;text-align:left;padding:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
+@media(max-width:560px){
+  .upm{padding:8px}
+  .upm-card{max-height:94dvh;border-radius:14px}
+  .upm-grid{grid-template-columns:1fr}
+  .upm-body{padding:10px}
+}
+</style>
+<script>
+(function(){
+  function profileValue(v){
+    if(v===null||v===undefined||v==="")return "—";
+    if(typeof v==="boolean")return v?"Yes":"No";
+    if(typeof v==="number")return String(v);
+    if(typeof v==="string"){
+      const d=Date.parse(v);
+      if(/^\\d{4}-\\d{2}-\\d{2}T/.test(v)&&!Number.isNaN(d))return new Date(d).toLocaleString();
+      return v;
+    }
+    return JSON.stringify(v);
+  }
+  function profileRows(obj,skip){
+    return Object.entries(obj||{}).filter(([k])=>!skip.has(k)).map(([k,v])=>{
+      let value=v;
+      if(k==="days"&&v&&typeof v==="object")value=Object.keys(v).length+" active day(s)";
+      else if(typeof v==="object")value=profileValue(v);
+      return '<div class="upm-item"><small>'+esc(k.replace(/_/g," "))+'</small><b>'+esc(profileValue(value))+'</b></div>';
+    }).join("");
+  }
+  async function openUserProfile(uid){
+    uid=String(uid||"");
+    if(!uid)return;
+    const modal=$("userProfileModal"),body=$("upmBody");
+    const u=users[uid]||{};
+    const meta=chatMeta[uid]||{};
+    modal.hidden=false;modal.setAttribute("aria-hidden","false");
+    const name=u.name||u.gmail||u.loginId||meta.user_name||"User";
+    $("upmTitle").textContent=name;
+    $("upmSubtitle").textContent=(u.gmail||u.loginId||meta.user_name||"")+" · ID: "+uid;
+    const photo=u.profilePhoto||meta.user_photo||"";
+    $("upmAvatar").innerHTML=photo?'<img src="'+esc(safeUrl(photo))+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':esc(initial(name));
+    body.innerHTML='<div class="empty">Loading profile…</div>';
+    try{
+      let chat=null;
+      if(testDb){
+        const snap=await testDb.ref("chats/"+uid).once("value");
+        chat=snap.val()||{};
+      }
+      const skip=new Set(["days","password","passwordHash","salt","iter","algo","token","accessToken","refreshToken"]);
+      const profile=profileRows(u,skip);
+      const role=groupRoles[uid]||"No tag";
+      const msgCount=chat&&chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
+      const chatLast=chat&&chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
+      body.innerHTML=
+        '<div class="upm-section"><h3>👤 Profile & account details</h3><div class="upm-grid">'+
+          '<div class="upm-item"><small>User ID</small><b>'+esc(uid)+'</b></div>'+
+          '<div class="upm-item"><small>Group tag</small><b>'+esc(role)+'</b></div>'+
+          '<div class="upm-item"><small>Account status</small><b>'+esc(u.blocked?"BLOCKED":"Active")+'</b></div>'+
+          '<div class="upm-item"><small>Online</small><b>'+esc(u.online===true?"Yes":"No")+'</b></div>'+
+          (profile||'<div class="upm-item"><small>Details</small><b>No profile fields found</b></div>')+
+        '</div></div>'+
+        '<div class="upm-section"><h3>💬 Chat details</h3><div class="upm-grid">'+
+          '<div class="upm-item"><small>Total messages</small><b>'+esc(msgCount)+'</b></div>'+
+          '<div class="upm-item"><small>Last sender</small><b>'+esc(chat&&chat.last_sender||"—")+'</b></div>'+
+          '<div class="upm-item"><small>Last message</small><b>'+esc(chat&&chat.last_message||"—")+'</b></div>'+
+          '<div class="upm-item"><small>Last chat activity</small><b>'+esc(chatLast)+'</b></div>'+
+        '</div></div>';
+    }catch(err){
+      body.innerHTML='<div class="empty">Profile details load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+    }
+  }
+  function closeUserProfile(){
+    const modal=$("userProfileModal");if(!modal)return;
+    modal.hidden=true;modal.setAttribute("aria-hidden","true");
+  }
+  window.openUserProfile=openUserProfile;
+  window.closeUserProfile=closeUserProfile;
+  document.addEventListener("click",function(e){
+    const trigger=e.target.closest&&e.target.closest(".chat-profile-trigger");
+    if(trigger&&activeUid){e.preventDefault();e.stopPropagation();openUserProfile(activeUid);return;}
+    if(e.target.closest&&e.target.closest("[data-upm-close]"))closeUserProfile();
+  });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("userProfileModal").hidden)closeUserProfile()});
+})();
+</script>
 </body></html>
