@@ -302,7 +302,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="chat-window">
     <div class="chat-empty" id="chatEmpty"><span id="emptyIco"></span>Select a conversation</div>
     <div id="chatBox">
-      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><button class="av chat-profile-trigger" id="chatAv" type="button" title="View user profile" aria-label="View user profile">U</button><button class="grow chat-profile-trigger chat-profile-main" id="chatProfileTrigger" type="button" title="View user profile"><b id="chatName">User</b><small id="chatPresence"></small></button><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
+      <div class="chat-head"><button class="icon-btn" id="backToList" type="button" aria-label="Back">←</button><button class="av chat-profile-trigger" id="chatAv" type="button" title="View user profile" aria-label="View user profile" onclick="if(window.activeUid&&window.openUserProfile)window.openUserProfile(window.activeUid)">U</button><button class="grow chat-profile-trigger chat-profile-main" id="chatProfileTrigger" type="button" title="View user profile" onclick="if(window.activeUid&&window.openUserProfile)window.openUserProfile(window.activeUid)"><b id="chatName">User</b><small id="chatPresence"></small></button><button class="icon-btn" id="delChat" type="button" title="Delete conversation" aria-label="Delete conversation"></button></div>
       <div class="messages" id="adminMessages"></div>
       <div class="replybar" id="adminReplyBar" style="display:none;padding:7px 12px;background:var(--surface2);font-size:12px;align-items:center;gap:8px"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="adminReplyText"></span><button class="icon-btn" id="adminReplyCancel" type="button" aria-label="Cancel reply">×</button></div>
       <div class="photo-pending" id="adminPhotoPending" style="display:none;padding:7px 12px;color:var(--muted);font-size:12px"><span id="adminPhotoName"></span><button class="icon-btn" id="adminPhotoCancel" type="button">×</button></div>
@@ -908,7 +908,7 @@ function closeChat(){
 }
 function openChat(uid){
  closeChatListeners();
- activeUid=uid;const my=uid;
+ activeUid=uid;window.activeUid=uid;const my=uid;
  const nm=chatMeta[uid]?.user_name||users[uid]?.name||"User";
  $("chatWrap").classList.add("show-window");
  $("chatEmpty").style.display="none";$("chatBox").style.display="flex";
@@ -1727,7 +1727,7 @@ $("secList").onclick=async e=>{
 .upm-item{min-width:0;padding:9px 10px;border-radius:9px;background:var(--surface2)}
 .upm-item small{display:block;color:var(--muted);font-size:10.5px;margin-bottom:3px}
 .upm-item b{display:block;font-size:12.5px;word-break:break-word}
-.chat-profile-trigger{cursor:pointer}
+.chat-profile-trigger{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:5}
 .chat-profile-trigger:hover{filter:brightness(.97)}
 .chat-profile-main{border:0;background:none;color:inherit;text-align:left;padding:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
 @media(max-width:560px){
