@@ -355,7 +355,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Price (₹) *</label><input id="vipSubPrice" required type="number" min="1" max="1000000"></div>
 <div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option></select></div>
 <div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipSubDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipSubValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
-<div class="field" id="vipSubApkWrap"><label>VIP Site / Batch</label><select id="vipSubApk" class="search"></select></div>
+<div class="field"><label>Site Access</label><div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px">1 Site plan kisi ek special site se linked nahi hoga. Ye plan <b style="color:var(--text)">sabhi VIP sites</b> par available rahega; user/payment ke time jis ek site ko choose karega, access usi site ka milega.</div></div>
 </div>
 <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="vipSubActive" type="checkbox" checked style="width:auto"> Active</label>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="vipSubSave">Add Subscription</button><button class="secondary" type="button" id="vipSubCancel" hidden>Cancel edit</button></div>
@@ -1366,18 +1366,19 @@ async function vipApi(method,body){
 }
 function vipPlanName(id){return (vipPlans[id]||{}).name||id||"Plan"}
 function vipSetScopeUi(){
- const single=$("vipSubScope").value==="single";$("vipSubApkWrap").style.display=single?"block":"none";
+ const single=$("vipSubScope").value==="single";
+ const hint=document.querySelector("#vipSubScope")?.closest(".field")?.nextElementSibling;
+ if(hint)hint.style.display=single?"":"none";
 }
 function vipPopulateApks(){
  const opts=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
- $("vipSubApk").innerHTML=opts||'<option value="">No VIP batch enabled</option>';
  const g=$("vipGenerateApk"); if(g)g.innerHTML=opts||'<option value="">No VIP site enabled</option>';
 }
 function vipRenderPlans(){
  const L=$("vipPlansList");if(!L)return;
  const rows=Object.entries(vipPlans);
  L.innerHTML=rows.length?rows.map(([id,p])=>{
-  const site=p.scope==="all"?"All VIP":(vipRows.find(x=>x.id===p.apkId)||{}).name||p.apkId||"Site";
+  const site=p.scope==="all"?"All VIP":"1 Site · Any VIP Site";
   return '<div class="admin-row" style="display:block"><b>'+esc(p.name||id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(p.price)+' · '+esc(site)+' · '+(p.lifetime===true?"Lifetime":esc(p.validityDays)+' day(s)')+' · '+(p.active!==false?"ACTIVE":"DISABLED")+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini secondary" data-vip-edit-plan="'+esc(id)+'">Edit</button><button type="button" class="mini '+(p.active!==false?"danger":"secondary")+'" data-vip-toggle-plan="'+esc(id)+'" data-active="'+(p.active!==false?'0':'1')+'">'+(p.active!==false?"Disable":"Enable")+'</button><button type="button" class="mini danger" data-vip-delete-plan="'+esc(id)+'">Delete</button></div></div>';
  }).join(""):'<div class="empty">No subscription plans.</div>';
 }
@@ -1452,7 +1453,7 @@ $("vipPayForm").onsubmit=async e=>{
 $("vipSubValidity").onchange=()=>{$("vipSubDays").disabled=$("vipSubValidity").value==="lifetime";};
 $("vipSubForm").onsubmit=async e=>{
  e.preventDefault();const b=$("vipSubSave");b.disabled=true;
- try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime";await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:scope==="single"?$("vipSubApk").value:"",validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+ try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime";await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:"",validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
 };
 $("vipPlansList").onclick=async e=>{
  const edit=e.target.closest("[data-vip-edit-plan]"),tog=e.target.closest("[data-vip-toggle-plan]"),del=e.target.closest("[data-vip-delete-plan]");
