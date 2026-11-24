@@ -28,11 +28,9 @@ async function getVipNode(){
  if(!Object.keys(subscriptions).length){
    const now=new Date().toISOString();
    subscriptions={
-     ...(firstVip?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:firstVip.id,validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
+     site99:{name:'1 Site VIP',price:99,scope:'single',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now},
      all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
    };
- }else if(firstVip&&subscriptions.site99&&subscriptions.site99.scope==='single'&&!subscriptions.site99.apkId){
-   subscriptions.site99.apkId=firstVip.id;
  }
  let payment=obj(paymentRaw);
  if(!Object.keys(payment).length){
@@ -90,10 +88,10 @@ async function write(b){
   return{};
  }
  if(a==='vipSaveSubscription'){
-  const x=obj(b.subscription),name=clean(x.name,80),scope=x.scope==='all'?'all':'single',apkId=scope==='single'?clean(x.apkId,120):'';
+  const x=obj(b.subscription),name=clean(x.name,80),scope=x.scope==='all'?'all':'single',apkId='';
   const price=Math.max(0,Math.min(1000000,Number(x.price)||0)),lifetime=x.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number(x.validityDays)||1))),active=x.active!==false;
   if(!name||price<=0)throw Error('invalid_subscription');
-  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  // A single-site subscription is intentionally not tied to any specific VIP site.
   let sid=clean(b.id,120);if(!sid){const crypto=await import('node:crypto');sid='vip-'+crypto.randomBytes(10).toString('hex');}
   if(!ID_RE.test(sid))throw Error('bad_id');
   const old=await dbGet('vipSubscriptions/'+sid)||{};
@@ -138,8 +136,8 @@ async function write(b){
   if(req.status==='approved'&&req.keyId)throw Error('already_approved');
   const plan=await dbGet('vipSubscriptions/'+clean(req.planId,120));
   if(!plan||plan.active===false)throw Error('plan_unavailable');
-  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(plan.apkId,120):'';
-  if(scope==='single'){const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(req.apkId,120):'';
+  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
   const crypto=await import('node:crypto');
   const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
   const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now();
