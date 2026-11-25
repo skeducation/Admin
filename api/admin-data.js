@@ -61,7 +61,7 @@ async function getVipNode(){
      platform:x.platform||'all',grantMethod:x.grantedBy==='admin'?'admin-direct':'vip-access'
    });
  }));
- const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
+ const requests=Object.entries(paymentRequests).map(([id,x])=>({id,userId:x.userId||'',userEmail:x.userEmail||'',mobileNumber:x.mobileNumber||'',transactionRef:x.transactionRef||'',planId:x.planId||'',planName:x.planName||'',price:Number(x.price)||0,scope:x.scope||'',apkId:x.apkId||'',siteName:x.siteName||'',screenshotUrl:x.screenshotUrl||'',createdAt:x.createdAt||'',status:x.status||'pending',reviewedAt:x.reviewedAt||'',keyId:x.keyId||''}));
  return{apks:rows,subscriptions,payment,codes:list,redemptions,userAccess,requests,totalEarning};
 }
 async function getNode(node,id){
