@@ -1393,3 +1393,19 @@ button, a, input, select, textarea {
     backdrop-filter: none;
   }
 }
+
+
+/* ===== ADMIN SUPER FAST MOBILE SCROLL LAYER ===== */
+html{scroll-behavior:auto!important}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto}
+img,video,iframe{content-visibility:auto}
+img[loading="lazy"]{contain-intrinsic-size:160px 160px}
+.admin-row,.stat,.page-card,.admin-tab,.cat-tab,.card,.list-item{
+  contain:layout paint;
+}
+@media (max-width:700px){
+  .topbar,.bottom-nav,.page-card,.admin-row,.stat{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
