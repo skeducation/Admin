@@ -1363,3 +1363,33 @@ button.primary,.primary{border-radius:16px;min-height:48px;font-weight:800;backg
 
 .login-card .by{margin:-6px 0 14px;font-size:11px;font-weight:800;letter-spacing:2.4px;color:var(--brand1);text-align:center}
 .dots:empty{display:none}
+
+
+/* ---------- PERFORMANCE: smooth scrolling / low-jank rendering ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeSpeed;
+}
+body {
+  overscroll-behavior-y: contain;
+}
+img, video, iframe {
+  content-visibility: auto;
+}
+img[loading="lazy"] {
+  contain-intrinsic-size: 160px 160px;
+}
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 700px) {
+  .backdrop-blur, [class*="backdrop"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
