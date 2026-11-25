@@ -1405,11 +1405,18 @@ function vipRenderRedemptions(){
 function vipRenderRequests(){
  const L=$("vipRequestsList");if(!L)return;
  L.innerHTML=vipRequests.length?vipRequests.slice().reverse().map(x=>{
-   const site=x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site";
+   const site=x.siteName||(x.scope==="all"?"All VIP":(vipRows.find(a=>a.id===x.apkId)||{}).name||x.apkId||"Site");
    const when=x.createdAt?new Date(x.createdAt).toLocaleString():"—";
    const st=x.status||"pending";
-   return '<div class="admin-row" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b><small style="display:block;color:var(--muted);margin-top:4px">'+esc(x.planName||"VIP")+' · ₹'+esc(x.price||0)+' · '+esc(site)+'<br>Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
-     (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
+   const mobile=x.mobileNumber||"—",tx=x.transactionRef||"—";
+   return '<div class="admin-row vip-payment-request" style="display:block"><b>🧾 '+esc(x.userEmail||x.userId||"User")+'</b>'+
+     '<small style="display:block;color:var(--muted);margin-top:6px;line-height:1.65">'+
+     '📱 Mobile: <b>'+esc(mobile)+'</b><br>'+
+     '🧾 Transaction ID: <b>'+esc(tx)+'</b><br>'+
+     '📦 Plan: <b>'+esc(x.planName||"VIP")+'</b> · ₹'+esc(x.price||0)+'<br>'+
+     '🌐 Site: <b>'+esc(site)+'</b> · '+(x.scope==="all"?"All VIP":"1 Site")+'<br>'+
+     'Submitted: '+esc(when)+' · <b>'+esc(st.toUpperCase())+'</b></small>'+
+     (x.screenshotUrl?'<a href="'+esc(x.screenshotUrl)+'" target="_blank" rel="noopener" style="display:block;margin-top:9px"><img src="'+esc(x.screenshotUrl)+'" alt="Payment screenshot" loading="lazy" decoding="async" style="width:100%;max-width:360px;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface2)"></a>':'')+
      (st==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="search vip-req-users" type="number" min="1" max="10000" value="1" placeholder="Users" style="max-width:110px"><select class="search vip-req-platform" style="max-width:150px"><option value="all">All Platforms</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web</option></select><input class="search vip-req-secret" type="password" autocomplete="off" placeholder="Security password" style="max-width:190px"><button type="button" class="mini primary" data-vip-approve-request="'+esc(x.id)+'">Verify & Generate Key</button><button type="button" class="mini danger" data-vip-reject-request="'+esc(x.id)+'">Reject</button><button type="button" class="mini danger" data-vip-delete-request="'+esc(x.id)+'">Delete</button></div>':'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="mini danger" data-vip-delete-request="'+esc(x.id)+'">Delete</button></div>')+
      '</div>';
  }).join(""):'<div class="empty">No payment verification requests yet.</div>';
