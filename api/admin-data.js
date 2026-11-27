@@ -88,9 +88,10 @@ async function write(b){
   return{};
  }
  if(a==='vipSaveSubscription'){
-  const x=obj(b.subscription),name=clean(x.name,80),scope=x.scope==='all'?'all':'single',apkId='';
+  const x=obj(b.subscription),name=clean(x.name,80),scope=['all','single','special'].includes(String(x.scope))?String(x.scope):'single',apkId=scope==='special'?clean(x.apkId,120):'';
   const price=Math.max(0,Math.min(1000000,Number(x.price)||0)),lifetime=x.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Math.floor(Number(x.validityDays)||1))),active=x.active!==false;
   if(!name||price<=0)throw Error('invalid_subscription');
+  if(scope==='special'){if(!ID_RE.test(apkId))throw Error('select_special_site');const apk=await dbGet('apks/'+apkId);if(!apk||apk.active===false||apk.vipEnabled!==true)throw Error('special_site_not_vip');}
   // A single-site subscription is intentionally not tied to any specific VIP site.
   let sid=clean(b.id,120);if(!sid){const crypto=await import('node:crypto');sid='vip-'+crypto.randomBytes(10).toString('hex');}
   if(!ID_RE.test(sid))throw Error('bad_id');
@@ -136,8 +137,8 @@ async function write(b){
   if(req.status==='approved'&&req.keyId)throw Error('already_approved');
   const plan=await dbGet('vipSubscriptions/'+clean(req.planId,120));
   if(!plan||plan.active===false)throw Error('plan_unavailable');
-  const scope=plan.scope==='all'?'all':'single',apkId=scope==='single'?clean(req.apkId,120):'';
-  if(scope==='single'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
+  const scope=plan.scope==='all'?'all':plan.scope==='special'?'special':'single',apkId=scope==='all'?'':(scope==='special'?clean(plan.apkId||req.apkId,120):clean(req.apkId,120));
+  if(scope==='single'||scope==='special'){if(!ID_RE.test(apkId))throw Error('select_batch');const apk=await dbGet('apks/'+apkId);if(!apk||apk.vipEnabled!==true)throw Error('batch_not_vip');}
   const crypto=await import('node:crypto');
   const plain='VIP-'+crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{1,4}/g).join('-');
   const hash=crypto.createHash('sha256').update(plain).digest('hex'),now=Date.now();
@@ -225,5 +226,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
