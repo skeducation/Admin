@@ -433,7 +433,8 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="set-grid">
 <div class="field"><label>Plan Name *</label><input id="vipSubName" required maxlength="80" placeholder="e.g. Monthly VIP"></div>
 <div class="field"><label>Price (₹) *</label><input id="vipSubPrice" required type="number" min="1" max="1000000"></div>
-<div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option></select></div>
+<div class="field"><label>Access</label><select id="vipSubScope" class="search"><option value="single">1 Site</option><option value="all">All VIP</option><option value="special">Special Site</option></select></div>
+<div class="field" id="vipSubSiteWrap" style="display:none"><label>Special Site</label><select id="vipSubSite" class="search"><option value="">Select VIP site</option></select></div>
 <div class="field"><label>Validity</label><div style="display:flex;gap:8px"><input id="vipSubDays" type="number" min="1" max="3650" value="30" style="flex:1"><select id="vipSubValidity" class="search" style="flex:1"><option value="days">Days</option><option value="lifetime">Lifetime</option></select></div></div>
 <div class="field"><label>Site Access</label><div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px">1 Site plan kisi ek special site se linked nahi hoga. Ye plan <b style="color:var(--text)">sabhi VIP sites</b> par available rahega; user/payment ke time jis ek site ko choose karega, access usi site ka milega.</div></div>
 </div>
@@ -1446,13 +1447,14 @@ async function vipApi(method,body){
 }
 function vipPlanName(id){return (vipPlans[id]||{}).name||id||"Plan"}
 function vipSetScopeUi(){
- const single=$("vipSubScope").value==="single";
- const hint=document.querySelector("#vipSubScope")?.closest(".field")?.nextElementSibling;
- if(hint)hint.style.display=single?"":"none";
+ const scope=$("vipSubScope").value;
+ const wrap=$("vipSubSiteWrap");
+ if(wrap)wrap.style.display=scope==="special"?"":"none";
 }
 function vipPopulateApks(){
  const opts=vipRows.filter(x=>x.vipEnabled&&x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  const g=$("vipGenerateApk"); if(g)g.innerHTML=opts||'<option value="">No VIP site enabled</option>';
+ const s=$("vipSubSite"); if(s){const current=s.value;s.innerHTML='<option value="">Select VIP site</option>'+opts;s.value=current&&[...s.options].some(o=>o.value===current)?current:"";}
 }
 function vipRenderPlans(){
  const L=$("vipPlansList");if(!L)return;
