@@ -528,11 +528,8 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div>
   <div class="page-card"><h2>🔔 Admin Activity Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
   <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
-  <div class="page-card"><h2>Telegram Join Popup</h2>  <form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div>
-  <div class="field"><label>Telegram link</label><input id="jpUrl" placeholder="https://t.me/..."></div>
-  <div class="field"><label>Title</label><input id="jpTitle" maxlength="60"></div>
-  <div class="field"><label>Message</label><textarea id="jpText" rows="2" maxlength="160"></textarea></div>
-  <button class="primary" type="submit">Save popup</button></form></div>
+  <div class="page-card"><h2>Community Join Popup</h2><form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div><div class="field"><label>Popup title</label><input id="jpTitle" maxlength="60" placeholder="JOIN OUR COMMUNITY"></div><div class="field"><label>Popup message</label><textarea id="jpText" rows="2" maxlength="160" placeholder="Updates aur naye apps sabse pehle paao"></textarea></div><button class="primary" type="submit">Save popup</button></form></div>
+  <div class="page-card"><h2>📱 Community / Owner Links</h2><p style="color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 10px">Ye links Owner section aur Join Our Community popup dono me dikhेंगे. Jo link blank rahega, wo hide rahega.</p><form id="socialLinksForm"><div class="field"><label>Telegram link</label><input id="socialTelegram" type="url" placeholder="https://t.me/..."></div><div class="field"><label>WhatsApp link / channel</label><input id="socialWhatsapp" type="url" placeholder="https://wa.me/... or WhatsApp channel"></div><div class="field"><label>YouTube link</label><input id="socialYoutube" type="url" placeholder="https://youtube.com/..."></div><div class="field"><label>Instagram link</label><input id="socialInstagram" type="url" placeholder="https://instagram.com/..."></div><button class="primary" type="submit">Save community links</button></form></div>
   <div class="page-card"><h2>Account</h2><button class="danger" style="width:100%" id="logoutBtn" type="button"></button></div></div>
 </div></div>
 
@@ -1210,6 +1207,11 @@ async function loadSettings(){
   $("domain").value=d.domain||"";
   $("maintReason").value=d.maintenance?.reason||"";
   $("maintBtn").textContent=maintLabel(!!d.maintenance?.enabled);
+  const links=d.socialLinks?.main||{};
+  $("socialTelegram").value=links.telegram||"";
+  $("socialWhatsapp").value=links.whatsapp||"";
+  $("socialYoutube").value=links.youtube||"";
+  $("socialInstagram").value=links.instagram||"";
 }
 function maintLabel(on){return on?"✅ Turn website ON (users currently see the maintenance screen)":"⛔ Turn website OFF (start maintenance)"}
 $("settingsForm").onsubmit=async e=>{
@@ -1220,6 +1222,12 @@ $("settingsForm").onsubmit=async e=>{
     await withTimeout(testDb.ref("settings/maintenance").set({enabled:!!cur.enabled,reason:$("maintReason").value.trim()}),7000);
     toast("Settings saved");
   }catch(err){toast("Settings save failed","error")}
+};
+$("socialLinksForm").onsubmit=async e=>{
+  e.preventDefault();
+  const links={telegram:safeUrl($("socialTelegram").value),whatsapp:safeUrl($("socialWhatsapp").value),youtube:safeUrl($("socialYoutube").value),instagram:safeUrl($("socialInstagram").value)};
+  try{await withTimeout(testDb.ref("settings/socialLinks/main").set(links),7000);toast("Community links saved ✓");}
+  catch(err){toast("Community links save failed","error")}
 };
 $("maintBtn").onclick=async()=>{
   try{
@@ -1641,12 +1649,11 @@ $("vipRedemptionsList").onclick=async e=>{
 /* ---------- Telegram join popup settings ---------- */
 async function loadJoinPopup(){
   const s=await safe(()=>testDb.ref("settings/joinPopup/main").once("value"),null,10000),v=(s&&s.val())||{};
-  $("jpOn").checked=v.enabled!==false;$("jpUrl").value=v.url||"https://t.me/skgnots";$("jpTitle").value=v.title||"";$("jpText").value=v.text||"";
+  $("jpOn").checked=v.enabled!==false;$("jpTitle").value=v.title||"JOIN OUR COMMUNITY";$("jpText").value=v.text||"Updates aur naye apps sabse pehle paao";
 }
 $("jpForm").onsubmit=async e=>{
-  e.preventDefault();const url=safeUrl($("jpUrl").value);
-  if(!url)return toast("Enter a valid Telegram link","error");
-  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,url,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);try{HIMData.clear()}catch(x){}toast("Popup saved ✓")}
+  e.preventDefault();
+  try{await withTimeout(testDb.ref("settings/joinPopup/main").set({enabled:$("jpOn").checked,title:$("jpTitle").value.trim().slice(0,60),text:$("jpText").value.trim().slice(0,160)}),8000);toast("Popup saved ✓")}
   catch(err){toast("Could not save","error")}
 };
 
