@@ -1458,7 +1458,7 @@ function vipRenderPlans(){
  const L=$("vipPlansList");if(!L)return;
  const rows=Object.entries(vipPlans);
  L.innerHTML=rows.length?rows.map(([id,p])=>{
-  const site=p.scope==="all"?"All VIP":"1 Site · Any VIP Site";
+  const site=p.scope==="all"?"All VIP":p.scope==="special"?"Special · "+((vipRows.find(a=>a.id===p.apkId)||{}).name||p.apkId||"Site"):"1 Site · Any VIP Site";
   return '<div class="admin-row" style="display:block"><b>'+esc(p.name||id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">₹'+esc(p.price)+' · '+esc(site)+' · '+(p.lifetime===true?"Lifetime":esc(p.validityDays)+' day(s)')+' · '+(p.active!==false?"ACTIVE":"DISABLED")+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini secondary" data-vip-edit-plan="'+esc(id)+'">Edit</button><button type="button" class="mini '+(p.active!==false?"danger":"secondary")+'" data-vip-toggle-plan="'+esc(id)+'" data-active="'+(p.active!==false?'0':'1')+'">'+(p.active!==false?"Disable":"Enable")+'</button><button type="button" class="mini danger" data-vip-delete-plan="'+esc(id)+'">Delete</button></div></div>';
  }).join(""):'<div class="empty">No subscription plans.</div>';
 }
@@ -1540,12 +1540,12 @@ $("vipPayForm").onsubmit=async e=>{
 $("vipSubValidity").onchange=()=>{$("vipSubDays").disabled=$("vipSubValidity").value==="lifetime";};
 $("vipSubForm").onsubmit=async e=>{
  e.preventDefault();const b=$("vipSubSave");b.disabled=true;
- try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime";await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId:"",validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
+ try{const id=$("vipSubId").value.trim(),scope=$("vipSubScope").value,lifetime=$("vipSubValidity").value==="lifetime",apkId=scope==="special"?String($("vipSubSite").value||""):"";if(scope==="special"&&!apkId)throw new Error("Select a special site.");await vipApi("POST",{action:"vipSaveSubscription",id,subscription:{name:$("vipSubName").value,price:$("vipSubPrice").value,scope,apkId,validityDays:lifetime?0:$("vipSubDays").value,lifetime,active:$("vipSubActive").checked}});toast(id?"Subscription updated ✓":"Subscription added ✓");vipResetPlan();await vipLoad()}catch(err){toast(err.message,"error")}finally{b.disabled=false}
 };
 $("vipPlansList").onclick=async e=>{
  const edit=e.target.closest("[data-vip-edit-plan]"),tog=e.target.closest("[data-vip-toggle-plan]"),del=e.target.closest("[data-vip-delete-plan]");
  try{
-  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubValidity").value=p.lifetime===true?"lifetime":"days";$("vipSubDays").disabled=p.lifetime===true;$("vipSubActive").checked=p.active!==false;if(p.apkId)$("vipSubApk").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
+  if(edit){const id=edit.dataset.vipEditPlan,p=vipPlans[id]||{};$("vipSubId").value=id;$("vipSubName").value=p.name||"";$("vipSubPrice").value=p.price||"";$("vipSubScope").value=p.scope||"single";$("vipSubDays").value=p.validityDays||30;$("vipSubValidity").value=p.lifetime===true?"lifetime":"days";$("vipSubDays").disabled=p.lifetime===true;$("vipSubActive").checked=p.active!==false;if($("vipSubSite")&&p.apkId)$("vipSubSite").value=p.apkId;$("vipSubSave").textContent="Save Changes";$("vipSubCancel").hidden=false;vipSetScopeUi();return}
   if(tog){await vipApi("POST",{action:"vipSubscriptionToggle",id:tog.dataset.vipTogglePlan,active:tog.dataset.active==="1"});toast("Subscription status updated ✓");await vipLoad()}
   if(del){const id=del.dataset.vipDeletePlan;if(!await askConfirm("Delete this subscription plan?","This plan will be permanently deleted. Existing VIP access will not be removed."))return;await vipApi("POST",{action:"vipSubscriptionDelete",id});toast("Subscription deleted ✓");vipResetPlan();await vipLoad()}
  }catch(err){toast(err.message,"error")}
@@ -1568,6 +1568,8 @@ function vipGenerateValidityUi(){
  $("vipGenerateDays").style.opacity=life?".55":"1";
 }
 $("vipGenerateValidity").onchange=vipGenerateValidityUi; vipGenerateValidityUi();
+$("vipSubScope").onchange=vipSetScopeUi;
+
 $("vipGenerate").onclick=async()=>{
  const b=$("vipGenerate");b.disabled=true;
  try{
