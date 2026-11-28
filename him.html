@@ -232,7 +232,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   .abody .toolbar,.abody .quick-actions,.abody .mini-actions{overflow:visible}
 }
 @media(max-width:380px){.abody{padding-bottom:calc(185px + var(--safe-b))!important}}
-</style><!-- VIP + login stability build -->
+<style>.ts-visual-manager{display:flex;flex-direction:column;gap:10px}.ts-subject-card,.ts-category-card{border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:12px}.ts-category-card{margin-top:10px;background:var(--surface)}.ts-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.ts-card-head b{font-size:12px;color:var(--brand1)}.ts-cat-list{margin-top:4px}.ts-sub-list{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}.ts-sub-row{display:flex;gap:7px;align-items:center}.ts-sub-row input{flex:1;min-width:0}.ts-sub-row .mini{width:44px;min-width:44px;padding:8px}.ts-empty-manager{padding:14px;text-align:center;border:1px dashed var(--line);border-radius:12px}</style></style><!-- VIP + login stability build -->
 </head>
 <style>
 /* Admin startup welcome — same full-screen experience as HIM APP, with a fresh daily line. */
@@ -515,8 +515,14 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="admin-section" id="sec-testseries">
 <div class="page-card"><h2>🧪 Test Series Manager</h2><p style="color:var(--muted);font-size:12px">Manage classes, subjects, subcategories and objective tests. Changes publish to the User App.</p>
 <div class="field"><label>Edit an existing class / series</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tsSeriesExisting" class="search" style="flex:1;min-width:150px"></select><button class="secondary" id="tsSeriesLoad" type="button">Load / Edit</button><button class="danger" id="tsSeriesDelete" type="button">Delete</button></div></div>
-<div class="set-grid"><div class="field"><label>Class key (e.g. 12)</label><input id="tsClassKey" maxlength="20" placeholder="12"></div><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="Class 12th"></div></div>
-<div class="set-grid"><div class="field"><label>Subjects</label><textarea id="tsSubjects" rows="4" placeholder="hindi:Hindi; english:English; physics:Physics"></textarea><small style="color:var(--muted)">Format: subjectKey:Subject Name; next subject</small></div><div class="field"><label>Categories</label><textarea id="tsCategories" rows="4" placeholder="hindi=poetry:Poetry,prose:Prose; english=grammar:Grammar"></textarea><small style="color:var(--muted)">Format: subjectKey=categoryKey:Category Name,...</small></div><div class="field"><label>Subcategories</label><textarea id="tsSubcategories" rows="4" placeholder="hindi/poetry=chapter1:Chapter 1,chapter2:Chapter 2"></textarea><small style="color:var(--muted)">Format: subjectKey/categoryKey=subKey:Subcategory Name,...</small></div></div><button class="secondary" id="tsSaveSeries" type="button">Save class / subjects / categories</button></div>
+<input id="tsClassKey" type="hidden">
+<div class="set-grid"><div class="field"><label>Class name</label><input id="tsClassLabel" maxlength="60" placeholder="12th"></div></div>
+<div class="field"><label>Subjects, categories &amp; subcategories</label>
+  <div id="tsVisualManager" class="ts-visual-manager"></div>
+  <button class="secondary" id="tsAddSubject" type="button" style="width:100%;margin-top:8px">＋ Add Subject</button>
+  <small style="display:block;color:var(--muted);margin-top:8px">Sirf naam likho. Subject key, category key, subcategory key aur koi symbol manually dene ki zarurat nahi hai — system automatically bana dega.</small>
+</div>
+<button class="secondary" id="tsSaveSeries" type="button">Save class / subjects / categories</button></div>
 <div class="page-card"><h2 id="tsFormTitle">Add objective test</h2><div class="set-grid"><div class="field"><label>Class</label><select id="tsClass"></select></div><div class="field"><label>Subject</label><select id="tsSubject"></select></div><div class="field"><label>Category</label><select id="tsCategory"><option value="">No category</option></select></div><div class="field"><label>Subcategory</label><select id="tsSub"><option value="">No subcategory</option></select></div><div class="field"><label>Test / Chapter name</label><input id="tsChapter" maxlength="90" placeholder="Brahmastra - Objective Test"></div><div class="field"><label>Time (minutes)</label><input id="tsDuration" type="number" min="1" max="600" value="60"></div><div class="field"><label>Questions file</label><input id="tsFile" type="file" accept=".json,.txt,.csv,.tsv,.html,.htm,.php,.js,.md"></div></div>
 <div class="field"><label>Or paste question data</label><textarea id="tsQuestions" rows="7" placeholder="Q1. ...&#10;A) ...&#10;B) ...&#10;Answer: A"></textarea></div><div id="tsPreview" style="color:var(--muted);font-size:12px;margin:8px 0">Choose a file or paste questions. Preview will be checked before saving.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="tsSaveTest" type="button">Save test</button><button class="secondary" id="tsCancelEdit" type="button" hidden>Cancel edit</button><button class="secondary" id="tsRefresh" type="button">Refresh list</button></div></div>
@@ -652,35 +658,70 @@ function tsFillSeriesManager(){
   el.innerHTML=Object.entries(all).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v.label)+' ('+esc(k)+')</option>').join("");
   if(all[old])el.value=old;
 }
-function tsSeriesText(series){
-  return (series.subjects||[]).map(x=>x.key+":"+x.name).join("; ");
+function tsSlug(name,fallback){const base=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48);return base||fallback||"item";}
+function tsUniqueKey(name,used,fallback){const base=tsSlug(name,fallback),set=used||new Set();let key=base,i=2;while(set.has(key))key=base+"-"+i++;set.add(key);return key;}
+function tsVisualCategoryList(subject){return Array.isArray(subject.categories)?subject.categories:(Array.isArray(subject.subs)?subject.subs.map(x=>({key:x.key,name:x.name,subs:[]})):[]);}
+function tsRenderVisualManager(subjects){
+  const root=$("tsVisualManager");if(!root)return;
+  const arr=Array.isArray(subjects)?subjects:[];
+  if(!arr.length){root.innerHTML='<div class="empty ts-empty-manager">Abhi koi subject nahi hai. Neeche “＋ Add Subject” dabao.</div>';return;}
+  root.innerHTML=arr.map((sub,si)=>{
+    const cats=tsVisualCategoryList(sub);
+    return '<div class="ts-subject-card" data-ts-sub-index="'+si+'" data-ts-key="'+esc(sub.key||"")+'"><div class="ts-card-head"><b>Subject '+(si+1)+'</b><button type="button" class="mini danger" data-ts-remove-sub="'+si+'">Delete</button></div><div class="field"><label>Subject name</label><input class="ts-sub-name" value="'+esc(sub.name||"")+'" placeholder="e.g. History" maxlength="80"></div><div class="ts-cat-list">'+cats.map((cat,ci)=>{
+      const subs=Array.isArray(cat.subs)?cat.subs:[];
+      return '<div class="ts-category-card" data-ts-cat-index="'+ci+'" data-ts-key="'+esc(cat.key||"")+'"><div class="ts-card-head"><b>Category '+(ci+1)+'</b><button type="button" class="mini danger" data-ts-remove-cat="'+si+':'+ci+'">Delete</button></div><div class="field"><label>Category name</label><input class="ts-cat-name" value="'+esc(cat.name||"")+'" placeholder="e.g. Modern History" maxlength="80"></div><div class="field"><label>Subcategories <span style="font-weight:400;color:var(--muted)">(optional)</span></label><div class="ts-sub-list">'+subs.map((x,xi)=>'<div class="ts-sub-row"><input class="ts-sub-name" data-ts-key="'+esc(x.key||"")+'" value="'+esc(x.name||"")+'" placeholder="e.g. Chapter 1" maxlength="80"><button type="button" class="mini danger" data-ts-remove-subcat="'+si+':'+ci+':'+xi+'">×</button></div>').join("")+'</div><button type="button" class="mini secondary" data-ts-add-subcat="'+si+':'+ci+'">＋ Add Subcategory</button></div></div>';
+    }).join("")+'</div><button type="button" class="mini secondary" data-ts-add-cat="'+si+'">＋ Add Category</button></div>';
+  }).join("");
 }
-function tsCategoryText(series){
-  return (series.subjects||[]).filter(x=>(x.categories||x.subs||[]).length).map(x=>x.key+"="+(x.categories||x.subs||[]).map(y=>y.key+":"+y.name).join(",")).join("; ");
-}
-function tsSubcategoryText(series){
-  return (series.subjects||[]).flatMap(x=>(x.categories||[]).filter(c=>(c.subs||[]).length).map(c=>x.key+"/"+c.key+"="+c.subs.map(y=>y.key+":"+y.name).join(","))).join("; ");
-}
-function tsParsePairs(raw,sep){
-  return String(raw||"").split(";").map(part=>{const i=part.indexOf(sep);if(i<1)return null;return{left:part.slice(0,i).trim().toLowerCase(),right:part.slice(i+1).split(",").map(v=>{const p=v.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim()};}).filter(x=>x.key&&x.name)};}).filter(Boolean);
-}
-function tsParseSubjects(raw){
-  return String(raw||"").split(";").map(part=>{const p=part.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim(),emoji:"📚",color:"#5B7CFA",categories:[],subs:[]};}).filter(x=>x.key&&x.name);
-}
-function tsApplyCategories(subjects,categoryRaw,subcategoryRaw){
-  const byKey=Object.fromEntries(subjects.map(x=>[x.key,x]));
-  tsParsePairs(categoryRaw,"=").forEach(p=>{const subject=byKey[p.left];if(subject)subject.categories=p.right.map(x=>({key:x.key,name:x.name,subs:[]}));});
-  const byPath={};subjects.forEach(x=>(x.categories||[]).forEach(c=>byPath[x.key+"/"+c.key]=c));
-  tsParsePairs(subcategoryRaw,"=").forEach(p=>{const cat=byPath[p.left];if(cat)cat.subs=p.right;});
-  subjects.forEach(x=>{x.subs=(x.categories||[]).map(c=>({key:c.key,name:c.name}));});
+function tsVisualRead(){
+  const root=$("tsVisualManager"),subjects=[];
+  if(!root)return subjects;
+  root.querySelectorAll(".ts-subject-card").forEach((card,si)=>{
+    const name=card.querySelector(".ts-sub-name")?.value.trim()||"";
+    const subject={key:card.dataset.tsKey||"",name,emoji:"📚",color:"#5B7CFA",categories:[]};
+    card.querySelectorAll(".ts-category-card").forEach(catCard=>{
+      const cat={key:catCard.dataset.tsKey||"",name:catCard.querySelector(".ts-cat-name")?.value.trim()||"",subs:[]};
+      catCard.querySelectorAll(".ts-sub-row .ts-sub-name").forEach(input=>{const n=input.value.trim();if(n)cat.subs.push({key:input.dataset.tsKey||"",name:n});});
+      if(cat.name)subject.categories.push(cat);
+    });
+    if(name)subjects.push(subject);
+  });
   return subjects;
 }
+function tsNormalizeVisualKeys(subjects){
+  const used=new Set();
+  return subjects.map(sub=>{
+    const out={...sub,key:sub.key||tsUniqueKey(sub.name,used,"subject"),categories:[]};used.add(out.key);
+    const catUsed=new Set();
+    tsVisualCategoryList(sub).forEach(cat=>{
+      if(!cat.name)return;
+      const c={...cat,key:cat.key||tsUniqueKey(cat.name,catUsed,"category"),subs:[]};catUsed.add(c.key);
+      const subUsed=new Set();
+      (cat.subs||[]).forEach(x=>{if(!x.name)return;const z={...x,key:x.key||tsUniqueKey(x.name,subUsed,"sub"),name:x.name};subUsed.add(z.key);c.subs.push(z);});
+      out.categories.push(c);
+    });
+    out.subs=out.categories.map(c=>({key:c.key,name:c.name}));return out;
+  });
+}
+function tsRenderSeriesEditor(series){
+  const raw=series&&Array.isArray(series.subjects)?series.subjects:(series&&series.subjects?Object.values(series.subjects):[]);
+  const subjects=raw.map(x=>({key:x.key||"",name:x.name||"",emoji:x.emoji||"📚",color:x.color||"#5B7CFA",categories:tsVisualCategoryList(x)}));
+  tsRenderVisualManager(subjects);
+}
+function tsAddVisualSubject(){const subjects=tsVisualRead();subjects.push({key:"",name:"",emoji:"📚",color:"#5B7CFA",categories:[]});tsRenderVisualManager(subjects);const cards=$("tsVisualManager")?.querySelectorAll(".ts-subject-card");cards?.[cards.length-1]?.querySelector(".ts-sub-name")?.focus();}
+function tsBindVisualManager(){const root=$("tsVisualManager");if(!root||root.dataset.bound==="1")return;root.dataset.bound="1";root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const subjects=tsVisualRead();if(b.dataset.tsRemoveSub!==undefined){subjects.splice(+b.dataset.tsRemoveSub,1);tsRenderVisualManager(subjects);return;}if(b.dataset.tsRemoveCat){const [si,ci]=b.dataset.tsRemoveCat.split(":").map(Number);subjects[si].categories.splice(ci,1);tsRenderVisualManager(subjects);return;}if(b.dataset.tsAddCat!==undefined){subjects[+b.dataset.tsAddCat].categories.push({key:"",name:"",subs:[]});tsRenderVisualManager(subjects);return;}if(b.dataset.tsRemoveSubcat){const [si,ci,xi]=b.dataset.tsRemoveSubcat.split(":").map(Number);subjects[si].categories[ci].subs.splice(xi,1);tsRenderVisualManager(subjects);return;}if(b.dataset.tsAddSubcat){const [si,ci]=b.dataset.tsAddSubcat.split(":").map(Number);subjects[si].categories[ci].subs.push({key:"",name:""});tsRenderVisualManager(subjects);return;}});$("tsAddSubject").onclick=tsAddVisualSubject;}
+function tsSeriesText(series){return (series.subjects||[]).map(x=>x.key+":"+x.name).join("; ");}
+function tsCategoryText(series){return (series.subjects||[]).filter(x=>(x.categories||x.subs||[]).length).map(x=>x.key+"="+(x.categories||x.subs||[]).map(y=>y.key+":"+y.name).join(",")).join("; ");}
+function tsSubcategoryText(series){return (series.subjects||[]).flatMap(x=>(x.categories||[]).filter(c=>(c.subs||[]).length).map(c=>x.key+"/"+c.key+"="+c.subs.map(y=>y.key+":"+y.name).join(","))).join("; ");}
+function tsParsePairs(raw,sep){return String(raw||"").split(";").map(part=>{const i=part.indexOf(sep);if(i<1)return null;return{left:part.slice(0,i).trim().toLowerCase(),right:part.slice(i+1).split(",").map(v=>{const p=v.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim()};}).filter(x=>x.key&&x.name)};}).filter(Boolean);}
+function tsParseSubjects(raw){return String(raw||"").split(";").map(part=>{const p=part.trim().split(":");return{key:(p.shift()||"").trim().toLowerCase(),name:p.join(":").trim(),emoji:"📚",color:"#5B7CFA",categories:[],subs:[]};}).filter(x=>x.key&&x.name);}
+function tsApplyCategories(subjects,categoryRaw,subcategoryRaw){const byKey=Object.fromEntries(subjects.map(x=>[x.key,x]));tsParsePairs(categoryRaw,"=").forEach(p=>{const subject=byKey[p.left];if(subject)subject.categories=p.right.map(x=>({key:x.key,name:x.name,subs:[]}));});const byPath={};subjects.forEach(x=>(x.categories||[]).forEach(c=>byPath[x.key+"/"+c.key]=c));tsParsePairs(subcategoryRaw,"=").forEach(p=>{const cat=byPath[p.left];if(cat)cat.subs=p.right;});subjects.forEach(x=>{x.subs=(x.categories||[]).map(c=>({key:c.key,name:c.name}));});return subjects;}
 async function tsAdminRequest(method,body){if(method==="GET"){const r=await fetch("/api/test-series",{credentials:"same-origin",cache:"no-store"}),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"Could not load tests");return j;}const j=await apiPost("/api/test-series",body);if(!j.ok)throw new Error(j.error||"Save failed");return j;}
 function tsRenderList(){const q=$("tsSearch").value.trim().toLowerCase(),rows=Object.entries(tsAdminData.tests||{}).filter(([id,t])=>t&&t.cls&&((t.chapter||"")+" "+t.cls+" "+t.subject+" "+id).toLowerCase().includes(q)).sort((a,b)=>String(b[1].createdAt||"").localeCompare(String(a[1].createdAt||"")));$("tsCount").textContent="("+rows.length+")";$("tsList").innerHTML=rows.length?rows.map(([id,t])=>'<div class="admin-row" style="display:block"><b>'+esc(t.chapter||"Untitled")+'</b> '+(t.active===false?'<span class="tag-blocked">HIDDEN</span>':'<span style="color:var(--success)">LIVE</span>')+'<small style="display:block;color:var(--muted);margin:4px 0">'+esc((tsAdminSeries()[t.cls]||{label:t.cls}).label)+' / '+esc(t.subject)+(t.sub?' / '+esc(t.sub):'')+' · '+(t.count||0)+' questions · '+(t.duration||t.count||0)+' min · ID '+esc(id)+'</small><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini secondary" data-tsact="edit" data-id="'+esc(id)+'">Edit</button><button class="mini secondary" data-tsact="toggle" data-id="'+esc(id)+'">'+(t.active===false?'Publish':'Hide')+'</button><button class="mini danger" data-tsact="delete" data-id="'+esc(id)+'">Delete</button></div></div>').join(""):'<div class="empty">No tests found. Add the first objective test above.</div>';}
 async function tsLoadAdmin(){ $("tsList").innerHTML='<div class="skel"></div>';const j=await tsAdminRequest("GET");tsAdminData={tests:j.tests||{},series:j.series||{}};tsFillSelectors();tsFillSeriesManager();tsRenderList();}
 function tsResetEditor(){tsEditId=null;$("tsFormTitle").textContent="Add objective test";$("tsSaveTest").textContent="Save test";$("tsCancelEdit").hidden=true;$("tsChapter").value="";$("tsCategory").value="";$("tsSub").value="";$("tsDuration").value="60";$("tsFile").value="";$("tsQuestions").value="";$("tsPreview").textContent="Choose a file or paste questions. Preview will be checked before saving.";}
-$("tsSaveSeries").onclick=async()=>{try{const key=$("tsClassKey").value.trim(),label=$("tsClassLabel").value.trim();if(!key||!label)throw new Error("Enter class key and class name");const subjects=tsApplyCategories(tsParseSubjects($("tsSubjects").value),$("tsCategories").value,$("tsSubcategories").value);if(!subjects.length)throw new Error("Add at least one subject");await tsAdminRequest("POST",{action:"saveSeries",key,label,subjects});toast("Class, subjects and categories saved ✓");await tsLoadAdmin();}catch(e){toast(e.message,"error");}};
-$("tsSeriesLoad").onclick=()=>{const key=$("tsSeriesExisting").value,s=tsAdminData.series[key]||tsDefault[key];if(!s)return; $("tsClassKey").value=key;$("tsClassLabel").value=s.label||key;let raw=s.subjects;if(raw&&!Array.isArray(raw))raw=Object.values(raw);const data={subjects:raw||[]};$("tsSubjects").value=tsSeriesText(data);$("tsCategories").value=tsCategoryText(data);$("tsSubcategories").value=tsSubcategoryText(data);$("tsClassKey").focus();toast("Class loaded. Edit subjects and categories separately.");};
+$("tsSaveSeries").onclick=async()=>{try{const label=$("tsClassLabel").value.trim();if(!label)throw new Error("Enter class name");const existingKey=$("tsClassKey").value.trim(),key=existingKey||tsSlug(label,"class"),subjects=tsNormalizeVisualKeys(tsVisualRead());if(!subjects.length)throw new Error("Add at least one subject");await tsAdminRequest("POST",{action:"saveSeries",key,label,subjects});toast("Class, subjects and categories saved ✓");await tsLoadAdmin();}catch(e){toast(e.message,"error");}};
+$("tsSeriesLoad").onclick=()=>{const key=$("tsSeriesExisting").value,s=tsAdminData.series[key]||tsDefault[key];if(!s)return;$("tsClassKey").value=key;$("tsClassLabel").value=s.label||key;tsRenderSeriesEditor(s);$("tsClassLabel").focus();toast("Class loaded. Ab naam se subject/category edit karo.");};
 $("tsSeriesDelete").onclick=async()=>{const key=$("tsSeriesExisting").value;if(!key)return;if(!await askConfirm("Delete this class / series?","Its subjects will be hidden from the User App."))return;try{await tsAdminRequest("POST",{action:"deleteSeries",key});toast("Class deleted");await tsLoadAdmin();}catch(e){toast(e.message,"error");}};
 
 $("tsSaveTest").onclick=async()=>{const b=$("tsSaveTest");b.disabled=true;try{const file=$("tsFile").files[0],raw=$("tsQuestions").value.trim();if(!file&&!raw)throw new Error("Select a question file or paste the questions");const source=file?await file.text():raw,parsed=parseQuizFile(source,file?file.name:"questions.txt");if(!parsed.questions||!parsed.questions.length)throw new Error("No valid objective questions found");$("tsPreview").textContent=parsed.questions.length+" valid questions parsed"+(parsed.warnings&&parsed.warnings.length?" · "+parsed.warnings.length+" skipped":"")+". Saving…";await tsAdminRequest("POST",{action:"saveTest",id:tsEditId||"",cls:$("tsClass").value,subject:$("tsSubject").value,category:$("tsCategory").value.trim(),subcategory:$("tsSub").value.trim(),sub:$("tsCategory").value.trim(),chapter:$("tsChapter").value.trim(),duration:$("tsDuration").value,questions:parsed.questions});toast((tsEditId?"Test updated":"Test added")+" ✓ · "+parsed.questions.length+" questions");tsResetEditor();await tsLoadAdmin();}catch(e){$("tsPreview").textContent=e.message;toast(e.message,"error");}b.disabled=false;};
