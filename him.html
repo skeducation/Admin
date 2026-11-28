@@ -1611,7 +1611,7 @@ function fillVipDirectSelectors(){
  const u=$("vipDirectUser"),s=$("vipDirectSite");if(!u||!s)return;
  const oldU=u.value,oldS=s.value;
  u.innerHTML=Object.entries(users||{}).filter(([,x])=>x&&typeof x==="object").sort((a,b)=>String(a[1]?.name||a[1]?.gmail||a[0]).localeCompare(String(b[1]?.name||b[1]?.gmail||b[0]))).map(([uid,x])=>'<option value="'+esc(uid)+'">'+esc(x.name||x.gmail||x.loginId||uid)+'</option>').join("")||'<option value="">No users</option>';
- s.innerHTML=(vipRows||[]).filter(x=>x&&x.active&&x.vipEnabled).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name||x.id)+'</option>').join("")||'<option value="">No active VIP sites</option>';
+ s.innerHTML='<option value="all">👑 All VIP Sites</option>'+((vipRows||[]).filter(x=>x&&x.active&&x.vipEnabled).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name||x.id)+'</option>').join(""))||'<option value="">No active VIP sites</option>';
  if([...u.options].some(o=>o.value===oldU))u.value=oldU;if([...s.options].some(o=>o.value===oldS))s.value=oldS;
 }
 function vipGenerateScopeUi(){
