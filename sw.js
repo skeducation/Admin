@@ -1,5 +1,5 @@
 /* HIM APP Admin PWA service worker — fast static shell, never cache admin/API data. */
-const CACHE_NAME = "him-admin-static-v8";
+const CACHE_NAME = "him-admin-static-v9";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -61,8 +61,8 @@ self.addEventListener("push", event => {
   const title = n.title || "SK Education Admin";
   const options = {
     body: n.body || "A user activity needs your attention.",
-    icon: n.icon || "/icons/him-app-icon.webp",
-    badge: n.badge || "/icons/him-app-icon.webp",
+    icon: n.icon || "/icons/him-admin-icon-192.jpg",
+    badge: n.badge || "/icons/him-admin-icon-192.jpg",
     tag: n.tag || "him-admin-alert",
     data: { url: "/him.html" },
     renotify: true
