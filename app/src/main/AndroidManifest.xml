@@ -4,7 +4,7 @@
     <application
         android:theme="@style/AppTheme"
         android:label="HIM APP Admin"
-        android:icon="@drawable/him_admin_icon"
+        android:icon="@drawable/him_admin_icon_512"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true">
         <activity
