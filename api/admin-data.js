@@ -168,13 +168,25 @@ async function write(b){
  if(a==='vipDirectGrant'){
   if(!vipSecretOk(b.secretPassword ?? b.secPass))throw Error('security_password');
   const targetUid=clean(b.uid,160),siteId=clean(b.siteId,120),value=Math.floor(Number(b.value)||0),unit=String(b.unit||'days');
-  if(!targetUid||!ID_RE.test(siteId))throw Error('bad_request');
+  if(!targetUid||!siteId)throw Error('bad_request');
+  if(unit!=='lifetime'&&!['minutes','hours','days'].includes(unit))throw Error('invalid_validity');
+  const ttl=validityMs(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
+  const allowedPlatform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all';
+  if(siteId==='all'){
+    const access={keyId:'admin-direct',subscriptionId:'',planName:'Admin Direct All VIP',price:0,scope:'all',apkId:'all',
+      activatedAt:new Date(now).toISOString(),expiresAt,lifetime,status:'active',deviceHash:'',lastSeenAt:new Date(now).toISOString(),
+      platform:allowedPlatform,grantedBy:'admin'};
+    await dbSet('vipAccess/'+targetUid+'/all',access);
+    void recordVipAccessHistory(targetUid,'all',{siteName:'All VIP Sites',method:'direct',expiresAt,lifetime});
+    void pushUserAlert(targetUid,'VIP Access Granted','Admin ne All VIP Sites ka VIP access grant kiya hai.','vip','/profile.html');
+    return{ok:true,expiresAt,lifetime,siteId:'all'};
+  }
+  if(!ID_RE.test(siteId))throw Error('bad_request');
   const apk=await dbGet('apks/'+siteId);if(!apk||apk.active===false)throw Error('not_found');
   if(apk.vipEnabled!==true)throw Error('batch_not_vip');
-  const ttl=validityMs(value,unit),now=Date.now(),lifetime=unit==='lifetime',expiresAt=lifetime?0:now+ttl;
   const access={keyId:'admin-direct',subscriptionId:'',planName:'Admin Direct VIP',price:0,scope:'single',apkId:siteId,
     activatedAt:new Date(now).toISOString(),expiresAt,lifetime,status:'active',deviceHash:'',lastSeenAt:new Date(now).toISOString(),
-    platform:['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'all',grantedBy:'admin'};
+    platform:allowedPlatform,grantedBy:'admin'};
   await dbSet('vipAccess/'+targetUid+'/'+siteId,access);
   void recordVipAccessHistory(targetUid,siteId,{siteName:apk?.name,method:'direct',expiresAt,lifetime});
   void pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
