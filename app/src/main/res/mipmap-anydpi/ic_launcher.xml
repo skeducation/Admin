@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/him_admin_icon_512"
-    android:gravity="fill" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#5B55E8" android:pathData="M10,10 L98,10 L98,98 L10,98 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M31,31 L46,31 L46,77 L31,77 Z M62,31 L77,31 L77,77 L62,77 Z M46,49 L62,49 L62,59 L46,59 Z"/>
+</vector>
