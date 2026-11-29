@@ -33,9 +33,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p app/src/main/res/drawable
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \\
-            "https://api.github.com/repos/skeducation/Admin/contents/icons/him-admin-icon-192.jpg?ref=${GITHUB_SHA}" \\
-            -o app/src/main/res/drawable/him_admin_icon.jpg
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/skeducation/Admin/contents/icons/him-admin-icon-192.jpg?ref=$GITHUB_SHA" -o app/src/main/res/drawable/him_admin_icon.jpg
+          test -s app/src/main/res/drawable/him_admin_icon.jpg
           file app/src/main/res/drawable/him_admin_icon.jpg
 
       - name: Build APK
