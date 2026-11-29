@@ -28,6 +28,16 @@ jobs:
       - name: Install Android SDK components
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Use exact Admin panel icon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/res/drawable
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \\
+            "https://api.github.com/repos/skeducation/Admin/contents/icons/him-admin-icon-192.jpg?ref=${GITHUB_SHA}" \\
+            -o app/src/main/res/drawable/him_admin_icon.jpg
+          file app/src/main/res/drawable/him_admin_icon.jpg
+
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
