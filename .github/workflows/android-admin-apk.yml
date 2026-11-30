@@ -34,10 +34,10 @@ jobs:
         run: |
           rm -rf app/src/main/res/mipmap-anydpi app/src/main/res/mipmap-anydpi-v26 app/src/main/res/drawable/him_admin_icon.jpg
           mkdir -p app/src/main/res/mipmap-mdpi app/src/main/res/mipmap-hdpi app/src/main/res/mipmap-xhdpi app/src/main/res/mipmap-xxhdpi app/src/main/res/mipmap-xxxhdpi
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/skeducation/Admin/contents/icons/him-admin-icon-192.jpg?ref=$GITHUB_SHA" -o /tmp/him-admin-icon.jpg
-          test -s /tmp/him-admin-icon.jpg
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp /tmp/him-admin-icon.jpg "app/src/main/res/mipmap-$d/ic_launcher.jpg"; done
-          file app/src/main/res/mipmap-xxxhdpi/ic_launcher.jpg
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/skeducation/Admin/contents/icons/him-admin-launcher.png?ref=$GITHUB_SHA" -o /tmp/him-admin-launcher.png
+          test -s /tmp/him-admin-launcher.png
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp /tmp/him-admin-launcher.png "app/src/main/res/mipmap-$d/ic_launcher.png"; done
+          file app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Build APK
         run: gradle assembleDebug --no-daemon
