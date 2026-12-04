@@ -813,19 +813,24 @@ function startUsers(){
   // Keep the full user list in memory for existing admin tools, but receive only changed
   // records instead of downloading and re-rendering the entire users tree on every update.
   const userRef=testDb.ref("users");
-  let usersHydrated=false,usersRenderTimer=null,usersCacheTimer=null;
-  function queueUserRefresh(){
+  let usersHydrated=false,usersRenderTimer=null,usersCacheTimer=null,usersNeedsFullRefresh=false;
+  function queueUserRefresh(full){
+    usersNeedsFullRefresh=usersNeedsFullRefresh||!!full;
     if(usersRenderTimer)clearTimeout(usersRenderTimer);
     usersRenderTimer=setTimeout(()=>{
       usersRenderTimer=null;
+      const fullRefresh=usersNeedsFullRefresh;
+      usersNeedsFullRefresh=false;
       const count=Object.keys(users).length;
       $("uCount").textContent=count;
       $("usersCount").textContent="("+count+")";
       scheduleUsersRender();
       scheduleActivityRender();
-      requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
-      try{fillVipDirectSelectors()}catch(e){}
-    },160);
+      if(fullRefresh){
+        requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
+        try{fillVipDirectSelectors()}catch(e){}
+      }
+    },220);
     if(!usersCacheTimer){
       usersCacheTimer=setTimeout(()=>{
         usersCacheTimer=null;
@@ -838,9 +843,9 @@ function startUsers(){
     users={};
     usersHydrated=true;
   }
-  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh()}
-  function onUserChanged(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh()}
-  function onUserRemoved(s){ensureUsersHydrated();if(s.key)delete users[s.key];queueUserRefresh()}
+  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh(true)}
+  function onUserChanged(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh(false)}
+  function onUserRemoved(s){ensureUsersHydrated();if(s.key)delete users[s.key];queueUserRefresh(true)}
   userRef.on("child_added",onUserAdded,err=>{
     console.error("Users listener:",err);
     list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
@@ -848,7 +853,7 @@ function startUsers(){
   userRef.on("child_changed",onUserChanged,err=>console.warn("User update listener:",err&&err.message));
   userRef.on("child_removed",onUserRemoved,err=>console.warn("User removal listener:",err&&err.message));
   // An empty database emits no child_added event; clear any stale local cache in that case.
-  setTimeout(()=>{if(!usersHydrated){users={};usersHydrated=true;queueUserRefresh()}},1200);
+  setTimeout(()=>{if(!usersHydrated){users={};queueUserRefresh(true)}},1200);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderBlockedUserSections(){
