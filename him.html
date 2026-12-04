@@ -809,16 +809,46 @@ function startUsers(){
   try{const c=JSON.parse(localStorage.getItem("him_admin_users")||"null");if(c&&Object.keys(c).length){users=c;renderUsers()}else list.innerHTML='<div class="skel"></div><div class="skel" style="margin-top:8px"></div>'}catch(e){}
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
   testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};scheduleUsersRender()},err=>console.warn("Group roles:",err&&err.message));
-  testDb.ref("users").on("value",s=>{
-    users=s.val()||{};
-    try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
-    $("uCount").textContent=Object.keys(users).length;
-    $("usersCount").textContent="("+Object.keys(users).length+")";
-    scheduleUsersRender();scheduleActivityRender();requestAnimationFrame(()=>{try{renderDash()}catch(e){}});try{fillVipDirectSelectors()}catch(e){}
-  },err=>{
+
+  // Keep the full user list in memory for existing admin tools, but receive only changed
+  // records instead of downloading and re-rendering the entire users tree on every update.
+  const userRef=testDb.ref("users");
+  let usersHydrated=false,usersRenderTimer=null,usersCacheTimer=null;
+  function queueUserRefresh(){
+    if(usersRenderTimer)clearTimeout(usersRenderTimer);
+    usersRenderTimer=setTimeout(()=>{
+      usersRenderTimer=null;
+      const count=Object.keys(users).length;
+      $("uCount").textContent=count;
+      $("usersCount").textContent="("+count+")";
+      scheduleUsersRender();
+      scheduleActivityRender();
+      requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
+      try{fillVipDirectSelectors()}catch(e){}
+    },160);
+    if(!usersCacheTimer){
+      usersCacheTimer=setTimeout(()=>{
+        usersCacheTimer=null;
+        try{localStorage.setItem("him_admin_users",JSON.stringify(users))}catch(e){}
+      },1800);
+    }
+  }
+  function ensureUsersHydrated(){
+    if(usersHydrated)return;
+    users={};
+    usersHydrated=true;
+  }
+  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh()}
+  function onUserChanged(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh()}
+  function onUserRemoved(s){ensureUsersHydrated();if(s.key)delete users[s.key];queueUserRefresh()}
+  userRef.on("child_added",onUserAdded,err=>{
     console.error("Users listener:",err);
     list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
   });
+  userRef.on("child_changed",onUserChanged,err=>console.warn("User update listener:",err&&err.message));
+  userRef.on("child_removed",onUserRemoved,err=>console.warn("User removal listener:",err&&err.message));
+  // An empty database emits no child_added event; clear any stale local cache in that case.
+  setTimeout(()=>{if(!usersHydrated){users={};usersHydrated=true;queueUserRefresh()}},1200);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderBlockedUserSections(){
