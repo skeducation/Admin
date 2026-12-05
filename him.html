@@ -605,12 +605,12 @@ let _usersRenderQueued=false,_activityRenderQueued=false;
 function scheduleUsersRender(){
   if(_usersRenderQueued)return;
   _usersRenderQueued=true;
-  requestAnimationFrame(()=>{_usersRenderQueued=false;try{renderUsers();renderBlockedUserSections();}catch(e){console.warn("Users render:",e)}});
+  requestAnimationFrame(()=>{_usersRenderQueued=false;try{if($("sec-users")?.classList.contains("active"))renderUsers();if($("sec-accounts")?.classList.contains("active"))renderBlockedUserSections();}catch(e){console.warn("Users render:",e)}});
 }
 function scheduleActivityRender(){
   if(_activityRenderQueued)return;
   _activityRenderQueued=true;
-  requestAnimationFrame(()=>{_activityRenderQueued=false;try{renderActivity();}catch(e){console.warn("Activity render:",e)}});
+  requestAnimationFrame(()=>{_activityRenderQueued=false;try{if($("sec-activity")?.classList.contains("active"))renderActivity();}catch(e){console.warn("Activity render:",e)}});
 }
 function debounce(fn,wait){
   let t=0;
@@ -622,6 +622,8 @@ function setTab(t){
   document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat","group"].includes(t))));
   scrollTo(0,0);
   if(t==="dashboard")try{renderDash()}catch(e){}
+  if(t==="users")try{renderUsers()}catch(e){}
+  if(t==="accounts")try{renderBlockedUserSections()}catch(e){}
   if(t==="activity"&&typeof renderActivity==="function")setTimeout(()=>{try{renderActivity()}catch(e){}},0);
   document.querySelectorAll(".atab").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
   document.querySelectorAll(".admin-section").forEach(x=>x.classList.toggle("active",x.id==="sec-"+t));
@@ -827,8 +829,8 @@ function startUsers(){
       scheduleUsersRender();
       scheduleActivityRender();
       if(fullRefresh){
-        requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
-        try{fillVipDirectSelectors()}catch(e){}
+        if($("sec-dashboard")?.classList.contains("active"))requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
+        if($("sec-vip")?.classList.contains("active"))try{fillVipDirectSelectors()}catch(e){}
       }
     },220);
   }
