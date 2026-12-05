@@ -847,7 +847,7 @@ function startUsers(){
   userRef.on("child_changed",onUserChanged,err=>console.warn("User update listener:",err&&err.message));
   userRef.on("child_removed",onUserRemoved,err=>console.warn("User removal listener:",err&&err.message));
   // An empty database emits no child_added event; clear any stale local cache in that case.
-  setTimeout(()=>{if(!usersHydrated){users={};queueUserRefresh(true)}},1200);
+  setTimeout(()=>{if(!usersHydrated){users={};usersInitialLoading=false;queueUserRefresh(true)}},1200);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderBlockedUserSections(){
