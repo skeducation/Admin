@@ -810,15 +810,13 @@ function startUsers(){
   const list=$("users");if(!list)return;
   list.innerHTML='<div class="empty">Loading user records…</div>';
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
-  testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};scheduleUsersRender()},err=>console.warn("Group roles:",err&&err.message));
-
   // Keep the full user list in memory for existing admin tools, but receive only changed
   // records instead of downloading and re-rendering the entire users tree on every update.
   const userRef=testDb.ref("users");
-  let usersHydrated=false,usersRenderTimer=null,usersNeedsFullRefresh=false;
+  let usersHydrated=false,usersInitialLoading=true,usersHydrationTimer=null,usersRenderTimer=null,usersNeedsFullRefresh=false;
   function queueUserRefresh(full){
     usersNeedsFullRefresh=usersNeedsFullRefresh||!!full;
-    if(usersRenderTimer)clearTimeout(usersRenderTimer);
+    if(usersRenderTimer)return;
     usersRenderTimer=setTimeout(()=>{
       usersRenderTimer=null;
       const fullRefresh=usersNeedsFullRefresh;
@@ -839,7 +837,7 @@ function startUsers(){
     users={};
     usersHydrated=true;
   }
-  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh(true)}
+  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};if(usersInitialLoading){clearTimeout(usersHydrationTimer);usersHydrationTimer=setTimeout(()=>{usersInitialLoading=false;queueUserRefresh(true)},1200)}queueUserRefresh(true)}
   function onUserChanged(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh(false)}
   function onUserRemoved(s){ensureUsersHydrated();if(s.key)delete users[s.key];queueUserRefresh(true)}
   userRef.on("child_added",onUserAdded,err=>{
@@ -866,11 +864,12 @@ function renderUsers(){
   const q=$("userSearch").value.trim().toLowerCase();
   const onlineCount=Object.values(users).filter(u=>u&&u.online===true&&(Date.now()-(+u.onlineAt||0))<90000).length;
   $("usersCount").textContent="("+Object.keys(users).length+" · "+onlineCount+" online)";
-  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q))
-   .sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q));
+  if(!usersInitialLoading)rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
   const pageRows=rows.slice(0,usersPage*100);
   $("users").innerHTML=pageRows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock Account":"Block Account"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
   if(pageRows.length<rows.length)$("users").insertAdjacentHTML("beforeend",'<button type="button" class="secondary" data-users-more style="width:100%;margin:12px 0">Load 100 more · '+(rows.length-pageRows.length)+' remaining</button>');
+  if(usersInitialLoading)$("users").insertAdjacentHTML("beforeend",'<div class="empty" style="padding:10px">Loading remaining user records in background… '+Object.keys(users).length+' loaded</div>');
 }
 $("userSearch").oninput=debounce(()=>{usersPage=1;renderUsers()},120);
 $("users").addEventListener("click",e=>{const more=e.target.closest("[data-users-more]");if(more){usersPage++;renderUsers()}});
@@ -985,6 +984,7 @@ async function loadOlderAdminGroupMessages(){
 function startGroupDiscuss(){
  if(adminGroupStarted)return;adminGroupStarted=true;
  if(!testDb){$("adminGroupMessages").innerHTML='<div class="empty">Firebase is not ready</div>';return}
+ testDb.ref("group_discuss/roles").on("value",s=>{groupRoles=s.val()||{};if(typeof renderAdminGroup==="function")renderAdminGroup({val:()=>adminGroupLive})},err=>console.warn("Group roles:",err&&err.message));
  testDb.ref("group_discuss/messages").orderByChild("timestamp").limitToLast(100).on("value",renderAdminGroup,err=>{$("adminGroupMessages").innerHTML='<div class="empty">Group load failed: '+esc(err.message||"Permission/network error")+'</div>'});
  $("adminGroupPhotoBtn").onclick=()=>$("adminGroupPhoto").click();
  $("adminGroupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!String(f.type||"").toLowerCase().startsWith("image/")||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");e.target.value="";return}adminGroupPhotoFile=f;$("adminGroupStatus").textContent=f.name+" selected"};
