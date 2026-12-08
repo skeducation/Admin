@@ -786,8 +786,31 @@ async function safe(fn,fallback=null,timeout=9000){
   try{return await withTimeout(Promise.resolve().then(fn),timeout)}
   catch(err){console.error("Admin load error:",err);return fallback}
 }
-async function uploadImg(file){
+async function uploadImageFile(file){
+  if(!file)throw new Error("Please choose a banner image");
+  if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type))throw new Error("Choose JPG, PNG, WebP or GIF");
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  const response=await fetch("/api/upload-image",{
+    method:"POST",
+    credentials:"same-origin",
+    cache:"no-store",
+    headers:{"Content-Type":file.type,"X-Requested-With":"him-admin"},
+    body:file
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.url){
+    const messages={
+      401:"Admin session expired. Log in again and retry.",
+      403:"Upload blocked by Admin security. Reopen the official Admin panel.",
+      413:"Image is too large. Maximum size is 4 MB.",
+      415:"Unsupported image format. Use JPG, PNG, WebP or GIF.",
+      503:"Image hosting is not configured on the server (IMGBB_API_KEY missing)."
+    };
+    throw new Error(data.error||messages[response.status]||("Image upload failed (HTTP "+response.status+")"));
+  }
+  return data.url;
+}
+async function uploadImg(file){
   return await uploadImageFile(file);
 }
 async function adminLogout(){
