@@ -890,7 +890,7 @@ function renderUsers(){
   const pageRows=rows.slice(0,usersPage*100);
   $("users").innerHTML=pageRows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock Account":"Block Account"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
   if(pageRows.length<rows.length)$("users").insertAdjacentHTML("beforeend",'<button type="button" class="secondary" data-users-more style="width:100%;margin:12px 0">Load 100 more · '+(rows.length-pageRows.length)+' remaining</button>');
-  if(usersInitialLoading)$("users").insertAdjacentHTML("beforeend",'<div class="empty" style="padding:10px">Loading remaining user records in background… '+Object.keys(users).length+' loaded</div>');
+
 }
 $("userSearch").oninput=debounce(()=>{usersPage=1;renderUsers()},120);
 $("users").addEventListener("click",e=>{const more=e.target.closest("[data-users-more]");if(more){usersPage++;renderUsers()}});
@@ -1998,8 +1998,7 @@ $("secList").onclick=async e=>{
     uid=String(uid||"");
     if(!uid)return;
     const modal=$("userProfileModal"),body=$("upmBody");
-    const u=users[uid]||{};
-    const meta=chatMeta[uid]||{};
+    const u=users[uid]||{},meta=chatMeta[uid]||{};
     modal.hidden=false;modal.setAttribute("aria-hidden","false");
     const name=u.name||u.gmail||u.loginId||meta.user_name||"User";
     $("upmTitle").textContent=name;
@@ -2009,23 +2008,8 @@ $("secList").onclick=async e=>{
     body.innerHTML='<div class="empty">Loading profile…</div>';
     const skip=new Set(["days","password","passwordHash","salt","iter","algo","token","accessToken","refreshToken"]);
     try{
-      let chat=null;
-      const profile=profileRows(u,skip);
-      const role=groupRoles[uid]||"No tag";
-      body.innerHTML=
-        '<div class="upm-section"><h3>👤 Profile & account details</h3><div class="upm-grid">'+
-          '<div class="upm-item"><small>User ID</small><b>'+esc(uid)+'</b></div>'+
-          '<div class="upm-item"><small>Group tag</small><b>'+esc(role)+'</b></div>'+
-          '<div class="upm-item"><small>Account status</small><b>'+esc(u.blocked?"BLOCKED":"Active")+'</b></div>'+
-          '<div class="upm-item"><small>Online</small><b>'+esc(u.online===true?"Yes":"No")+'</b></div>'+
-          (profile||'<div class="upm-item"><small>Details</small><b>No profile fields found</b></div>')+
-        '</div></div>'+
-        '<div class="upm-section"><h3>💬 Chat details</h3><div class="upm-grid">'+
-          '<div class="upm-item"><small>Total messages</small><b id="upmMsgCount">Loading…</b></div>'+
-          '<div class="upm-item"><small>Last sender</small><b id="upmLastSender">Loading…</b></div>'+
-          '<div class="upm-item"><small>Last message</small><b id="upmLastMessage">Loading…</b></div>'+
-          '<div class="upm-item"><small>Last chat activity</small><b id="upmLastActivity">Loading…</b></div>'+
-        '</div></div>';
+      const profile=profileRows(u,skip),role=groupRoles[uid]||"No tag";
+      let chat={};
       if(testDb){
         const snap=await Promise.race([
           testDb.ref("chats/"+uid).once("value"),
@@ -2033,16 +2017,8 @@ $("secList").onclick=async e=>{
         ]);
         chat=snap.val()||{};
       }
-      const msgCount=chat&&chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
-      const chatLast=chat&&chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
-      $("upmMsgCount").textContent=String(msgCount);
-      $("upmLastSender").textContent=chat&&chat.last_sender||"—";
-      $("upmLastMessage").textContent=chat&&chat.last_message||"—";
-      $("upmLastActivity").textContent=chatLast;
-      const profile=profileRows(u,skip);
-      const role=groupRoles[uid]||"No tag";
-      const msgCount=chat&&chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
-      const chatLast=chat&&chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
+      const msgCount=chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
+      const chatLast=chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
       body.innerHTML=
         '<div class="upm-section"><h3>👤 Profile & account details</h3><div class="upm-grid">'+
           '<div class="upm-item"><small>User ID</small><b>'+esc(uid)+'</b></div>'+
@@ -2053,8 +2029,8 @@ $("secList").onclick=async e=>{
         '</div></div>'+
         '<div class="upm-section"><h3>💬 Chat details</h3><div class="upm-grid">'+
           '<div class="upm-item"><small>Total messages</small><b>'+esc(msgCount)+'</b></div>'+
-          '<div class="upm-item"><small>Last sender</small><b>'+esc(chat&&chat.last_sender||"—")+'</b></div>'+
-          '<div class="upm-item"><small>Last message</small><b>'+esc(chat&&chat.last_message||"—")+'</b></div>'+
+          '<div class="upm-item"><small>Last sender</small><b>'+esc(chat.last_sender||"—")+'</b></div>'+
+          '<div class="upm-item"><small>Last message</small><b>'+esc(chat.last_message||"—")+'</b></div>'+
           '<div class="upm-item"><small>Last chat activity</small><b>'+esc(chatLast)+'</b></div>'+
         '</div></div>';
     }catch(err){
