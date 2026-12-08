@@ -580,7 +580,7 @@ $("adminLogin").addEventListener("submit",async e=>{
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["testseries","Test Series","test"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},usersPage=1,usersStarted=false,groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
@@ -798,8 +798,8 @@ function ensureUsersLive(){if(usersStarted)return;usersStarted=true;startUsers()
 function openAdmin(){
   $("login").style.display="none";$("panel").style.display="block";document.documentElement.classList.add("adm-in");
   if(started)return;started=true;
-  const lazy={users:0,accounts:0,activity:0,chat:0,group:0,banners:0,analysis:0,settings:0,modapks:0,vip:0,testseries:0};
-  const load={users:()=>ensureUsersLive(),accounts:()=>ensureUsersLive(),activity:()=>ensureUsersLive(),chat:()=>startChats(),group:()=>startGroupDiscuss(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),vip:()=>{ensureUsersLive();return vipLoad()},testseries:()=>tsLoadAdmin().catch(e=>toast(e.message,"error"))};
+  const lazy={users:0,accounts:0,activity:0,chat:0,group:0,banners:0,analysis:0,settings:0,modapks:0,vip:0};
+  const load={users:()=>ensureUsersLive(),accounts:()=>ensureUsersLive(),activity:()=>ensureUsersLive(),chat:()=>startChats(),group:()=>startGroupDiscuss(),banners:()=>safe(()=>renderBanners()),analysis:()=>loadRatings(),settings:()=>safe(()=>loadSettings()),modapks:()=>modLoad("apks"),vip:()=>{ensureUsersLive();return vipLoad()}};
   window._lazyLoad=t=>{if(lazy[t]!==0||!load[t])return;lazy[t]=1;Promise.resolve().then(()=>load[t]()).catch(e=>{lazy[t]=0;console.error("Lazy module load failed:",t,e&&e.message||e);const sec=document.getElementById("sec-"+t);if(sec){let box=sec.querySelector(".lazy-error");if(!box){box=document.createElement("div");box.className="lazy-error page-card";box.innerHTML='<b>Section load failed</b><small style="display:block;margin-top:6px;color:var(--muted)">The connection/module did not load. Try again.</small><button type="button" class="primary" style="margin-top:10px">Try again</button>';sec.prepend(box);box.querySelector("button").onclick=()=>{box.remove();window._lazyLoad(t)}}}if(t==="vip")toast(e&&e.message||"VIP data load failed","error")})};
   watchExpiry();renderDash();
   // Heavy sections start only when opened; keep the initial dashboard idle and responsive.
