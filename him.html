@@ -509,7 +509,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div id="vipRequestsList" class="admin-list"></div>
 </div>
 </div>
-<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/*,.gif,image/gif"></div><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary">Add Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div><div id="bannerPreview" style="margin:8px 0"></div><small id="bannerStatus" style="display:block;color:var(--muted);margin:6px 0 10px"></small><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary" id="bannerSaveBtn" type="submit">Upload &amp; Save Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
 <div class="admin-section" id="sec-analysis">
   <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
@@ -886,7 +886,7 @@ function renderUsers(){
   const onlineCount=Object.values(users).filter(u=>u&&u.online===true&&(Date.now()-(+u.onlineAt||0))<90000).length;
   $("usersCount").textContent="("+Object.keys(users).length+" · "+onlineCount+" online)";
   const rows=Object.entries(users).filter(([,u])=>!q||((u.name||"")+" "+(u.gmail||u.loginId||"")).toLowerCase().includes(q));
-  if(!usersInitialLoading)rows.sort((a,b)=>new Date(b[1].lastSeen||0)-new Date(a[1].lastSeen||0));
+  rows.sort((a,b)=>new Date(b[1].lastSeen||b[1].createdAt||0)-new Date(a[1].lastSeen||a[1].createdAt||0));
   const pageRows=rows.slice(0,usersPage*100);
   $("users").innerHTML=pageRows.map(([uid,u])=>{const online=!!(u.online===true&&(Date.now()-(+u.onlineAt||0))<90000);return `<div class="admin-row" data-uid="${esc(uid)}"><div class="urow"><div class="av">${u.profilePhoto?`<img src="${esc(safeUrl(u.profilePhoto))}" alt="">`:esc(initial(u.name||u.gmail||u.loginId))}</div><div class="meta"><b>${esc(u.name||u.gmail||u.loginId||"User")}</b><small>${online?'<span style="color:#16a34a;font-weight:800">● ONLINE</span>':'<span style="color:var(--muted)">● OFFLINE</span>'} · ${esc(u.gmail||u.loginId||"")} · Last seen ${u.lastSeen?esc(new Date(u.lastSeen).toLocaleString()):"never"}</small>${u.blocked?'<small class="tag-blocked">BLOCKED</small>':""}</div></div><div class="mini-actions"><input class="mini secondary" data-act="role" list="groupTagOptions" aria-label="Group tag" title="Type any Group Discuss tag" placeholder="No tag" maxlength="24" value="${esc(groupRoles[uid]||"")}" style="width:104px;min-width:0"><button class="mini secondary" data-act="msg" title="Send message">${icon("chat",14)}</button><button class="mini ${u.blocked?"secondary":"danger"}" data-act="block">${u.blocked?"Unblock Account":"Block Account"}</button><button class="mini danger" data-act="del" title="Delete user">${icon("trash",14)}</button></div></div>`}).join("")||'<div class="empty">No users found</div>';
   if(pageRows.length<rows.length)$("users").insertAdjacentHTML("beforeend",'<button type="button" class="secondary" data-users-more style="width:100%;margin:12px 0">Load 100 more · '+(rows.length-pageRows.length)+' remaining</button>');
@@ -1269,25 +1269,60 @@ $("delChat").onclick=async()=>{
 };
 
 /* ---------- Banners ---------- */
-$("bannerForm").onsubmit=async e=>{
+/* ---------- Banners: instant local preview + authenticated server save ---------- */
+const bannerForm=$("bannerForm"),bannerFile=$("bannerFile"),bannerSaveBtn=$("bannerSaveBtn"),bannerPreview=$("bannerPreview"),bannerStatus=$("bannerStatus");
+let bannerPreviewUrl="";
+function clearBannerPreview(){
+  if(bannerPreviewUrl){URL.revokeObjectURL(bannerPreviewUrl);bannerPreviewUrl="";}
+  if(bannerPreview)bannerPreview.innerHTML="";
+}
+bannerFile?.addEventListener("change",()=>{
+  clearBannerPreview();
+  const f=bannerFile.files&&bannerFile.files[0];
+  if(!f){if(bannerStatus)bannerStatus.textContent="";return;}
+  if(!/^image\/(jpeg|png|webp|gif)$/i.test(f.type)||f.size>4*1024*1024){
+    bannerFile.value="";
+    if(bannerStatus)bannerStatus.textContent="JPG, PNG, WebP or GIF · maximum 4 MB";
+    toast("Choose JPG, PNG, WebP or GIF under 4 MB","error");return;
+  }
+  bannerPreviewUrl=URL.createObjectURL(f);
+  if(bannerPreview)bannerPreview.innerHTML='<img src="'+bannerPreviewUrl+'" alt="Selected banner preview" style="display:block;width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:var(--surface2)">';
+  if(bannerStatus)bannerStatus.textContent=f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB · Ready to save";
+});
+bannerForm.onsubmit=async e=>{
   e.preventDefault();
+  const btn=bannerSaveBtn||bannerForm.querySelector('button[type="submit"],button:not([type])');
+  if(btn)btn.disabled=true;
+  if(bannerStatus)bannerStatus.textContent="Uploading image and saving banner…";
   try{
     let url=$("bannerUrl").value.trim();
-    const f=$("bannerFile").files[0];
-    if(f){url=await uploadImg(f);}
-    if(!url)throw new Error("Photo or GIF URL/file required");
-    await testDb.ref("banners").push({image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),createdAt:new Date().toISOString()});
-    toast("Banner added");e.target.reset();renderBanners();
-  }catch(err){toast(err.message,"error")}
+    const f=bannerFile.files&&bannerFile.files[0];
+    if(f)url=await uploadImg(f);
+    if(!url)throw new Error("Choose a banner photo/GIF or paste its URL");
+    const saved=await adminDataPost({action:"bannerSave",item:{image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim()}});
+    if(!saved||!saved.ok)throw new Error("Banner save failed");
+    toast("Banner saved successfully ✓");
+    bannerForm.reset();clearBannerPreview();
+    if(bannerStatus)bannerStatus.textContent="Saved ✓";
+    await renderBanners();
+  }catch(err){
+    if(bannerStatus)bannerStatus.textContent=err.message||"Upload/save failed";
+    toast(err.message||"Banner upload/save failed","error",9000);
+  }finally{if(btn)btn.disabled=false;}
 };
 async function renderBanners(){
-  const s=await safe(()=>testDb.ref("banners").once("value"),null);
-  const d=s?.val()||{};
-  $("bannerList").innerHTML=Object.entries(d).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+  const list=$("bannerList");
+  list.innerHTML='<div class="empty">Loading banners…</div>';
+  try{
+    const d=await adminDataGet("banners");
+    list.innerHTML=Object.entries(d||{}).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" decoding="async" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+  }catch(err){list.innerHTML='<div class="empty">Banners could not load: '+esc(err.message||"Server error")+'</div>';throw err;}
 }
 $("bannerList").onclick=async e=>{
   const b=e.target.closest("[data-act=delb]");if(!b)return;
-  try{await testDb.ref("banners/"+b.closest("[data-id]").dataset.id).remove();renderBanners()}catch(err){toast("Delete failed","error")}
+  b.disabled=true;
+  try{await adminDataPost({action:"bannerDelete",id:b.closest("[data-id]").dataset.id});toast("Banner deleted ✓");await renderBanners();}
+  catch(err){b.disabled=false;toast(err.message||"Delete failed","error");}
 };
 
 /* ---------- Analysis ---------- */
