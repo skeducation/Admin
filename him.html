@@ -421,7 +421,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Or logo link</label><div class="icon-prev"><img id="apkPrev" src="icons/him-admin-icon-192.jpg" alt=""><input id="apkImg" placeholder="https://... (optional)" style="flex:1;min-width:0"></div></div>
 <div class="field"><label>Link *</label><input id="apkUrl" required placeholder="https://... (opens in Chrome)"></div>
 <div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
-<div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div>
+<div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div><div class="field"><label><input id="apkHot" type="checkbox" style="width:auto"> 💙 HOT badge</label></div><div class="field"><label><input id="apkPremium" type="checkbox" style="width:auto"> PREMIUM badge</label></div>
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
 <button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
@@ -1499,7 +1499,7 @@ function modInit(node){
     if(!name)return toast("Enter a name","error");
     if(!url)return toast("Enter a valid link (https://...)","error");
     if(img&&!safeUrl(img))return toast("The image link is invalid","error");
-    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked,vipEnabled:g("Vip").checked};
+    const o={name:name.slice(0,80),about:g("About").value.trim().slice(0,600),url,[c.img]:img?safeUrl(img):"",pin:g("Pin").checked,vipEnabled:g("Vip").checked,hot:node==="apks"&&$("apkHot").checked,premium:node==="apks"&&$("apkPremium").checked};
     Object.entries(c.extra).forEach(([k,f])=>o[f]=g(k).value.trim());
     const btn=g("Save");btn.disabled=true;
     try{
@@ -1521,7 +1521,7 @@ function modInit(node){
     try{
       if(b.dataset.act==="edit"){
         modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
-        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;g("Vip").checked=x.vipEnabled===true;
+        g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;g("Vip").checked=x.vipEnabled===true;if(node==="apks"){$("apkHot").checked=x.hot===true;$("apkPremium").checked=x.premium===true;}
         Object.entries(c.extra).forEach(([k,f])=>g(k).value=x[f]||"");
         g("FormTitle").textContent="Edit "+c.title;g("Save").textContent="Save changes";g("Cancel").hidden=false;
         g("Form").scrollIntoView({behavior:"smooth",block:"start"});return;
