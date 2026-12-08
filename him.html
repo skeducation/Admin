@@ -833,44 +833,42 @@ function startUsers(){
   const list=$("users");if(!list)return;
   list.innerHTML='<div class="empty">Loading user records…</div>';
   if(!testDb){list.innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
-  // Keep the full user list in memory for existing admin tools, but receive only changed
-  // records instead of downloading and re-rendering the entire users tree on every update.
-  const userRef=testDb.ref("users");
-  let usersHydrated=false,usersInitialLoading=true,usersHydrationTimer=null,usersRenderTimer=null,usersNeedsFullRefresh=false;
+  let usersRenderTimer=null,usersNeedsFullRefresh=false;
   function queueUserRefresh(full){
     usersNeedsFullRefresh=usersNeedsFullRefresh||!!full;
     if(usersRenderTimer)return;
     usersRenderTimer=setTimeout(()=>{
       usersRenderTimer=null;
-      const fullRefresh=usersNeedsFullRefresh;
-      usersNeedsFullRefresh=false;
+      const fullRefresh=usersNeedsFullRefresh;usersNeedsFullRefresh=false;
       const count=Object.keys(users).length;
-      $("uCount").textContent=count;
-      $("usersCount").textContent="("+count+")";
-      scheduleUsersRender();
-      scheduleActivityRender();
+      $("uCount").textContent=count;$("usersCount").textContent="("+count+")";
+      scheduleUsersRender();scheduleActivityRender();
       if(fullRefresh){
         if($("sec-dashboard")?.classList.contains("active"))requestAnimationFrame(()=>{try{renderDash()}catch(e){}});
         if($("sec-vip")?.classList.contains("active"))try{fillVipDirectSelectors()}catch(e){}
       }
-    },220);
+    },180);
   }
-  function ensureUsersHydrated(){
-    if(usersHydrated)return;
-    users={};
-    usersHydrated=true;
-  }
-  function onUserAdded(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};if(usersInitialLoading){clearTimeout(usersHydrationTimer);usersHydrationTimer=setTimeout(()=>{usersInitialLoading=false;queueUserRefresh(true)},1200)}queueUserRefresh(true)}
-  function onUserChanged(s){ensureUsersHydrated();if(s.key)users[s.key]=s.val()||{};queueUserRefresh(false)}
-  function onUserRemoved(s){ensureUsersHydrated();if(s.key)delete users[s.key];queueUserRefresh(true)}
-  userRef.on("child_added",onUserAdded,err=>{
-    console.error("Users listener:",err);
-    list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+  // The secure admin-data endpoint merges accounts/ and users/. Some accounts exist
+  // only under accounts/, so a users/ child_added listener alone silently omits them.
+  adminDataGet("users").then(initial=>{
+    users=initial&&typeof initial==="object"?initial:{};
+    queueUserRefresh(true);
+    const userRef=testDb.ref("users");
+    userRef.on("child_added",s=>{if(s.key)users[s.key]=Object.assign({},users[s.key]||{},s.val()||{});queueUserRefresh(true)},err=>{
+      console.error("Users listener:",err);
+      if(!Object.keys(users).length)list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
+    });
+    userRef.on("child_changed",s=>{if(s.key)users[s.key]=Object.assign({},users[s.key]||{},s.val()||{});queueUserRefresh(false)},err=>console.warn("User update listener:",err&&err.message));
+    userRef.on("child_removed",s=>{if(s.key)delete users[s.key];queueUserRefresh(true)},err=>console.warn("User removal listener:",err&&err.message));
+  }).catch(err=>{
+    console.error("Initial users load:",err);
+    // Keep the live listener as a fallback so existing admin access is not lost.
+    const userRef=testDb.ref("users");
+    userRef.on("value",snap=>{users=snap.val()||{};queueUserRefresh(true)},e=>{
+      list.innerHTML='<div class="empty">Users load failed: '+esc(e&&e.message||err&&err.message||"Network / permission error")+'</div>';
+    });
   });
-  userRef.on("child_changed",onUserChanged,err=>console.warn("User update listener:",err&&err.message));
-  userRef.on("child_removed",onUserRemoved,err=>console.warn("User removal listener:",err&&err.message));
-  // An empty database emits no child_added event; clear any stale local cache in that case.
-  setTimeout(()=>{if(!usersHydrated){users={};usersInitialLoading=false;queueUserRefresh(true)}},1200);
 }
 const initial=n=>(String(n||"U").trim()[0]||"U").toUpperCase();
 function renderBlockedUserSections(){
