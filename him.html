@@ -1325,7 +1325,8 @@ bannerForm.onsubmit=async e=>{
   e.preventDefault();
   const btn=bannerSaveBtn||bannerForm.querySelector('button[type="submit"],button:not([type])');
   if(btn)btn.disabled=true;
-  if(bannerStatus)bannerStatus.textContent="Uploading image and saving banner…";\n  if(btn)btn.textContent="Uploading…";
+  if(bannerStatus)bannerStatus.textContent="Uploading image and saving banner…";
+  if(btn)btn.textContent="Uploading…";
   try{
     let url=$("bannerUrl").value.trim();
     const f=bannerFile.files&&bannerFile.files[0];
