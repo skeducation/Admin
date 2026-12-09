@@ -142,6 +142,33 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
+
+// Global fallback for the Admin login button. This is available before DOMContentLoaded,
+// so login remains clickable even if another page initializer fails.
+window.himAdminLogin = async function(){
+  const button=document.getElementById("adminLoginButton"), input=document.getElementById("apw");
+  if(window.__himAdminLoginBusy)return;
+  window.__himAdminLoginBusy=true;
+  if(button){button.disabled=true;button.textContent="Checking…";}
+  try{
+    const result=await apiPost("/api/login",{password:String(input&&input.value||"").trim()});
+    if(result.ok){
+      for(let i=0;typeof window.enterPanel!=="function"&&i<40;i++)await new Promise(resolve=>setTimeout(resolve,100));
+      if(typeof window.enterPanel!=="function")throw new Error("Admin panel startup did not initialize. Refresh and retry.");
+      await window.enterPanel(result.exp);
+      return;
+    }
+    const message=result.error==="bad"?"Wrong admin password":result.error==="locked"?"Too many attempts. Wait before retrying":result.error==="vpn_blocked"?"VPN/proxy access is blocked":result.error==="ip_blocked"||result.error==="ip_not_allowed"?"This network is not allowed":result.error==="bad_origin"?"Open the official Admin domain":result.error||("Login failed (HTTP "+(result.status||"network")+")");
+    if(typeof toast==="function")toast(message,"error",10000);else alert(message);
+  }catch(error){
+    console.error("Admin login fallback:",error);
+    const message=error&&error.message||"Admin login failed";
+    if(typeof toast==="function")toast(message,"error",10000);else alert(message);
+  }finally{
+    window.__himAdminLoginBusy=false;
+    if(button){button.disabled=false;button.textContent="Login";}
+  }
+};
 function authFailMsg(err){
   const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
   if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
