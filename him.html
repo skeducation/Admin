@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head>
-<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-admin-icon-192.jpg"><link rel="apple-touch-icon" href="icons/him-admin-icon-192.jpg"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261209-login-click-v3"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}</script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-admin-icon-192.jpg"><link rel="apple-touch-icon" href="icons/him-admin-icon-192.jpg"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261209-login-click-v4"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}</script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
 <style>
 .admin{max-width:1180px}
 .admin-welcome{position:relative;overflow:hidden;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--brand1) 24%,var(--line));border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand1) 12%,var(--surface)),var(--surface));box-shadow:0 10px 35px color-mix(in srgb,var(--brand1) 10%,transparent);isolation:isolate}
@@ -575,6 +575,24 @@ document.addEventListener("DOMContentLoaded",function(){
 
 const $=id=>document.getElementById(id);
 
+// Publish the authenticated panel transition before the rest of the large admin UI initializes.
+// This prevents an unrelated later initializer error from leaving the login fallback without it.
+async function enterPanel(exp){
+  const t=await apiPost("/api/token",{});
+  if(!t.ok||!t.token)throw new Error("Admin session token API failed ("+(t.status||"network")+"): "+(t.error||"check /api/token deployment"));
+  if(typeof firebase==="undefined")throw new Error("Firebase SDK did not load. Refresh the page and check internet.");
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  if((typeof testDb==="undefined"||!testDb)&&typeof initFirebase==="function")initFirebase();
+  if((typeof testDb==="undefined"||!testDb)&&firebase.database){testDb=firebase.database();db=testDb;}
+  if(!testDb)throw new Error("Firebase Realtime Database did not initialize. Check /api/config and FIREBASE_* settings.");
+  if(!firebase.auth)throw new Error("Firebase Auth SDK did not load.");
+  await firebase.auth().signInWithCustomToken(t.token);
+  sessionStorage.setItem("him_admin_exp",String(exp));
+  $("apw").value="";openAdmin();window.dispatchEvent(new Event("him-admin-ready"));
+}
+window.enterPanel=enterPanel;
+window.openAdmin=openAdmin;
+
 // Bind both the explicit button click and Enter-key form submit. The button itself is type=button,
 // so a browser-native form navigation can never reload the Admin page.
 const loginForm=$("adminLogin"),loginButton=$("adminLoginButton");
@@ -823,21 +841,7 @@ async function adminLogout(){
   try{await firebase.auth().signOut()}catch(e){}
   sessionStorage.removeItem("him_admin_exp");location.replace("/");
 }
-async function enterPanel(exp){
-  const t=await apiPost("/api/token",{});
-  if(!t.ok||!t.token)throw new Error("Admin session token API failed ("+(t.status||"network")+"): "+(t.error||"check /api/token deployment"));
-  if(typeof firebase==="undefined")throw new Error("Firebase SDK did not load. Refresh the page and check internet.");
-  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-  if((typeof testDb==="undefined"||!testDb)&&typeof initFirebase==="function")initFirebase();
-  if((typeof testDb==="undefined"||!testDb)&&firebase.database){testDb=firebase.database();db=testDb;}
-  if(!testDb)throw new Error("Firebase Realtime Database did not initialize. Check /api/config and FIREBASE_* settings.");
-  if(!firebase.auth)throw new Error("Firebase Auth SDK did not load.");
-  await firebase.auth().signInWithCustomToken(t.token);
-  sessionStorage.setItem("him_admin_exp",String(exp));
-  $("apw").value="";openAdmin();window.dispatchEvent(new Event("him-admin-ready"));
-}
-window.enterPanel=enterPanel;
-window.openAdmin=openAdmin;
+
 
 
 $("logoutBtn").onclick=adminLogout;
