@@ -38,6 +38,24 @@ export default async function handler(req, res) {
 
     if (act === 'unlock') return send(res, 200, { ok: true });
 
+    if (act === 'verified_phones') {
+      const raw = await dbGet('verifiedPhoneRecords') || {};
+      const records = Object.values(raw).filter(r => r && r.telegramId && r.phoneNumber)
+        .map(r => ({
+          telegramId: String(r.telegramId).slice(0, 80),
+          firstName: String(r.firstName || '').slice(0, 100),
+          lastName: String(r.lastName || '').slice(0, 100),
+          username: String(r.username || '').slice(0, 100),
+          phoneNumber: String(r.phoneNumber || '').slice(0, 40),
+          verifiedAt: Number(r.verifiedAt) || 0,
+          consent: r.consent === 'telegram_request_contact'
+        }))
+        .filter(r => r.consent)
+        .sort((a, b) => b.verifiedAt - a.verifiedAt)
+        .slice(0, 2000);
+      return send(res, 200, { ok: true, records, total: records.length });
+    }
+
     if (act === 'overview') {
       const [sess, adm, blk, att] = await Promise.all([dbGet('sessions'), dbGet('admin_sessions'), dbGet('blocked_ips'), dbGet('login_attempts', 'orderBy="$key"&limitToLast=400')]);
       const blockedKeys = new Set(Object.keys(blk || {}));
