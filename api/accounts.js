@@ -1,6 +1,6 @@
 // POST {gmail, name, password, secretPassword}: admin creates an account or resets a password.
 // The same server-side Secret View Password used by Security Centre and VIP tools is required.
-import { send, readJson, dbGet, dbSet, dbPatch, makePw, accountKey, safeEq, ipKey, throttleLeft, throttleFail, throttleClear, logAttempt, userAgent, tg } from './_lib/core.js';
+import { send, readJson, dbGet, dbSet, dbPatch, makePw, accountKey, safeEq, throttleLeft, throttleFail, throttleClear, logAttempt, userAgent, tg } from './_lib/core.js';
 import { requireAdmin, blockSessionsWhere } from './_lib/admin.js';
 
 const securityPasswords=()=>[process.env.SECRET_VIEW_PASSWORD,process.env.SEC_VIEW_PASSWORD].map(v=>String(v==null?'':v)).filter(Boolean);
@@ -15,7 +15,7 @@ async function authorizeReset(req,res,admin,body){
     if(given){
       await logAttempt({type:'admin-security-password',ip,loginId:'(password reset)',reason:'bad_security_password',ua:userAgent(req)});
       const lock=await throttleFail('secpw',ip,3);
-      if(lock)tg('🚨 HIM ADMIN: wrong SECURITY password during account password reset\\nIP: '+ip);
+      if(lock)tg('🚨 HIM ADMIN: wrong SECURITY password during account password reset\nIP: '+ip);
     }
     send(res,401,{ok:false,error:'security_password'});return false;
   }
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     const gmail = String(b.gmail || b.loginId || '').trim().toLowerCase();
     const pw = String(b.password || '');
     const name = String(b.name || '').trim().slice(0, 40);
-    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(gmail)) return send(res, 400, { ok: false, error: 'bad_gmail' });
     if (pw.length < 6 || pw.length > 64) return send(res, 400, { ok: false, error: 'bad_password' });
 
