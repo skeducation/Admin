@@ -247,12 +247,14 @@ async function write(b){
   await Promise.all(targets.map(async uid=>{
    const old=await dbGet('joinReminders/'+uid);
    const version=Math.max(0,Number(old?.version)||0)+1;
-   await dbSet('joinReminders/'+uid,{version,updatedAt:now,updatedBy:'admin'});
+   // Preserve the user's completed channel steps and previous dismissal.
+   // The higher version alone marks this as a fresh Admin-issued reminder.
+   await dbSet('joinReminders/'+uid,{...obj(old),version,updatedAt:now,updatedBy:'admin'});
   }));
-  // pushUserAlert expects an array of UIDs. Passing a single string is treated
-  // as an empty filter and can target the wrong token set.
+  // Push is best-effort; the versioned reminder also appears in-app on next
+  // open, and the User App polls for a new version while it remains open.
   const pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
-   'Please open HIM APPS and complete the Telegram, YouTube and WhatsApp community join reminder.',
+   'Admin sent a community reminder. Open HIM APPS to view and complete it.',
    'community','/apks.html?joinReminder=1');
   return{total:targets.length,pushQueued};
  }
