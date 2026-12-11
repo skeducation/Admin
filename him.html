@@ -2124,36 +2124,4 @@ $("secList").onclick=async e=>{
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("userProfileModal").hidden)closeUserProfile()});
 })();
 </script>
-<script>
-(function(){
-  function setupHimPwaInstall(){
-    let b=document.getElementById('himPwaInstallFloating');
-    if(!b){
-      b=document.createElement('button');
-      b.id='himPwaInstallFloating';
-      b.type='button';
-      b.textContent='⬇ Install Admin App';
-      b.setAttribute('aria-label','Install HIM Admin app');
-      b.style.cssText='position:fixed!important;right:16px!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;padding:13px 18px!important;border:0!important;border-radius:999px!important;background:#1769e0!important;color:#fff!important;font:700 14px/1.2 system-ui,sans-serif!important;box-shadow:0 5px 22px rgba(0,0,0,.28)!important;min-height:48px!important;max-width:calc(100vw - 32px)!important;cursor:pointer!important;';
-      document.body.appendChild(b);
-    }
-    let deferred=window.__himAdminInstallPrompt||null;
-    const standalone=()=>((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone);
-    if(standalone()){b.remove();return;}
-    b.hidden=false;
-    b.addEventListener('click',async function(){
-      if(deferred){
-        const event=deferred;deferred=null;window.__himAdminInstallPrompt=null;
-        try{await event.prompt();const choice=await event.userChoice;if(choice&&choice.outcome==='accepted')b.remove();}
-        catch(err){alert('Install prompt nahi khula. Chrome ke ⋮ menu se Install app / Add to Home screen chunein.');}
-      }else{
-        alert('Chrome ke ⋮ menu (upar right) ko kholein aur Install app ya Add to Home screen chunein. Agar option nahi dikhe to Chrome me isi page ko kholkar reload karein.');
-      }
-    },{once:false});
-    window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;window.__himAdminInstallPrompt=e;b.hidden=false;});
-    window.addEventListener('appinstalled',function(){b.remove();});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupHimPwaInstall);
-  else setupHimPwaInstall();
-})();
-</script></body></html>
+</body></html>
