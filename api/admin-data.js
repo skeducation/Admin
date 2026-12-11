@@ -241,7 +241,9 @@ async function write(b){
    targets=[target];
   }
   targets=targets.filter(uid=>ID_RE.test(uid));
-  if(!targets.length)return{total:0,pushQueued:false};
+  const excluded=new Set((Array.isArray(b.excludeUids)?b.excludeUids:[]).map(x=>clean(x,160)).filter(x=>ID_RE.test(x)));
+  if(all&&excluded.size)targets=targets.filter(uid=>!excluded.has(uid));
+  if(!targets.length)return{total:0,pushQueued:false,excluded:excluded.size};
   // Every new Admin reminder starts a fresh round: clear all previous
   // channel progress (including Telegram verification), but keep the old
   // dismissal marker so the new higher version reopens the gate.
@@ -261,7 +263,7 @@ async function write(b){
   const pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
    'Admin sent a community reminder. Open HIM APPS to view and complete it.',
    'community','/apks.html?joinReminder=1');
-  return{total:targets.length,pushQueued};
+  return{total:targets.length,pushQueued,excluded:excluded.size};
  }
  throw Error('unknown_action');
 }
