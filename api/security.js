@@ -50,7 +50,7 @@ export default async function handler(req, res) {
       // phone field after checking contact.user_id === sender ID, so it is safe
       // to backfill those explicitly shared contacts into the durable archive.
       for (const [id, u] of Object.entries(users || {})) {
-        if (!/^\\d+$/.test(String(id)) || !u || !u.phone || archive[id]) continue;
+        if (!/^\d+$/.test(String(id)) || !u || !u.phone || archive[id]) continue;
         const record = {
           telegramId: String(id),
           firstName: String(u.firstName || '').slice(0, 128),
