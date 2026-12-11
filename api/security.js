@@ -39,8 +39,32 @@ export default async function handler(req, res) {
     if (act === 'unlock') return send(res, 200, { ok: true });
 
     if (act === 'verified_phones') {
-      const raw = await dbGet('verifiedPhoneRecords') || {};
-      const records = Object.values(raw).filter(r => r && r.telegramId && r.phoneNumber)
+      const [raw, users] = await Promise.all([
+        dbGet('verifiedPhoneRecords'),
+        dbGet('users')
+      ]);
+      const archive = raw && typeof raw === 'object' ? { ...raw } : {};
+      let migrated = 0;
+      // Older bot builds stored a Telegram user's own shared contact on users/<id>
+      // before the separate archive was introduced. saveUser only writes this
+      // phone field after checking contact.user_id === sender ID, so it is safe
+      // to backfill those explicitly shared contacts into the durable archive.
+      for (const [id, u] of Object.entries(users || {})) {
+        if (!/^\\d+$/.test(String(id)) || !u || !u.phone || archive[id]) continue;
+        const record = {
+          telegramId: String(id),
+          firstName: String(u.firstName || '').slice(0, 128),
+          lastName: String(u.lastName || '').slice(0, 128),
+          username: String(u.username || '').slice(0, 64),
+          phoneNumber: String(u.phone).slice(0, 40),
+          verifiedAt: Number(u.lastSeenAt || u.firstSeenAt || 0),
+          consent: 'telegram_request_contact'
+        };
+        archive[id] = record;
+        await dbSet('verifiedPhoneRecords/' + id, record);
+        migrated++;
+      }
+      const records = Object.values(archive).filter(r => r && r.telegramId && r.phoneNumber)
         .map(r => ({
           telegramId: String(r.telegramId).slice(0, 80),
           firstName: String(r.firstName || '').slice(0, 100),
@@ -53,7 +77,7 @@ export default async function handler(req, res) {
         .filter(r => r.consent)
         .sort((a, b) => b.verifiedAt - a.verifiedAt)
         .slice(0, 2000);
-      return send(res, 200, { ok: true, records, total: records.length });
+      return send(res, 200, { ok: true, records, total: records.length, migrated });
     }
 
     if (act === 'overview') {
