@@ -1884,6 +1884,46 @@ async function secCall(action,extra){
   if(!r.ok)throw new Error(r.error==="own_ip"?"This is YOUR current IP — it cannot be blocked":(r.error||"Failed"));
   secBump();return r;
 }
+/* ---------- Secret View protected phone archive ---------- */
+let phoneSecret='',phoneRecords=[],phoneLockTimer=null;
+function lockPhoneRecords(){
+  phoneSecret='';phoneRecords=[];clearTimeout(phoneLockTimer);
+  const body=document.getElementById('verifiedPhoneBody'),lock=document.getElementById('verifiedPhoneLock');
+  if(body)body.style.display='none';if(lock)lock.style.display='block';
+  const pass=document.getElementById('verifiedPhoneSecret');if(pass)pass.value='';
+  const list=document.getElementById('verifiedPhoneList');if(list)list.innerHTML='';
+  const count=document.getElementById('verifiedPhoneCount');if(count)count.textContent='';
+}
+function phoneBump(){clearTimeout(phoneLockTimer);phoneLockTimer=setTimeout(lockPhoneRecords,5*60*1000)}
+function renderPhoneRecords(){
+  const q=String(document.getElementById('verifiedPhoneSearch').value||'').trim().toLowerCase();
+  const rows=phoneRecords.filter(r=>[r.firstName,r.lastName,r.username,r.phoneNumber,r.telegramId].join(' ').toLowerCase().includes(q));
+  document.getElementById('verifiedPhoneCount').textContent='('+phoneRecords.length+')';
+  document.getElementById('verifiedPhoneList').innerHTML=rows.length?rows.map(r=>{
+    const name=[r.firstName,r.lastName].filter(Boolean).join(' ')||'—';
+    const when=r.verifiedAt?new Date(r.verifiedAt).toLocaleString('en-IN'):'—';
+    return '<div class="admin-row page-card"><div class="meta"><b>'+esc(name)+'</b><small>'+(r.username?'@'+esc(r.username)+' · ':'')+'Telegram ID: '+esc(r.telegramId)+'</small><small>📱 '+esc(r.phoneNumber)+'</small><small>Shared: '+esc(when)+'</small></div></div>';
+  }).join(''):'<div class="empty">No matching verified phone records.</div>';
+}
+async function loadPhoneRecords(){
+  const r=await apiPost('/api/security',{action:'verified_phones',secPass:phoneSecret});
+  if(r.status===401&&r.error==='sec_password'){lockPhoneRecords();throw new Error('Wrong Secret View Password');}
+  if(r.status===401||r.status===403)throw new Error('Admin session expired. Please log in again.');
+  if(!r.ok)throw new Error(r.error||'Could not load phone records');
+  phoneRecords=Array.isArray(r.records)?r.records:[];
+  document.getElementById('verifiedPhoneLock').style.display='none';
+  document.getElementById('verifiedPhoneBody').style.display='block';
+  renderPhoneRecords();phoneBump();
+}
+document.getElementById('verifiedPhoneUnlockForm').onsubmit=async e=>{
+  e.preventDefault();const btn=document.getElementById('verifiedPhoneUnlockBtn');
+  btn.disabled=true;phoneSecret=document.getElementById('verifiedPhoneSecret').value;
+  try{await loadPhoneRecords();document.getElementById('verifiedPhoneSecret').value='';}
+  catch(err){toast(err.message,'error');if(err.message!=='Wrong Secret View Password')lockPhoneRecords();}
+  finally{btn.disabled=false;}
+};
+document.getElementById('verifiedPhoneSearch').addEventListener('input',()=>{renderPhoneRecords();phoneBump()});
+document.getElementById('verifiedPhoneLockBtn').onclick=lockPhoneRecords;
 function shortUa(u){u=String(u||"");const os=/Android/i.test(u)?"Android":/iPhone|iPad/i.test(u)?"iOS":/Windows/i.test(u)?"Windows":/Mac/i.test(u)?"Mac":/Linux/i.test(u)?"Linux":"?";const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Firefox/i.test(u)?"Firefox":/Chrome/i.test(u)?"Chrome":/Safari/i.test(u)?"Safari":"";return os+(br?" · "+br:"")}
 async function secLoad(){
   try{secData=await secCall("overview");secRender()}catch(e){if(e.message!=="session")toast(e.message,"error")}
