@@ -242,14 +242,19 @@ async function write(b){
   }
   targets=targets.filter(uid=>ID_RE.test(uid));
   if(!targets.length)return{total:0,pushQueued:false};
-  // Set the reminder version for every registered user first. This also
-  // ensures users without a registered push token see it the next time they open the app.
+  // Every new Admin reminder starts a fresh round: clear all previous
+  // channel progress (including Telegram verification), but keep the old
+  // dismissal marker so the new higher version reopens the gate.
   await Promise.all(targets.map(async uid=>{
    const old=await dbGet('joinReminders/'+uid);
    const version=Math.max(0,Number(old?.version)||0)+1;
-   // Preserve the user's completed channel steps and previous dismissal.
-   // The higher version alone marks this as a fresh Admin-issued reminder.
-   await dbSet('joinReminders/'+uid,{...obj(old),version,updatedAt:now,updatedBy:'admin'});
+   await dbSet('joinReminders/'+uid,{
+    version,
+    dismissedVersion:old?.dismissedVersion==null?null:Number(old.dismissedVersion)||0,
+    progress:{},
+    updatedAt:now,
+    updatedBy:'admin'
+   });
   }));
   // Push is best-effort; the versioned reminder also appears in-app on next
   // open, and the User App polls for a new version while it remains open.
