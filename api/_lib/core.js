@@ -109,15 +109,18 @@ export async function pushUserAlert(uids, title, body, eventType, url) {
     if(!entries.length)return false;
     const access=await accessToken();
     let sent=0;
-    await Promise.all(entries.slice(0,100).map(async([uid,key,v])=>{
-      const payload={message:{token:v.token,notification:{title:String(title).slice(0,80),body:String(body).slice(0,180)},data:{type:String(eventType||'chat'),url:String(url||'/chat.html')},webpush:{headers:{Urgency:'high'},notification:{icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3',tag:'him-user-'+String(eventType||'chat')}}}};
-      const rr=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      const jj=await rr.json().catch(()=>({}));
-      if(rr.ok)sent++;
-      else if(rr.status===404||rr.status===400){
-        if(/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(jj)))await dbDel('user_push_tokens/'+uid+'/'+key).catch(()=>{});
-      }
-    }));
+    for(let offset=0;offset<entries.length;offset+=100){
+      const batch=entries.slice(offset,offset+100);
+      await Promise.all(batch.map(async([uid,key,v])=>{
+        const payload={message:{token:v.token,notification:{title:String(title).slice(0,80),body:String(body).slice(0,180)},data:{type:String(eventType||'chat'),url:String(url||'/chat.html')},webpush:{headers:{Urgency:'high'},notification:{icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3',tag:'him-user-'+String(eventType||'chat')}}}};
+        const rr=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const jj=await rr.json().catch(()=>({}));
+        if(rr.ok)sent++;
+        else if(rr.status===404||rr.status===400){
+          if(/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(jj)))await dbDel('user_push_tokens/'+uid+'/'+key).catch(()=>{});
+        }
+      }));
+    }
     return sent>0;
   }catch(e){console.error('User push failed:',e&&e.message);return false;}
 }
