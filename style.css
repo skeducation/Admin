@@ -1409,3 +1409,12 @@ img[loading="lazy"]{contain-intrinsic-size:160px 160px}
     backdrop-filter:none!important;
   }
 }
+
+
+/* Restore the larger site tiles in Admin > All APKs. */
+#apkList .admin-row{width:100%;min-height:82px;padding:14px 16px;gap:14px}
+#apkList .mod-row{gap:14px}
+#apkList .mod-row img{width:60px;height:60px;border-radius:14px}
+#apkList .mod-row .meta b{font-size:15px}
+#apkList .mod-row .meta small{font-size:12px}
+@media(max-width:520px){#apkList .admin-row{min-height:78px;padding:12px 13px;gap:10px}#apkList .mod-row img{width:56px;height:56px}}
