@@ -2128,20 +2128,28 @@ $("secList").onclick=async e=>{
 (function(){
  const b=document.getElementById('pwaInstallBtn');if(!b)return;
  let deferred=window.__himAdminInstallPrompt||null;
- function show(){b.hidden=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!(navigator.standalone)||document.documentElement.classList.contains('pwa-installed')||!deferred;}
- window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;window.__himAdminInstallPrompt=e;b.hidden=false;});
+ b.hidden=false;
+ b.textContent='Install App';
+ b.setAttribute('aria-label','Install HIM Admin app');
+ window.addEventListener('beforeinstallprompt',function(e){
+   e.preventDefault();deferred=e;window.__himAdminInstallPrompt=e;b.hidden=false;
+ });
  window.addEventListener('appinstalled',function(){deferred=null;b.hidden=true;});
- if(deferred)b.hidden=false;
  b.addEventListener('click',async function(){
    if(deferred){
      const promptEvent=deferred;deferred=null;window.__himAdminInstallPrompt=null;
-     try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice&&choice.outcome==='accepted')b.hidden=true;else b.hidden=true;}
-     catch(e){alert('Install prompt open nahi hua. Chrome menu (⋮) se Install app ya Add to Home screen chunein.');}
+     try{
+       await promptEvent.prompt();
+       const choice=await promptEvent.userChoice;
+       if(choice&&choice.outcome==='accepted')b.hidden=true;
+     }catch(e){alert('Install prompt nahi khula. Chrome ke ⋮ menu se Install app / Add to Home screen chunein.');}
      return;
    }
-   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-   alert(isIOS?'Share button dabayein, phir Add to Home Screen chunein.':'Chrome ke ⋮ menu me Install app ya Add to Home screen chunein. Agar option nahi dikhe, page ko Chrome me kholkar dobara dekhein.');
+   const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+   if(standalone){b.hidden=true;return;}
+   alert('Chrome ke ⋮ menu (upar right) ko kholein aur Install app ya Add to Home screen chunein. Agar option nahi dikhe to isi page ko Chrome me kholein, phir page reload karein.');
  });
- show();
+ const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+ if(standalone)b.hidden=true;
 })();
 </script></body></html>
