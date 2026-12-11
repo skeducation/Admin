@@ -930,7 +930,7 @@ $("userSearch").oninput=debounce(()=>{usersPage=1;renderUsers()},120);
 $("joinReminderAll")?.addEventListener("click",async()=>{
  if(!await askConfirm("Send Join Reminder to all users?","Every registered user will receive a new community reminder."))return;
  const btn=$("joinReminderAll");btn.disabled=true;
- try{const r=await adminDataPost({action:"joinReminder",all:true});toast("Join reminders queued: "+(r.sent||0)+" / "+(r.total||0));}
+ try{const r=await adminDataPost({action:"joinReminder",all:true});toast("Join reminder activated for "+(r.total||0)+" users"+(r.pushQueued?" · push notifications sent":" · will appear when users next open HIM APP"));}
  catch(err){toast("Join reminder failed: "+err.message,"error")}
  finally{btn.disabled=false}
 });
@@ -943,7 +943,7 @@ $("users").onclick=async e=>{
   if(b.dataset.act==="msg"){setTab("chat");openChat(uid)}
   else if(b.dataset.act==="join-reminder"){
     b.disabled=true;
-    try{await adminDataPost({action:"joinReminder",uid});toast("Join reminder sent ✓")}
+    try{const r=await adminDataPost({action:"joinReminder",uid});toast("Join reminder activated"+(r.pushQueued?" · push sent":" · will appear when user next opens HIM APP"))}
     catch(err){toast("Join reminder failed: "+err.message,"error")}
     finally{b.disabled=false}
   }
