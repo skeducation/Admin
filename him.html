@@ -1,5 +1,8 @@
 <!doctype html><html lang="en"><head>
-<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-admin-icon-192.jpg"><link rel="apple-touch-icon" href="icons/him-admin-icon-192.jpg"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261209-login-click-v4"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}</script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-admin-icon-192.jpg"><link rel="apple-touch-icon" href="icons/him-admin-icon-192.jpg"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><script>
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__himAdminInstallPrompt=e;});
+window.addEventListener('appinstalled',function(){window.__himAdminInstallPrompt=null;document.documentElement.classList.add('pwa-installed');});
+</script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261209-login-click-v4"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}</script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
 <style>
 .admin{max-width:1180px}
 .admin-welcome{position:relative;overflow:hidden;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--brand1) 24%,var(--line));border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand1) 12%,var(--surface)),var(--surface));box-shadow:0 10px 35px color-mix(in srgb,var(--brand1) 10%,transparent);isolation:isolate}
@@ -314,7 +317,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 })();
 </script>
 <body><div class="admin">
-<header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"><svg class="svg-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="brand"><img src="icons/him-admin-icon-192.jpg" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-admin-icon-192.jpg'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='https://himapps000122.vercel.app/'" aria-label="Open User App">🏠</button></div></header>
+<header class="topbar"><button class="icon-btn adm-menu" id="admMenu" type="button" aria-label="Open menu"><svg class="svg-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="brand"><img src="icons/him-admin-icon-192.jpg" width="32" height="32" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-admin-icon-192.jpg'"><span id="admTitle">HIM APP · Admin</span></div><div style="display:flex;gap:8px"><button class="icon-btn" id="pwaInstallBtn" type="button" aria-label="Install Admin app" title="Install Admin app" hidden>⬇️</button><button class="icon-btn sk-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Theme"></button><button class="icon-btn" type="button" onclick="location.href='https://himapps000122.vercel.app/'" aria-label="Open User App">🏠</button></div></header>
 
 <div id="login" class="login-page" style="min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)"><div class="login-card"><img src="icons/him-admin-icon-192.jpg" alt=""><h1>Admin Panel</h1><p>Enter admin password</p><form id="adminLogin" autocomplete="off" novalidate><div class="field"><input id="apw" type="password" required placeholder="Admin password" autocomplete="current-password"></div><button class="primary" id="adminLoginButton" type="button" onclick="window.himAdminLogin&&window.himAdminLogin()">Login</button></form></div></div>
 <div id="panel" style="display:none">
@@ -2121,4 +2124,24 @@ $("secList").onclick=async e=>{
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("userProfileModal").hidden)closeUserProfile()});
 })();
 </script>
-</body></html>
+<script>
+(function(){
+ const b=document.getElementById('pwaInstallBtn');if(!b)return;
+ let deferred=window.__himAdminInstallPrompt||null;
+ function show(){b.hidden=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!(navigator.standalone)||document.documentElement.classList.contains('pwa-installed')||!deferred;}
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;window.__himAdminInstallPrompt=e;b.hidden=false;});
+ window.addEventListener('appinstalled',function(){deferred=null;b.hidden=true;});
+ if(deferred)b.hidden=false;
+ b.addEventListener('click',async function(){
+   if(deferred){
+     const promptEvent=deferred;deferred=null;window.__himAdminInstallPrompt=null;
+     try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice&&choice.outcome==='accepted')b.hidden=true;else b.hidden=true;}
+     catch(e){alert('Install prompt open nahi hua. Chrome menu (⋮) se Install app ya Add to Home screen chunein.');}
+     return;
+   }
+   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+   alert(isIOS?'Share button dabayein, phir Add to Home Screen chunein.':'Chrome ke ⋮ menu me Install app ya Add to Home screen chunein. Agar option nahi dikhe, page ko Chrome me kholkar dobara dekhein.');
+ });
+ show();
+})();
+</script></body></html>
