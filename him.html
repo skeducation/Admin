@@ -2172,6 +2172,17 @@ $("secList").onclick=async e=>{
     modal.hidden=true;modal.setAttribute("aria-hidden","true");
   }
   window.openUserProfile=openUserProfile;
+  // Capture the Details action before row-level or legacy handlers can swallow it.
+  document.addEventListener("click",function(e){
+    const button=e.target&&e.target.closest&&e.target.closest('#users button[data-act="details"]');
+    if(!button)return;
+    e.preventDefault();e.stopPropagation();
+    const row=button.closest(".admin-row[data-uid]");
+    const uid=row&&row.dataset.uid;
+    if(!uid)return;
+    if(typeof window.openUserProfile==="function")window.openUserProfile(uid);
+    else alert("User details page is not ready. Please refresh and try again.");
+  },true);
   function bindChatProfileButtons(){
     ["chatAv","chatProfileTrigger"].forEach(id=>{
       const el=$(id);if(!el||el.dataset.profileBound==="1")return;
