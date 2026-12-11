@@ -343,16 +343,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="page-card"><h2>Security status</h2><p class="sec-note" id="secStatus"></p></div>
 </div>
 
-  <div class="admin-section" id="sec-users">
-  <div class="page-card">
-    <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
-    <div class="toolbar" style="gap:8px;flex-wrap:wrap;margin:8px 0 12px">
-      <button type="button" class="mini primary" id="joinReminderAll">Send Reminder + Reset Progress for All Users</button><p style="width:100%;margin:0;color:var(--muted);font-size:12px">Har naya reminder bhejne par user ka progress 0 se reset hoga (0/3 ya 0/2). Telegram verification bhi dobara hogi.</p>
-      <button type="button" class="mini secondary" onclick="document.getElementById('accountBlockedCard').scrollIntoView({behavior:'smooth',block:'start'})">Account Blocked Users</button>
-    </div>
-    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
-    <div id="users" class="admin-list"><div class="skel"></div></div>
-  </div>
+<div class="admin-section" id="sec-phones">
   <div class="page-card" id="verifiedPhonesCard">
     <h2>📱 Verified Phone Numbers <span id="verifiedPhoneCount" style="color:var(--muted);font-weight:500"></span></h2>
     <p style="color:var(--muted);font-size:12px">Ye records Telegram bot par user ke apne account se Share My Phone Number dabane ke baad aate hain. Normal HIM APP account delete hone par bhi archive me rahenge. Access ke liye Secret View Password zaroori hai.</p>
@@ -367,7 +358,19 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
       <div id="verifiedPhoneList" class="admin-list"></div>
       <button type="button" class="mini secondary" id="verifiedPhoneLockBtn">Lock Records</button>
     </div>
+  </di
+</div>
+  <div class="admin-section" id="sec-users">
+  <div class="page-card">
+    <h2>Users <span id="usersCount" style="color:var(--muted);font-weight:500"></span></h2>
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap;margin:8px 0 12px">
+      <button type="button" class="mini primary" id="joinReminderAll">Send Reminder + Reset Progress for All Users</button><p style="width:100%;margin:0;color:var(--muted);font-size:12px">Har naya reminder bhejne par user ka progress 0 se reset hoga (0/3 ya 0/2). Telegram verification bhi dobara hogi.</p>
+      <button type="button" class="mini secondary" onclick="document.getElementById('accountBlockedCard').scrollIntoView({behavior:'smooth',block:'start'})">Account Blocked Users</button>
+    </div>
+    <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
+    <div id="users" class="admin-list"><div class="skel"></div></div>
   </div>
+v>
   </div>
   <div class="page-card" id="accountBlockedCard">
     <h2>🚫 Account Blocked Users <span id="accountBlockedCount" style="color:var(--muted);font-weight:500"></span></h2>
@@ -647,7 +650,7 @@ loginForm.addEventListener("submit",e=>{e.preventDefault();e.stopPropagation();r
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["phones","Verified Phones","phone"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},usersPage=1,usersStarted=false,groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
 let modData={apks:{}};
@@ -686,7 +689,7 @@ function debounce(fn,wait){
 function setTab(t){
   if(window._lazyLoad)_lazyLoad(t);
   admDrawer(false);$("admTitle").textContent=t==="dashboard"?"HIM APP · Admin":(TAB_NAME[t]||"Admin");
-  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","modapks","chat","group"].includes(t))));
+  document.querySelectorAll(".adm-bar button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t||(x.dataset.tab==="more"&&!["dashboard","users","phones","modapks","chat","group"].includes(t))));
   scrollTo(0,0);
   if(t==="dashboard")try{renderDash()}catch(e){}
   if(t==="users")try{renderUsers()}catch(e){}
