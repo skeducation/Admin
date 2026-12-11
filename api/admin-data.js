@@ -231,12 +231,30 @@ async function write(b){
  if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason:clean(m.reason,500)})]);return{}}
  if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title:clean(v.title,60),text:clean(v.text,160)});return{}}
  if(a==='joinReminder'){
-  const target=clean(b.uid,160),all=b.all===true,now=Date.now();let targets=[];
-  if(all){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);targets=[...new Set([...Object.keys(obj(users)),...Object.keys(obj(accounts))])];}
-  else {if(!target||!ID_RE.test(target))throw Error('bad_user_id');targets=[target];}
-  let sent=0;
-  for(const targetUid of targets){if(!ID_RE.test(targetUid))continue;const old=await dbGet('joinReminders/'+targetUid);const version=Math.max(0,Number(old?.version)||0)+1;await dbSet('joinReminders/'+targetUid,{version,updatedAt:now,updatedBy:'admin'});try{await pushUserAlert(targetUid,'HIM APPS Community Reminder','Please open HIM APPS and complete the Telegram, YouTube and WhatsApp community join reminder.','community','/apks.html?joinReminder='+version);sent++;}catch(e){console.error('Join reminder push failed:',targetUid,e&&e.message||e);}}
-  return{sent,total:targets.length};
+  const target=clean(b.uid,160),all=b.all===true,now=Date.now();
+  let targets=[];
+  if(all){
+   const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);
+   targets=[...new Set([...Object.keys(obj(users)),...Object.keys(obj(accounts))])];
+  }else{
+   if(!target||!ID_RE.test(target))throw Error('bad_user_id');
+   targets=[target];
+  }
+  targets=targets.filter(uid=>ID_RE.test(uid));
+  if(!targets.length)return{total:0,pushQueued:false};
+  // Set the reminder version for every registered user first. This also
+  // ensures users without a registered push token see it the next time they open the app.
+  await Promise.all(targets.map(async uid=>{
+   const old=await dbGet('joinReminders/'+uid);
+   const version=Math.max(0,Number(old?.version)||0)+1;
+   await dbSet('joinReminders/'+uid,{version,updatedAt:now,updatedBy:'admin'});
+  }));
+  // pushUserAlert expects an array of UIDs. Passing a single string is treated
+  // as an empty filter and can target the wrong token set.
+  const pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
+   'Please open HIM APPS and complete the Telegram, YouTube and WhatsApp community join reminder.',
+   'community','/apks.html?joinReminder=1');
+  return{total:targets.length,pushQueued};
  }
  throw Error('unknown_action');
 }
