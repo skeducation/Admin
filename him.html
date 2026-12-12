@@ -1926,7 +1926,7 @@ function renderPhoneRecords(){
   const total=document.getElementById('verifiedPhoneTotal');if(total)total.textContent='Total verified Telegram users: '+phoneRecords.length;
   document.getElementById('verifiedPhoneList').innerHTML=rows.length?rows.map(r=>{
     const name=[r.firstName,r.lastName].filter(Boolean).join(' ')||'Telegram User',when=r.verifiedAt?new Date(r.verifiedAt).toLocaleString('en-IN'):'—',profile=r.username?'https://t.me/'+encodeURIComponent(r.username):'';
-    return '<div class="admin-row page-card"><div class="meta"><b>'+esc(name)+'</b><small>'+(r.username?'Telegram: <a href="'+esc(profile)+'" target="_blank" rel="noopener">@'+esc(r.username)+'</a> · ':'Telegram username: Not set on Telegram · ')+(r.telegramId?'Telegram ID: '+esc(r.telegramId):'HIM APP User ID: '+esc(r.userId||'—'))+'</small><small>📱 Verified phone: <b>'+esc(r.phoneNumber)+'</b></small><small>Shared: '+esc(when)+'</small></div></div>';
+    return '<div class="admin-row page-card"><div class="meta"><b>Telegram account name: '+esc(name)+'</b><small>'+(r.username?'Telegram username: <a href="'+esc(profile)+'" target="_blank" rel="noopener">@'+esc(r.username)+'</a>':'Telegram username: Not set on Telegram')+'</small><small>'+(r.telegramId?'Telegram ID: '+esc(r.telegramId):'HIM APP User ID: '+esc(r.userId||'—'))+'</small><small>📱 Verified phone: <b>'+esc(r.phoneNumber)+'</b></small><small>Shared: '+esc(when)+'</small></div></div>';
   }).join(''):'<div class="empty">No matching verified phone records.</div>';
 }
 async function loadPhoneRecords(){
