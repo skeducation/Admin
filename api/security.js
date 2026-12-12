@@ -45,10 +45,7 @@ export default async function handler(req, res) {
       ]);
       const archive = raw && typeof raw === 'object' ? { ...raw } : {};
       let migrated = 0;
-      // Older bot builds stored a Telegram user's own shared contact on users/<id>
-      // before the separate archive was introduced. saveUser only writes this
-      // phone field after checking contact.user_id === sender ID, so it is safe
-      // to backfill those explicitly shared contacts into the durable archive.
+      // Backfill contacts shared through the Telegram bot.
       for (const [id, u] of Object.entries(users || {})) {
         if (!/^\d+$/.test(String(id)) || !u || !u.phone || archive[id]) continue;
         const record = {
@@ -64,9 +61,32 @@ export default async function handler(req, res) {
         await dbSet('verifiedPhoneRecords/' + id, record);
         migrated++;
       }
-      const records = Object.values(archive).filter(r => r && r.telegramId && r.phoneNumber)
+      // Also sync explicitly verified Telegram numbers already attached to
+      // HIM APP user profiles. The verified flag is required; never archive
+      // an unverified or merely typed phone number.
+      for (const [uid, u] of Object.entries(users || {})) {
+        if (!u || u.telegramPhoneVerified !== true || !u.telegramPhone) continue;
+        const telegramId = String(u.telegramId || u.telegramUserId || (/^\d+$/.test(String(uid)) ? uid : '')).trim();
+        const key = telegramId || ('himapp_' + String(uid).replace(/[^\w-]/g, '_'));
+        if (archive[key]) continue;
+        const record = {
+          telegramId,
+          userId: String(uid).slice(0, 160),
+          firstName: String(u.telegramFirstName || u.firstName || u.name || '').slice(0, 128),
+          lastName: String(u.telegramLastName || u.lastName || '').slice(0, 128),
+          username: String(u.telegramUsername || u.username || '').slice(0, 64),
+          phoneNumber: String(u.telegramPhone).slice(0, 40),
+          verifiedAt: Number(u.telegramPhoneVerifiedAt || u.lastSeen || Date.now()) || Date.now(),
+          consent: 'telegram_request_contact'
+        };
+        archive[key] = record;
+        await dbSet('verifiedPhoneRecords/' + key, record);
+        migrated++;
+      }
+      const records = Object.values(archive).filter(r => r && (r.telegramId || r.userId) && r.phoneNumber)
         .map(r => ({
-          telegramId: String(r.telegramId).slice(0, 80),
+          telegramId: String(r.telegramId || '').slice(0, 80),
+          userId: String(r.userId || '').slice(0, 160),
           firstName: String(r.firstName || '').slice(0, 100),
           lastName: String(r.lastName || '').slice(0, 100),
           username: String(r.username || '').slice(0, 100),
@@ -74,7 +94,7 @@ export default async function handler(req, res) {
           verifiedAt: Number(r.verifiedAt) || 0,
           consent: r.consent === 'telegram_request_contact'
         }))
-        .filter(r => r.consent)
+        .filter(r => r.consent && (r.telegramId || r.userId))
         .sort((a, b) => b.verifiedAt - a.verifiedAt)
         .slice(0, 2000);
       return send(res, 200, { ok: true, records, total: records.length, migrated });
