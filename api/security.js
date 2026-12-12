@@ -45,27 +45,16 @@ export default async function handler(req, res) {
       ]);
       const archive = raw && typeof raw === 'object' ? { ...raw } : {};
       let migrated = 0;
-      // Backfill contacts shared through the Telegram bot.
-      for (const [id, u] of Object.entries(users || {})) {
-        if (!/^\d+$/.test(String(id)) || !u || !u.phone || archive[id]) continue;
-        const record = {
-          telegramId: String(id),
-          firstName: String(u.firstName || '').slice(0, 128),
-          lastName: String(u.lastName || '').slice(0, 128),
-          username: String(u.username || '').slice(0, 64),
-          phoneNumber: String(u.phone).slice(0, 40),
-          verifiedAt: Number(u.lastSeenAt || u.firstSeenAt || 0),
-          consent: 'telegram_request_contact'
-        };
-        archive[id] = record;
-        await dbSet('verifiedPhoneRecords/' + id, record);
-        migrated++;
-      }
+      // Do not promote legacy users.phone values: only explicit, verified
+      // Telegram contact records may appear in this sensitive archive.
       // Also sync explicitly verified Telegram numbers already attached to
       // HIM APP user profiles. The verified flag is required; never archive
       // an unverified or merely typed phone number.
       for (const [uid, u] of Object.entries(users || {})) {
         if (!u || u.telegramPhoneVerified !== true || !u.telegramPhone) continue;
+        const digits = String(u.telegramPhone).replace(/\D/g, '');
+        const indianDigits = digits.startsWith('91') ? digits.slice(2) : '';
+        if (!/^[6-9]\d{9}$/.test(indianDigits)) continue;
         const telegramId = String(u.telegramId || u.telegramUserId || (/^\d+$/.test(String(uid)) ? uid : '')).trim();
         const key = telegramId || ('himapp_' + String(uid).replace(/[^\w-]/g, '_'));
         if (archive[key]) continue;
@@ -74,8 +63,8 @@ export default async function handler(req, res) {
           userId: String(uid).slice(0, 160),
           firstName: String(u.telegramFirstName || u.firstName || u.name || '').slice(0, 128),
           lastName: String(u.telegramLastName || u.lastName || '').slice(0, 128),
-          username: String(u.telegramUsername || u.username || '').slice(0, 64),
-          phoneNumber: String(u.telegramPhone).slice(0, 40),
+          username: String(u.telegramUsername || u.username || (users[telegramId] && users[telegramId].username) || '').replace(/^@/, '').slice(0, 64),
+          phoneNumber: '+91' + indianDigits,
           verifiedAt: Number(u.telegramPhoneVerifiedAt || u.lastSeen || Date.now()) || Date.now(),
           consent: 'telegram_request_contact'
         };
@@ -94,7 +83,11 @@ export default async function handler(req, res) {
           verifiedAt: Number(r.verifiedAt) || 0,
           consent: r.consent === 'telegram_request_contact'
         }))
-        .filter(r => r.consent && (r.telegramId || r.userId))
+        .filter(r => {
+          const digits = String(r.phoneNumber || '').replace(/\D/g, '');
+          const indian = digits.startsWith('91') ? digits.slice(2) : '';
+          return r.consent && (r.telegramId || r.userId) && /^[6-9]\d{9}$/.test(indian);
+        })
         .sort((a, b) => b.verifiedAt - a.verifiedAt)
         .slice(0, 2000);
       return send(res, 200, { ok: true, records, total: records.length, migrated });
