@@ -251,29 +251,32 @@ async function write(b){
    // Reject stale/incorrect row IDs instead of reporting a successful send.
    const [user,account]=await Promise.all([dbGet('users/'+target),dbGet('accounts/'+target)]);
    if(!user&&!account)throw Error('bad_user_id');
-   // A single-user reminder is written as a full-node PUT. This guarantees
-   // every old completion (including Telegram verification) is discarded.
-   const previous=obj(await dbGet('joinReminders/'+target));
-   const nextVersion=Math.max(0,Number(previous.version)||0)+1;
-   // Replace the round record completely: no legacy completion flags,
-   // Telegram verification, or previous progress can leak into this round.
-   await dbSet('joinReminders/'+target,{
-    version:nextVersion,progress:{},progressVersion:nextVersion,
-    dismissedVersion:null,updatedAt:now,updatedBy:'admin'
-   });
-  }else{
-   // Write each user's complete round record as a full-node replacement.
-   // This avoids partial/multi-location PATCH edge cases and guarantees the
-   // previous progress subtree is discarded for every included UID.
-   for(const uid of targets){
+  }
+  // Every target gets a complete replacement round. Bounded parallel batches
+  // prevent large broadcasts from timing out while avoiding partial old progress.
+  const updated=[];
+  const failed=[];
+  for(let offset=0;offset<targets.length;offset+=20){
+   const batch=targets.slice(offset,offset+20);
+   const results=await Promise.allSettled(batch.map(async uid=>{
     const previous=obj(await dbGet('joinReminders/'+uid));
     const nextVersion=Math.max(0,Number(previous.version)||0)+1;
     await dbSet('joinReminders/'+uid,{
      version:nextVersion,progress:{},progressVersion:nextVersion,
      dismissedVersion:null,updatedAt:now,updatedBy:'admin'
     });
-   }
+    return uid;
+   }));
+   results.forEach((result,index)=>{
+    if(result.status==='fulfilled')updated.push(result.value);
+    else failed.push(batch[index]);
+   });
   }
+  if(failed.length){
+   console.error('Community reminder write failures:',failed);
+   throw Error('reminder_write_failed');
+  }
+  targets.splice(0,targets.length,...updated);
   // Push is best-effort only. The persistent reminder index above is the
   // delivery source for online polling and for users who open the app later.
   let pushQueued=false,pushError='';
@@ -292,5 +295,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['reminder_write_failed','invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
