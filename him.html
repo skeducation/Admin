@@ -964,7 +964,7 @@ $("clearJoinReminderExclude")?.addEventListener("click",()=>{excludedJoinReminde
 $("joinReminderAll")?.addEventListener("click",async()=>{
  if(!await askConfirm("Send Join Reminder to all users?","Every registered user will receive a new community reminder."))return;
  const btn=$("joinReminderAll");btn.disabled=true;
- try{const excludeUids=[...excludedJoinReminderUids];const r=await adminDataPost({action:"joinReminder",all:true,excludeUids});toast("Join reminder activated for "+(r.total||0)+" users"+(excludeUids.length?" · "+excludeUids.length+" excluded":"")+(r.pushQueued?" · push notifications sent":" · will appear when users next open HIM APP"));}
+ try{const excludeUids=[...excludedJoinReminderUids];const r=await adminDataPost({action:"joinReminder",all:true,excludeUids});toast("Community reminder saved for "+(r.total||0)+" users"+((r.excluded||0)?" · "+r.excluded+" users excluded":"")+(r.pushQueued?" · push notifications sent":" · offline users will see it when they open HIM APP"));}
  catch(err){toast("Join reminder failed: "+err.message,"error")}
  finally{btn.disabled=false}
 });
