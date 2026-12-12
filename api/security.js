@@ -78,7 +78,7 @@ export default async function handler(req, res) {
           userId: String(r.userId || '').slice(0, 160),
           firstName: String(r.firstName || '').slice(0, 100),
           lastName: String(r.lastName || '').slice(0, 100),
-          username: String(r.username || '').slice(0, 100),
+          username: String(r.username || (r.telegramId && users[r.telegramId] && users[r.telegramId].username) || '').replace(/^@/, '').slice(0, 100),
           phoneNumber: String(r.phoneNumber || '').slice(0, 40),
           verifiedAt: Number(r.verifiedAt) || 0,
           consent: r.consent === 'telegram_request_contact'
