@@ -260,10 +260,13 @@ async function write(b){
   }));
   // Push is best-effort; the versioned reminder also appears in-app on next
   // open, and the User App polls for a new version while it remains open.
-  const pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
-   'Admin sent a community reminder. Open HIM APPS to view and complete it.',
-   'community','/apks.html?joinReminder=1');
-  return{total:targets.length,pushQueued,excluded:excluded.size};
+  let pushQueued=false,pushError='';
+  try{
+   pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
+    'Admin sent a community reminder. Open HIM APPS to view and complete it.',
+    'community','/apks.html?joinReminder=1');
+  }catch(e){pushError=String(e&&e.message||'push_failed').slice(0,180);console.error('Community reminder push failed:',pushError);}
+  return{total:targets.length,pushQueued,excluded:excluded.size,pushError};
  }
  throw Error('unknown_action');
 }
