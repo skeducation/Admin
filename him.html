@@ -1925,8 +1925,11 @@ function renderPhoneRecords(){
   document.getElementById('verifiedPhoneCount').textContent='('+phoneRecords.length+' total)';
   const total=document.getElementById('verifiedPhoneTotal');if(total)total.textContent='Total verified Telegram users: '+phoneRecords.length;
   document.getElementById('verifiedPhoneList').innerHTML=rows.length?rows.map(r=>{
-    const name=[r.firstName,r.lastName].filter(Boolean).join(' ')||'Telegram User',contactName=[r.contactFirstName,r.contactLastName].filter(Boolean).join(' ')||'Not provided',when=r.verifiedAt?new Date(r.verifiedAt).toLocaleString('en-IN'):'—',profile=r.username?'https://t.me/'+encodeURIComponent(r.username):'';
-    return '<div class="admin-row page-card"><div class="meta"><b>Shared contact name: '+esc(contactName)+'</b><small>Shared contact phone: <b>'+esc(r.contactPhoneNumber||r.phoneNumber||'—')+'</b></small><small>Contact Telegram ID: '+esc(r.contactUserId||'—')+'</small><small>Sender Telegram account name: '+esc(name)+'</small><small>'+(r.username?'Telegram username: <a href="'+esc(profile)+'" target="_blank" rel="noopener">@'+esc(r.username)+'</a>':'Telegram username: Not set on Telegram')+'</small><small>Sender Telegram ID: '+esc(r.telegramId||'—')+'</small>'+(r.contactVcard?'<small>Contact vCard: '+esc(r.contactVcard)+'</small>':'')+'<small>Verified phone: <b>'+esc(r.phoneNumber)+'</b></small><small>Shared: '+esc(when)+'</small></div></div>';
+    const telegramName=[r.firstName,r.lastName].filter(Boolean).join(' ').trim()||'Telegram name unavailable';
+    const appName=String(r.appUserName||r.userName||r.himAppName||'HIM APP User').trim();
+    const when=r.verifiedAt?new Date(r.verifiedAt).toLocaleString('en-IN'):'—';
+    const profile=r.username?'https://t.me/'+encodeURIComponent(r.username):'';
+    return '<div class="admin-row page-card"><div class="meta"><b style="display:block;font-size:1.05em;margin-bottom:8px">'+esc(appName)+'</b><small style="display:block;margin-top:6px">Telegram account name: <b>'+esc(telegramName)+'</b></small><small style="display:block;margin-top:6px">'+(r.username?'Telegram username: <a href="'+esc(profile)+'" target="_blank" rel="noopener">@'+esc(r.username)+'</a>':'Telegram username: Not set on Telegram')+'</small><small style="display:block;margin-top:6px">Telegram ID: '+esc(r.telegramId||'—')+'</small><small style="display:block;margin-top:6px">Shared contact phone: <b>'+esc(r.contactPhoneNumber||r.phoneNumber||'—')+'</b></small><small style="display:block;margin-top:6px">Verified phone: <b>'+esc(r.phoneNumber)+'</b></small><small style="display:block;margin-top:6px">Shared: '+esc(when)+'</small></div></div>';
   }).join(''):'<div class="empty">No matching verified phone records.</div>';
 }
 async function loadPhoneRecords(){
