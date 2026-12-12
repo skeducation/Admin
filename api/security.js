@@ -22,6 +22,13 @@ async function gate(req, res, ip, b) {
   }
   await throttleClear('secpw', ip); return true;
 }
+function normalizeIndianPhone(value) {
+  const raw = String(value || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (/^[6-9]\d{9}$/.test(digits)) return '+91' + digits;
+  if (/^91[6-9]\d{9}$/.test(digits)) return '+91' + digits.slice(2);
+  return raw.slice(0, 40);
+}
 async function blockIp(ip, reason) {
   await dbSet('blocked_ips/' + ipKey(ip), { ip, reason: String(reason || '').slice(0, 120), at: new Date().toISOString() });
   forgetIpCache();
@@ -88,11 +95,11 @@ export default async function handler(req, res) {
           lastName: String(r.lastName || '').slice(0, 100),
           contactFirstName: String(r.contactFirstName || '').slice(0, 128),
           contactLastName: String(r.contactLastName || '').slice(0, 128),
-          contactPhoneNumber: String(r.contactPhoneNumber || '').slice(0, 40),
+          contactPhoneNumber: normalizeIndianPhone(r.contactPhoneNumber),
           contactUserId: String(r.contactUserId || '').slice(0, 80),
           contactVcard: String(r.contactVcard || '').slice(0, 4096),
           username: String(r.username || (r.telegramId && users[r.telegramId] && users[r.telegramId].username) || '').replace(/^@/, '').slice(0, 100),
-          phoneNumber: String(r.phoneNumber || '').slice(0, 40),
+          phoneNumber: normalizeIndianPhone(r.phoneNumber),
           verifiedAt: Number(r.verifiedAt) || 0,
           consent: r.consent === 'telegram_request_contact'
         }))
