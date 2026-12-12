@@ -254,10 +254,11 @@ async function write(b){
    // every old completion (including Telegram verification) is discarded.
    const previous=obj(await dbGet('joinReminders/'+target));
    const nextVersion=Math.max(0,Number(previous.version)||0)+1;
+   // Replace the round record completely: no legacy completion flags,
+   // Telegram verification, or previous progress can leak into this round.
    await dbSet('joinReminders/'+target,{
-    ...previous,version:nextVersion,progress:null,progressVersion:nextVersion,
-    dismissedVersion:previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0,
-    updatedAt:now,updatedBy:'admin'
+    version:nextVersion,progress:{},progressVersion:nextVersion,
+    dismissedVersion:null,updatedAt:now,updatedBy:'admin'
    });
   }else{
    // Bulk send uses one multi-location PATCH for efficiency, with null explicitly
@@ -268,9 +269,9 @@ async function write(b){
     const previous=obj(current[uid]);
     const nextVersion=Math.max(0,Number(previous.version)||0)+1;
     patch[uid+'/version']=nextVersion;
-    patch[uid+'/progress']=null;
+    patch[uid+'/progress']={};
     patch[uid+'/progressVersion']=nextVersion;
-    patch[uid+'/dismissedVersion']=previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0;
+    patch[uid+'/dismissedVersion']=null;
     patch[uid+'/updatedAt']=now;
     patch[uid+'/updatedBy']='admin';
    }
