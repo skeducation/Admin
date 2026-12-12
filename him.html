@@ -650,7 +650,7 @@ loginForm.addEventListener("submit",e=>{e.preventDefault();e.stopPropagation();r
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["phones","Verified Phones","phone"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["phones","Verified Phones","smartphone"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},usersPage=1,usersStarted=false,groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 let excludedJoinReminderUids=new Set();
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
@@ -2151,16 +2151,8 @@ $("secList").onclick=async e=>{
     const skip=new Set(["days","password","passwordHash","salt","iter","algo","token","accessToken","refreshToken"]);
     try{
       const profile=profileRows(u,skip),role=groupRoles[uid]||"No tag";
-      let chat={};
-      if(testDb){
-        const snap=await Promise.race([
-          testDb.ref("chats/"+uid).once("value"),
-          new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),5000))
-        ]);
-        chat=snap.val()||{};
-      }
-      const msgCount=chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
-      const chatLast=chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
+      // Paint account details immediately. A slow/denied chat read must never
+      // prevent the Details page from opening or hide the user's profile data.
       body.innerHTML=
         '<div class="upm-section"><h3>👤 Profile & account details</h3><div class="upm-grid">'+
           '<div class="upm-item"><small>User ID</small><b>'+esc(uid)+'</b></div>'+
@@ -2169,12 +2161,30 @@ $("secList").onclick=async e=>{
           '<div class="upm-item"><small>Online</small><b>'+esc(u.online===true?"Yes":"No")+'</b></div>'+
           (profile||'<div class="upm-item"><small>Details</small><b>No profile fields found</b></div>')+
         '</div></div>'+
-        '<div class="upm-section"><h3>💬 Chat details</h3><div class="upm-grid">'+
-          '<div class="upm-item"><small>Total messages</small><b>'+esc(msgCount)+'</b></div>'+
-          '<div class="upm-item"><small>Last sender</small><b>'+esc(chat.last_sender||"—")+'</b></div>'+
-          '<div class="upm-item"><small>Last message</small><b>'+esc(chat.last_message||"—")+'</b></div>'+
-          '<div class="upm-item"><small>Last chat activity</small><b>'+esc(chatLast)+'</b></div>'+
-        '</div></div>';
+        '<div class="upm-section" id="upmChatSection"><h3>💬 Chat details</h3><div class="empty">Loading chat details…</div></div>';
+      try{
+        let chat={};
+        if(testDb){
+          const snap=await Promise.race([
+            testDb.ref("chats/"+uid).once("value"),
+            new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),5000))
+          ]);
+          chat=snap.val()||{};
+        }
+        const msgCount=chat.messages&&typeof chat.messages==="object"?Object.keys(chat.messages).length:0;
+        const chatLast=chat.last_timestamp?new Date(chat.last_timestamp).toLocaleString():"—";
+        const chatSection=$("upmChatSection");
+        if(chatSection)chatSection.innerHTML=
+          '<h3>💬 Chat details</h3><div class="upm-grid">'+
+            '<div class="upm-item"><small>Total messages</small><b>'+esc(msgCount)+'</b></div>'+
+            '<div class="upm-item"><small>Last sender</small><b>'+esc(chat.last_sender||"—")+'</b></div>'+
+            '<div class="upm-item"><small>Last message</small><b>'+esc(chat.last_message||"—")+'</b></div>'+
+            '<div class="upm-item"><small>Last chat activity</small><b>'+esc(chatLast)+'</b></div>'+
+          '</div>';
+      }catch(chatErr){
+        const chatSection=$("upmChatSection");
+        if(chatSection)chatSection.innerHTML='<h3>💬 Chat details</h3><div class="empty">Chat details unavailable: '+esc(chatErr&&chatErr.message||"connection error")+'</div>';
+      }
     }catch(err){
       body.innerHTML='<div class="empty">Profile details load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
     }
