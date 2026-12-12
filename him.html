@@ -1926,7 +1926,7 @@ function renderPhoneRecords(){
   document.getElementById('verifiedPhoneList').innerHTML=rows.length?rows.map(r=>{
     const name=[r.firstName,r.lastName].filter(Boolean).join(' ')||'—';
     const when=r.verifiedAt?new Date(r.verifiedAt).toLocaleString('en-IN'):'—';
-    return '<div class="admin-row page-card"><div class="meta"><b>'+esc(name)+'</b><small>'+(r.username?'@'+esc(r.username)+' · ':'')+'Telegram ID: '+esc(r.telegramId)+'</small><small>📱 '+esc(r.phoneNumber)+'</small><small>Shared: '+esc(when)+'</small></div></div>';
+    return '<div class="admin-row page-card"><div class="meta"><b>'+esc(name)+'</b><small>'+(r.username?'@'+esc(r.username)+' · ':'')+(r.telegramId?'Telegram ID: '+esc(r.telegramId):'HIM APP User ID: '+esc(r.userId||'—'))+'</small><small>📱 '+esc(r.phoneNumber)+'</small><small>Shared: '+esc(when)+'</small></div></div>';
   }).join(''):'<div class="empty">No matching verified phone records.</div>';
 }
 async function loadPhoneRecords(){
