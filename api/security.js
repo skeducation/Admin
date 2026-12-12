@@ -76,6 +76,14 @@ export default async function handler(req, res) {
         .map(r => ({
           telegramId: String(r.telegramId || '').slice(0, 80),
           userId: String(r.userId || '').slice(0, 160),
+          appUserName: (() => {
+            const uid = String(r.userId || '');
+            const tid = String(r.telegramId || '');
+            const appUser = (uid && users[uid]) || (tid && users[tid]) ||
+              Object.values(users || {}).find(u => u && String(u.telegramId || u.telegramUserId || u.telegram_id || '') === tid);
+            if (!appUser) return '';
+            return String(appUser.appUserName || appUser.himAppName || appUser.displayName || appUser.fullName || appUser.name || [appUser.firstName, appUser.lastName].filter(Boolean).join(' ') || '').trim().slice(0, 160);
+          })(),
           firstName: String(r.firstName || '').slice(0, 100),
           lastName: String(r.lastName || '').slice(0, 100),
           contactFirstName: String(r.contactFirstName || '').slice(0, 128),
