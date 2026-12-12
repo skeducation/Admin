@@ -256,7 +256,9 @@ async function write(b){
    const nextVersion=Math.max(0,Number(previous.version)||0)+1;
    // Explicit child paths force replacement of old progress for each new reminder.
    patch[uid+'/version']=nextVersion;
-   patch[uid+'/progress']={};
+   // null explicitly deletes the old progress subtree in Realtime Database.
+   // An empty object can be treated as an absent/no-op node by some update paths.
+   patch[uid+'/progress']=null;
    patch[uid+'/progressVersion']=nextVersion;
    patch[uid+'/dismissedVersion']=previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0;
    patch[uid+'/updatedAt']=now;
@@ -271,7 +273,7 @@ async function write(b){
     'Admin sent a community reminder. Open HIM APPS to view and complete it.',
     'community','/apks.html?joinReminder=1');
   }catch(e){pushError=String(e&&e.message||'push_failed').slice(0,180);console.error('Community reminder push failed:',pushError);}
-  return{total:targets.length,pushQueued,excluded:excludedTargets.length,excludedUids:excludedTargets,pushError};
+  return{total:targets.length,targetUids:targets,pushQueued,excluded:excludedTargets.length,excludedUids:excludedTargets,pushError};
  }
  throw Error('unknown_action');
 }
