@@ -235,6 +235,7 @@ async function write(b){
   let targets=[];
   if(all){
    const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);
+   // Include every registered account, even if its profile node is incomplete.
    targets=[...new Set([...Object.keys(obj(users)),...Object.keys(obj(accounts))])];
   }else{
    if(!target||!ID_RE.test(target))throw Error('bad_user_id');
@@ -242,31 +243,34 @@ async function write(b){
   }
   targets=targets.filter(uid=>ID_RE.test(uid));
   const excluded=new Set((Array.isArray(b.excludeUids)?b.excludeUids:[]).map(x=>clean(x,160)).filter(x=>ID_RE.test(x)));
+  const excludedTargets=all?targets.filter(uid=>excluded.has(uid)):[];
   if(all&&excluded.size)targets=targets.filter(uid=>!excluded.has(uid));
-  if(!targets.length)return{total:0,pushQueued:false,excluded:excluded.size};
-  // Every new Admin reminder starts a fresh round: clear all previous
-  // channel progress (including Telegram verification), but keep the old
-  // dismissal marker so the new higher version reopens the gate.
-  await Promise.all(targets.map(async uid=>{
-   const old=await dbGet('joinReminders/'+uid);
-   const version=Math.max(0,Number(old?.version)||0)+1;
-   await dbSet('joinReminders/'+uid,{
-    version,
-    dismissedVersion:old?.dismissedVersion==null?null:Number(old.dismissedVersion)||0,
+  if(!targets.length)return{total:0,pushQueued:false,excluded:excludedTargets.length,excludedUids:excludedTargets};
+  // Read the reminder index once, then write all target versions in one
+  // multi-location PATCH. This avoids hundreds of independent read/write
+  // requests and prevents a partial bulk send when one request times out.
+  const current=obj(await dbGet('joinReminders'));
+  const patch={};
+  for(const uid of targets){
+   const previous=obj(current[uid]);
+   patch[uid]={
+    version:Math.max(0,Number(previous.version)||0)+1,
+    dismissedVersion:previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0,
     progress:{},
     updatedAt:now,
     updatedBy:'admin'
-   });
-  }));
-  // Push is best-effort; the versioned reminder also appears in-app on next
-  // open, and the User App polls for a new version while it remains open.
+   };
+  }
+  await dbPatch('joinReminders',patch);
+  // Push is best-effort only. The persistent reminder index above is the
+  // delivery source for online polling and for users who open the app later.
   let pushQueued=false,pushError='';
   try{
    pushQueued=await pushUserAlert(targets,'HIM APPS Community Reminder',
     'Admin sent a community reminder. Open HIM APPS to view and complete it.',
     'community','/apks.html?joinReminder=1');
   }catch(e){pushError=String(e&&e.message||'push_failed').slice(0,180);console.error('Community reminder push failed:',pushError);}
-  return{total:targets.length,pushQueued,excluded:excluded.size,pushError};
+  return{total:targets.length,pushQueued,excluded:excludedTargets.length,excludedUids:excludedTargets,pushError};
  }
  throw Error('unknown_action');
 }
