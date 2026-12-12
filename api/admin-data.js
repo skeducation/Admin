@@ -243,8 +243,9 @@ async function write(b){
   }
   targets=targets.filter(uid=>ID_RE.test(uid));
   const excluded=new Set((Array.isArray(b.excludeUids)?b.excludeUids:[]).map(x=>clean(x,160)).filter(x=>ID_RE.test(x)));
-  const excludedTargets=all?targets.filter(uid=>excluded.has(uid)):[];
-  if(all&&excluded.size)targets=targets.filter(uid=>!excluded.has(uid));
+  const includeExcluded=all&&b.includeExcluded===true;
+  const excludedTargets=all&&!includeExcluded?targets.filter(uid=>excluded.has(uid)):[];
+  if(all&&excluded.size&&!includeExcluded)targets=targets.filter(uid=>!excluded.has(uid));
   if(!targets.length)return{total:0,pushQueued:false,excluded:excludedTargets.length,excludedUids:excludedTargets};
   if(!all){
    // Reject stale/incorrect row IDs instead of reporting a successful send.
