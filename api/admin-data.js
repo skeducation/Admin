@@ -246,25 +246,36 @@ async function write(b){
   const excludedTargets=all?targets.filter(uid=>excluded.has(uid)):[];
   if(all&&excluded.size)targets=targets.filter(uid=>!excluded.has(uid));
   if(!targets.length)return{total:0,pushQueued:false,excluded:excludedTargets.length,excludedUids:excludedTargets};
-  // Read the reminder index once, then write all target versions in one
-  // multi-location PATCH. This avoids hundreds of independent read/write
-  // requests and prevents a partial bulk send when one request times out.
-  const current=obj(await dbGet('joinReminders'));
-  const patch={};
-  for(const uid of targets){
-   const previous=obj(current[uid]);
+  if(!all){
+   // Reject stale/incorrect row IDs instead of reporting a successful send.
+   const [user,account]=await Promise.all([dbGet('users/'+target),dbGet('accounts/'+target)]);
+   if(!user&&!account)throw Error('bad_user_id');
+   // A single-user reminder is written as a full-node PUT. This guarantees
+   // every old completion (including Telegram verification) is discarded.
+   const previous=obj(await dbGet('joinReminders/'+target));
    const nextVersion=Math.max(0,Number(previous.version)||0)+1;
-   // Explicit child paths force replacement of old progress for each new reminder.
-   patch[uid+'/version']=nextVersion;
-   // null explicitly deletes the old progress subtree in Realtime Database.
-   // An empty object can be treated as an absent/no-op node by some update paths.
-   patch[uid+'/progress']=null;
-   patch[uid+'/progressVersion']=nextVersion;
-   patch[uid+'/dismissedVersion']=previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0;
-   patch[uid+'/updatedAt']=now;
-   patch[uid+'/updatedBy']='admin';
+   await dbSet('joinReminders/'+target,{
+    ...previous,version:nextVersion,progress:null,progressVersion:nextVersion,
+    dismissedVersion:previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0,
+    updatedAt:now,updatedBy:'admin'
+   });
+  }else{
+   // Bulk send uses one multi-location PATCH for efficiency, with null explicitly
+   // deleting each old progress subtree before the new version is exposed.
+   const current=obj(await dbGet('joinReminders'));
+   const patch={};
+   for(const uid of targets){
+    const previous=obj(current[uid]);
+    const nextVersion=Math.max(0,Number(previous.version)||0)+1;
+    patch[uid+'/version']=nextVersion;
+    patch[uid+'/progress']=null;
+    patch[uid+'/progressVersion']=nextVersion;
+    patch[uid+'/dismissedVersion']=previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0;
+    patch[uid+'/updatedAt']=now;
+    patch[uid+'/updatedBy']='admin';
+   }
+   await dbPatch('joinReminders',patch);
   }
-  await dbPatch('joinReminders',patch);
   // Push is best-effort only. The persistent reminder index above is the
   // delivery source for online polling and for users who open the app later.
   let pushQueued=false,pushError='';
