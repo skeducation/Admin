@@ -253,13 +253,14 @@ async function write(b){
   const patch={};
   for(const uid of targets){
    const previous=obj(current[uid]);
-   patch[uid]={
-    version:Math.max(0,Number(previous.version)||0)+1,
-    dismissedVersion:previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0,
-    progress:{},
-    updatedAt:now,
-    updatedBy:'admin'
-   };
+   const nextVersion=Math.max(0,Number(previous.version)||0)+1;
+   // Explicit child paths force replacement of old progress for each new reminder.
+   patch[uid+'/version']=nextVersion;
+   patch[uid+'/progress']={};
+   patch[uid+'/progressVersion']=nextVersion;
+   patch[uid+'/dismissedVersion']=previous.dismissedVersion==null?null:Number(previous.dismissedVersion)||0;
+   patch[uid+'/updatedAt']=now;
+   patch[uid+'/updatedBy']='admin';
   }
   await dbPatch('joinReminders',patch);
   // Push is best-effort only. The persistent reminder index above is the
