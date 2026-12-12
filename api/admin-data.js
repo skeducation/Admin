@@ -261,21 +261,17 @@ async function write(b){
     dismissedVersion:null,updatedAt:now,updatedBy:'admin'
    });
   }else{
-   // Bulk send uses one multi-location PATCH for efficiency, with null explicitly
-   // deleting each old progress subtree before the new version is exposed.
-   const current=obj(await dbGet('joinReminders'));
-   const patch={};
+   // Write each user's complete round record as a full-node replacement.
+   // This avoids partial/multi-location PATCH edge cases and guarantees the
+   // previous progress subtree is discarded for every included UID.
    for(const uid of targets){
-    const previous=obj(current[uid]);
+    const previous=obj(await dbGet('joinReminders/'+uid));
     const nextVersion=Math.max(0,Number(previous.version)||0)+1;
-    patch[uid+'/version']=nextVersion;
-    patch[uid+'/progress']={};
-    patch[uid+'/progressVersion']=nextVersion;
-    patch[uid+'/dismissedVersion']=null;
-    patch[uid+'/updatedAt']=now;
-    patch[uid+'/updatedBy']='admin';
+    await dbSet('joinReminders/'+uid,{
+     version:nextVersion,progress:{},progressVersion:nextVersion,
+     dismissedVersion:null,updatedAt:now,updatedBy:'admin'
+    });
    }
-   await dbPatch('joinReminders',patch);
   }
   // Push is best-effort only. The persistent reminder index above is the
   // delivery source for online polling and for users who open the app later.
