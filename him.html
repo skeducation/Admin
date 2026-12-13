@@ -450,7 +450,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
 <button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
-<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button><button class="mini secondary" id="apkShortAll" type="button">🔗 Generate Unique Links for All</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button><button class="mini secondary" id="apkShortAll" type="button">🔗 Generate Unique Links for All</button><button class="mini secondary" id="apkOriginalAll" type="button">🌐 Original URL for All</button><button class="mini secondary" id="apkUniqueAll" type="button">🔗 Unique URL for All</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
 </div>
 <div class="admin-section" id="sec-vip">
 <div class="page-card">
@@ -1625,6 +1625,34 @@ function modInit(node){
       }catch(err){console.error("Bulk unique links failed",err);toast("Could not generate unique links","error")}
       finally{btn.disabled=false}
     };
+    const setAllApkUrlMode=async(useOriginalUrl)=>{
+      const btn=$("apkOriginalAll" && useOriginalUrl ? "apkOriginalAll" : "apkUniqueAll");
+      const sites=Object.entries(modData.apks||{}).filter(([id,x])=>x&&typeof x==="object"&&x.name&&x.url);
+      if(!sites.length)return toast("No sites found","error");
+      const mode=useOriginalUrl?"Original URL":"Unique HIM URL";
+      if(!await askConfirm(mode+" for all sites?","This will change the URL mode for all "+sites.length+" sites. Existing original URLs will remain saved."))return;
+      btn.disabled=true;
+      const other=$(useOriginalUrl?"apkUniqueAll":"apkOriginalAll");if(other)other.disabled=true;
+      let updated=0,failed=0;
+      try{
+        for(const [id,x] of sites){
+          try{
+            if(!x.shortId){
+              const made=await adminDataPost({action:"apkShortLink",id});
+              x.shortId=made&&made.link&&made.link.shortId||x.shortId;
+            }
+            await adminDataPost({action:"apkUrlMode",id,useOriginalUrl});
+            x.useOriginalUrl=useOriginalUrl;
+            updated++;
+          }catch(err){failed++;console.error("URL mode update failed for site",id,err)}
+        }
+        try{localStorage.setItem("him_admin_mod_apks",JSON.stringify({t:Date.now(),data:modData.apks||{}}))}catch(e){}
+        modRender(node);
+        toast(failed?updated+" sites updated; "+failed+" failed":"URL mode changed for all "+updated+" sites ✓",failed?"error":"success");
+      }finally{btn.disabled=false;if(other)other.disabled=false}
+    };
+    $("apkOriginalAll").onclick=()=>setAllApkUrlMode(true);
+    $("apkUniqueAll").onclick=()=>setAllApkUrlMode(false);
     const refreshApkVipAll=()=>{
       const btn=$("apkVipAll"),items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
       const all=items.length>0&&items.every(x=>x.vipEnabled===true);
