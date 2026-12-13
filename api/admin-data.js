@@ -212,7 +212,7 @@ async function write(b){
   // so stale/empty form state can never turn the bulk action into bad_id.
   if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k+'/vipEnabled']=enabled});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
   if(id&&!ID_RE.test(id))throw Error('bad_id');
-  if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});return{id:r&&r.name}}return{}}
+  if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushUserAlert([],'New Batch Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
   if(a==='apkDelete'){await dbDel('apks/'+id);return{}}
@@ -229,10 +229,10 @@ async function write(b){
   if(a==='chatDelete'){await dbDel(base);return{}}
   if(a==='chatDeleteMessage'){const key=clean(b.key,120);if(!ID_RE.test(key))throw Error('bad_message_id');await dbDel(base+'/messages/'+key);const ms=obj(await dbGet(base+'/messages'));const rows=Object.entries(ms).sort((x,y)=>String(x[1]?.timestamp||'').localeCompare(String(y[1]?.timestamp||'')));const last=rows.length?rows[rows.length-1][1]:null;await dbPatch(base,{last_message:last?.text||'',last_sender:last?.sender||'',last_timestamp:last?.timestamp||''});return{}}
  }
- if(a==='bannerSave'){const x=obj(b.item);if(!https(x.image))throw Error('invalid_image_url');const r=await dbPush('banners',{image:x.image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),createdAt:new Date().toISOString()});return{id:r&&r.name}}
+ if(a==='bannerSave'){const x=obj(b.item);if(!https(x.image))throw Error('invalid_image_url');const r=await dbPush('banners',{image:x.image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),createdAt:new Date().toISOString()});void pushUserAlert([],'HIM APPS Update',clean(x.title||x.subtitle||'A new update is available.',160),'notice','/apks.html');return{id:r&&r.name}}
  if(a==='bannerDelete'){if(!id||!ID_RE.test(id))throw Error('bad_id');await dbDel('banners/'+id);return{}}
- if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason:clean(m.reason,500)})]);return{}}
- if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title:clean(v.title,60),text:clean(v.text,160)});return{}}
+ if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048),reason=clean(m.reason,500);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason})]);if(m.enabled===true&&reason)void pushUserAlert([],'HIM APPS Notice',reason,'notice','/apks.html');return{}}
+ if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048),title=clean(v.title,60),message=clean(v.text,160);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title,text:message});if(v.enabled!==false&&message)void pushUserAlert([],'HIM APPS Community Update',message,'community','/apks.html');return{}}
  if(a==='joinReminder'){
   const target=clean(b.uid,160),all=b.all===true,now=Date.now();
   let targets=[];
