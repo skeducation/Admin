@@ -148,6 +148,7 @@ async function write(b){
   const lifetime=plan.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Number(plan.validityDays)||1)),validUntil=lifetime?0:now+validityDays*86400000;
   await dbSet('vipCodes/'+hash,{subscriptionId:req.planId,planName:clean(plan.name,80),price:Number(plan.price)||0,scope,apkId,validUntil,lifetime,validityDays,maxUsers,redemptionCount:0,platform,maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused',paymentRequestId:requestId});
   await dbPatch('vipPaymentRequests/'+requestId,{status:'approved',reviewedAt:new Date(now).toISOString(),keyId:hash});
+  void pushUserAlert(String(req.userId||''),'VIP Payment Approved','Your VIP payment is approved. Open HIM APPS to view your VIP key.','vip','/vip-access.html');
   return{key:plain,validUntil,lifetime,maxUsers,platform,scope,apkId,planName:clean(plan.name,80)};
  }
 
