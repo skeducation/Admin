@@ -260,7 +260,9 @@ async function write(b){
    const batch=targets.slice(offset,offset+20);
    const results=await Promise.allSettled(batch.map(async uid=>{
     const previous=obj(await dbGet('joinReminders/'+uid));
-    const nextVersion=Math.max(0,Number(previous.version)||0)+1;
+    // Use a wall-clock round number so every send is unmistakably newer,
+    // even if an earlier send was retried or two admin requests overlap.
+    const nextVersion=Math.max(now,Math.max(0,Number(previous.version)||0)+1);
     await dbSet('joinReminders/'+uid,{
      version:nextVersion,progress:{},progressVersion:nextVersion,
      dismissedVersion:null,updatedAt:now,updatedBy:'admin'
