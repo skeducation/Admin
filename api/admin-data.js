@@ -223,7 +223,7 @@ async function write(b){
     const existing=await dbGet('siteShortLinks/'+shortId);
     if(!existing)await dbSet('siteShortLinks/'+shortId,{siteId,active:true,createdAt:new Date().toISOString()});
    }
-   return{siteId,name:item.name,shortId,url:'https://himapps000122.vercel.app/go/'+shortId};
+   return{siteId,name:item.name,shortId,url:'https://himapps000122.vercel.app/app/'+shortId};
   };
   if(a==='apkShortLink'){
    if(!ID_RE.test(id))throw Error('bad_id');
