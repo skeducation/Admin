@@ -35,7 +35,7 @@ async function accessToken() {
   const sa = serviceAccount(), now = Math.floor(Date.now() / 1000);
   const jwt = signJwt({
     iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+    scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/firebase.messaging',
     aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600
   }, sa.private_key);
   const r = await fetch('https://oauth2.googleapis.com/token', {
@@ -112,7 +112,7 @@ export async function pushUserAlert(uids, title, body, eventType, url) {
     for(let offset=0;offset<entries.length;offset+=100){
       const batch=entries.slice(offset,offset+100);
       await Promise.all(batch.map(async([uid,key,v])=>{
-        const payload={message:{token:v.token,notification:{title:String(title).slice(0,80),body:String(body).slice(0,180)},data:{type:String(eventType||'chat'),url:String(url||'/chat.html')},webpush:{headers:{Urgency:'high'},notification:{icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3',tag:'him-user-'+String(eventType||'chat')}}}};
+        const payload={message:{token:v.token,notification:{title:String(title).slice(0,80),body:String(body).slice(0,180)},android:{priority:'HIGH',notification:{channelId:'him_app_alerts',icon:'him_app_icon',sound:'default'}},data:{type:String(eventType||'chat'),url:String(url||'/chat.html')},webpush:{headers:{Urgency:'high'},notification:{icon:'/icons/him-apps-bear.svg?v=3',badge:'/icons/him-apps-bear.svg?v=3',tag:'him-user-'+String(eventType||'chat')}}}};
         const rr=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const jj=await rr.json().catch(()=>({}));
         if(rr.ok)sent++;
