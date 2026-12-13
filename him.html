@@ -1626,34 +1626,24 @@ function modInit(node){
       finally{btn.disabled=false}
     };
     const setAllApkUrlMode=async(useOriginalUrl)=>{
-      const btn=$("apkOriginalAll" && useOriginalUrl ? "apkOriginalAll" : "apkUniqueAll");
-      const sites=Object.entries(modData.apks||{}).filter(([id,x])=>x&&typeof x==="object"&&x.name&&x.url);
+      const btn=$(useOriginalUrl?"apkOriginalAll":"apkUniqueAll");
+      const other=$(useOriginalUrl?"apkUniqueAll":"apkOriginalAll");
+      const sites=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name&&x.url);
       if(!sites.length)return toast("No sites found","error");
       const mode=useOriginalUrl?"Original URL":"Unique HIM URL";
-      if(!await askConfirm(mode+" for all sites?","This will change the URL mode for all "+sites.length+" sites. Existing original URLs will remain saved."))return;
-      btn.disabled=true;
-      const other=$(useOriginalUrl?"apkUniqueAll":"apkOriginalAll");if(other)other.disabled=true;
-      let updated=0,failed=0;
+      if(!await askConfirm(mode+" for all sites?","This will set "+mode+" for all "+sites.length+" sites. Original URLs remain saved."))return;
+      btn.disabled=true;if(other)other.disabled=true;
       try{
-        for(const [id,x] of sites){
-          try{
-            if(!x.shortId){
-              const made=await adminDataPost({action:"apkShortLink",id});
-              x.shortId=made&&made.link&&made.link.shortId||x.shortId;
-            }
-            await adminDataPost({action:"apkUrlMode",id,useOriginalUrl});
-            x.useOriginalUrl=useOriginalUrl;
-            updated++;
-          }catch(err){failed++;console.error("URL mode update failed for site",id,err)}
-        }
+        const result=await adminDataPost({action:"apkBulkUrlMode",useOriginalUrl});
+        Object.values(modData.apks||{}).forEach(x=>{if(x&&typeof x==="object"&&x.name)x.useOriginalUrl=useOriginalUrl});
         try{localStorage.setItem("him_admin_mod_apks",JSON.stringify({t:Date.now(),data:modData.apks||{}}))}catch(e){}
         modRender(node);
-        toast(failed?updated+" sites updated; "+failed+" failed":"URL mode changed for all "+updated+" sites ✓",failed?"error":"success");
-      }finally{btn.disabled=false;if(other)other.disabled=false}
+        toast((result.updated||0)+" of "+(result.total||sites.length)+" sites updated to "+mode+" ✓");
+      }catch(err){console.error("Bulk URL mode update failed",err);toast("Could not update URL mode for all sites","error")}
+      finally{btn.disabled=false;if(other)other.disabled=false}
     };
     $("apkOriginalAll").onclick=()=>setAllApkUrlMode(true);
-    $("apkUniqueAll").onclick=()=>setAllApkUrlMode(false);
-    const refreshApkVipAll=()=>{
+    $("apkUniqueAll").onclick=()=>setAllApkUrlMode(false);    const refreshApkVipAll=()=>{
       const btn=$("apkVipAll"),items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
       const all=items.length>0&&items.every(x=>x.vipEnabled===true);
       btn.textContent=all?"👑 VIP Enabled for All Sites":"👑 Add VIP to All Sites";
