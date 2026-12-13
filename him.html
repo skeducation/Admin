@@ -450,7 +450,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
 <button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
-<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button><button class="mini secondary" id="apkShortAll" type="button">🔗 Generate Unique Links for All</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
 </div>
 <div class="admin-section" id="sec-vip">
 <div class="page-card">
@@ -1589,7 +1589,7 @@ function modRender(node){
   $(p+"Count").textContent="("+rows.length+")";
   $(p+"List").innerHTML=rows.map(([id,x])=>{
     const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.vipEnabled?"👑 VIP":""].filter(Boolean).join(" · ");
-    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small></div></div><div class="mini-actions"><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small>${x.shortId?`<small style="color:var(--brand,#16a34a);overflow-wrap:anywhere">HIM Link: https://himapps000122.vercel.app/go/${esc(x.shortId)}</small>`:""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="short" title="Generate / copy unique HIM link">🔗</button><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
   }).join("")||'<div class="empty">Nothing added yet</div>';
   if(node==="apks"&&$("apkVipAll")){
     const items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
@@ -1613,6 +1613,18 @@ function modInit(node){
   g("Cancel").onclick=()=>modReset(node);
   g("Search").oninput=()=>modRender(node);
   if(node==="apks"){
+    $("apkShortAll").onclick=async()=>{
+      const btn=$("apkShortAll");
+      if(!await askConfirm("Generate unique HIM links for all sites?","Each active site URL will get a unique HIM APPS link. Existing IDs will be kept."))return;
+      btn.disabled=true;
+      try{
+        const result=await adminDataPost({action:"apkShortLinksBulk"});
+        (result.links||[]).forEach(link=>{if(modData.apks&&modData.apks[link.siteId])modData.apks[link.siteId].shortId=link.shortId});
+        modRender(node);
+        toast((result.created||0)+" unique site links ready ✓");
+      }catch(err){console.error("Bulk unique links failed",err);toast("Could not generate unique links","error")}
+      finally{btn.disabled=false}
+    };
     const refreshApkVipAll=()=>{
       const btn=$("apkVipAll"),items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
       const all=items.length>0&&items.every(x=>x.vipEnabled===true);
@@ -1663,6 +1675,14 @@ function modInit(node){
     const b=e.target.closest("[data-act]");if(!b)return;
     const id=b.closest("[data-id]").dataset.id,x=modData[node][id]||{};
     try{
+      if(b.dataset.act==="short"){
+        const result=await adminDataPost({action:"apkShortLink",id});
+        x.shortId=result.link.shortId;
+        modRender(node);
+        try{await navigator.clipboard.writeText(result.link.url);toast("Unique HIM link copied ✓")}
+        catch(e){toast("Unique link ready: "+result.link.url)}
+        return;
+      }
       if(b.dataset.act==="edit"){
         modEdit[node]=id;g("Name").value=x.name||"";g("Url").value=x.url||"";g("About").value=x.about||"";
         g("Img").value=x[c.img]||"";g("Prev").src=safeUrl(x[c.img])||APP_LOGO;g("Pin").checked=!!x.pin;g("Vip").checked=x.vipEnabled===true;if(node==="apks"){$("apkHot").checked=x.hot===true;$("apkPremium").checked=x.premium===true;}
