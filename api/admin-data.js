@@ -208,6 +208,36 @@ async function write(b){
   void pushUserAlert(uid,'VIP Access Revoked','Your VIP access has been revoked by Admin.','vip','/profile.html');
   return{};
  }
+ if(a==='apkShortLink'||a==='apkShortLinksBulk'){
+  const apks=obj(await dbGet('apks'));
+  const makeId=()=>crypto.randomBytes(9).toString('hex');
+  const createFor=async(siteId,item)=>{
+   if(!item||typeof item!=='object'||!item.name||!https(item.url))return null;
+   let shortId=clean(item.shortId,40);
+   if(!/^[a-f0-9]{18}$/.test(shortId)){
+    do{shortId=makeId()}while(await dbGet('siteShortLinks/'+shortId));
+    await dbSet('apks/'+siteId+'/shortId',shortId);
+    await dbSet('siteShortLinks/'+shortId,{siteId,active:true,createdAt:new Date().toISOString()});
+    item.shortId=shortId;
+   }else{
+    const existing=await dbGet('siteShortLinks/'+shortId);
+    if(!existing)await dbSet('siteShortLinks/'+shortId,{siteId,active:true,createdAt:new Date().toISOString()});
+   }
+   return{siteId,name:item.name,shortId,url:'https://himapps000122.vercel.app/go/'+shortId};
+  };
+  if(a==='apkShortLink'){
+   if(!ID_RE.test(id))throw Error('bad_id');
+   const item=apks[id];if(!item)throw Error('not_found');
+   const link=await createFor(id,item);if(!link)throw Error('invalid_apk');
+   return{link};
+  }
+  const links=[];
+  for(const [siteId,item] of Object.entries(apks)){
+   if(!ID_RE.test(siteId))continue;
+   const link=await createFor(siteId,item);if(link)links.push(link);
+  }
+  return{created:links.length,total:Object.keys(apks).filter(k=>apks[k]&&apks[k].name).length,links};
+ }
  if(a.startsWith('apk')){
   // Bulk VIP does not use a single APK id. Handle it before any id validation
   // so stale/empty form state can never turn the bulk action into bad_id.
@@ -216,7 +246,7 @@ async function write(b){
   if(a==='apkSave'){const x=obj(b.item);if(!clean(x.name,80)||!https(x.url))throw Error('invalid_apk');if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushUserAlert([],'New Batch Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
-  if(a==='apkDelete'){await dbDel('apks/'+id);return{}}
+  if(a==='apkDelete'){const item=await dbGet('apks/'+id);if(item&&item.shortId)await dbDel('siteShortLinks/'+clean(item.shortId,40));await dbDel('apks/'+id);return{}}
  }
  if(a==='userBlock'||a==='userDelete'){
   if(!uid||!ID_RE.test(uid))throw Error('bad_user_id');
