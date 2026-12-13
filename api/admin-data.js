@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
+// Firebase Realtime Database keys may contain dots and other ordinary characters;
+// only Firebase-forbidden path characters/control bytes must be rejected for user IDs.
+const USER_KEY_RE=/^[^.#$\[\]\/\u0000-\u001F\u007F]{1,128}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
@@ -238,11 +241,11 @@ async function write(b){
    // Include every registered account, even if its profile node is incomplete.
    targets=[...new Set([...Object.keys(obj(users)),...Object.keys(obj(accounts))])];
   }else{
-   if(!target||!ID_RE.test(target))throw Error('bad_user_id');
+   if(!target||!USER_KEY_RE.test(target))throw Error('bad_user_id');
    targets=[target];
   }
-  targets=targets.filter(uid=>ID_RE.test(uid));
-  const excluded=new Set((Array.isArray(b.excludeUids)?b.excludeUids:[]).map(x=>clean(x,160)).filter(x=>ID_RE.test(x)));
+  targets=targets.filter(uid=>USER_KEY_RE.test(uid));
+  const excluded=new Set((Array.isArray(b.excludeUids)?b.excludeUids:[]).map(x=>clean(x,160)).filter(x=>USER_KEY_RE.test(x)));
   const includeExcluded=all&&b.includeExcluded===true;
   const excludedTargets=all&&!includeExcluded?targets.filter(uid=>excluded.has(uid)):[];
   if(all&&excluded.size&&!includeExcluded)targets=targets.filter(uid=>!excluded.has(uid));
