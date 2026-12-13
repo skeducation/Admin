@@ -238,6 +238,19 @@ async function write(b){
   }
   return{created:links.length,total:Object.keys(apks).filter(k=>apks[k]&&apks[k].name).length,links};
  }
+ if(a==='apkBulkUrlMode'){
+  const useOriginalUrl=b.useOriginalUrl===true;
+  const apks=obj(await dbGet('apks'));
+  const ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object'&&apks[k].name&&https(apks[k].url));
+  if(!ids.length)return{updated:0,total:0,useOriginalUrl};
+  const targets=ids.filter(k=>apks[k].useOriginalUrl!==useOriginalUrl);
+  if(targets.length){
+   const patch={};
+   targets.forEach(k=>{patch[k+'/useOriginalUrl']=useOriginalUrl});
+   await dbPatch('apks',patch);
+  }
+  return{updated:targets.length,total:ids.length,useOriginalUrl};
+ }
  if(a.startsWith('apk')){
   // Bulk VIP does not use a single APK id. Handle it before any id validation
   // so stale/empty form state can never turn the bulk action into bad_id.
