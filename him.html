@@ -1589,7 +1589,7 @@ function modRender(node){
   $(p+"Count").textContent="("+rows.length+")";
   $(p+"List").innerHTML=rows.map(([id,x])=>{
     const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.vipEnabled?"👑 VIP":""].filter(Boolean).join(" · ");
-    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small>${x.shortId?`<small style="color:var(--brand,#16a34a);overflow-wrap:anywhere">HIM Link: https://himapps000122.vercel.app/app/${esc(x.shortId)}</small>`:""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="short" title="Generate / copy unique HIM link">🔗</button><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small>${x.shortId?`<small style="color:var(--brand,#16a34a);overflow-wrap:anywhere">HIM Link: https://himapps000122.vercel.app/app/${esc(x.shortId)}</small>`:""}${x.shortId?`<small style="color:${x.useOriginalUrl?"#d97706":"#16a34a"}">${x.useOriginalUrl?"Using Original URL":"Using Unique HIM URL"}</small>`:""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="urlmode" title="${x.useOriginalUrl?"Switch to Unique URL":"Keep Original URL"}">${x.useOriginalUrl?"🌐 Original":"🔗 Unique"}</button><button class="mini secondary" data-act="short" title="Generate / copy unique HIM link">🔗</button><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
   }).join("")||'<div class="empty">Nothing added yet</div>';
   if(node==="apks"&&$("apkVipAll")){
     const items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
@@ -1675,6 +1675,18 @@ function modInit(node){
     const b=e.target.closest("[data-act]");if(!b)return;
     const id=b.closest("[data-id]").dataset.id,x=modData[node][id]||{};
     try{
+      if(b.dataset.act==="urlmode"){
+        if(!x.shortId&&!x.useOriginalUrl){
+          const result=await adminDataPost({action:"apkShortLink",id});
+          x.shortId=result.link.shortId;
+        }
+        const useOriginalUrl=x.useOriginalUrl!==true;
+        await adminDataPost({action:"apkUrlMode",id,useOriginalUrl});
+        x.useOriginalUrl=useOriginalUrl;
+        modRender(node);
+        toast(useOriginalUrl?"Original URL enabled for this site ✓":"Unique HIM URL enabled for this site ✓");
+        return;
+      }
       if(b.dataset.act==="short"){
         const result=await adminDataPost({action:"apkShortLink",id});
         x.shortId=result.link.shortId;
