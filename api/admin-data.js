@@ -250,22 +250,30 @@ async function write(b){
  }
  if(a==='apkBulkUrlMode'){
   const useOriginalUrl=b.useOriginalUrl===true;
-  // The Admin UI can load both object-shaped and array-shaped apks data.
-  // Preserve the original shape while enumerating Firebase child keys.
   const rawApks=await dbGet('apks');
   const entries=Array.isArray(rawApks)?Object.entries(rawApks):Object.entries(obj(rawApks));
-  const ids=entries
-   .filter(([k,item])=>ID_RE.test(k)&&item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)&&clean(item.url,2000))
-   .map(([k])=>k);
-  if(!ids.length)return{updated:0,total:0,useOriginalUrl};
-  const current=new Map(entries);
-  const targets=ids.filter(k=>current.get(k).useOriginalUrl!==useOriginalUrl);
-  if(targets.length){
-   const patch={};
-   targets.forEach(k=>{patch[k+'/useOriginalUrl']=useOriginalUrl});
-   await dbPatch('apks',patch);
+  // Match the Admin list's site definition exactly: every named site record.
+  // Write each child directly instead of a slash-key PATCH at the parent,
+  // so Firebase cannot silently miss nested child updates.
+  const sites=entries.filter(([key,item])=>
+   ID_RE.test(key)&&item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)
+  );
+  if(!sites.length)return{updated:0,total:0,failed:0,useOriginalUrl};
+  let updated=0,failed=0;
+  for(let offset=0;offset<sites.length;offset+=20){
+   const batch=sites.slice(offset,offset+20);
+   const results=await Promise.allSettled(batch.map(async([key,item])=>{
+    if(item.useOriginalUrl===useOriginalUrl)return false;
+    await dbSet('apks/'+key+'/useOriginalUrl',useOriginalUrl);
+    return true;
+   }));
+   for(const result of results){
+    if(result.status==='rejected')failed++;
+    else if(result.value===true)updated++;
+   }
   }
-  return{updated:targets.length,total:ids.length,useOriginalUrl};
+  if(failed)throw Error('bulk_url_mode_write_failed');
+  return{updated,total:sites.length,failed,useOriginalUrl};
  }
  if(a.startsWith('apk')){
   // Bulk VIP does not use a single APK id. Handle it before any id validation
