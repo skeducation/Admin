@@ -252,24 +252,26 @@ async function write(b){
   const useOriginalUrl=b.useOriginalUrl===true;
   const rawApks=await dbGet('apks');
   const entries=Array.isArray(rawApks)?Object.entries(rawApks):Object.entries(obj(rawApks));
-  // Match the Admin list's site definition exactly: every named site record.
-  // Write each child directly instead of a slash-key PATCH at the parent,
-  // so Firebase cannot silently miss nested child updates.
+  // Use the exact same site criteria as the Admin UI. Do not apply ID_RE here:
+  // valid Firebase child keys can include characters outside our admin-ID rule.
+  // Reject only characters Firebase forbids in a database path segment.
   const sites=entries.filter(([key,item])=>
-   ID_RE.test(key)&&item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)
+   key&& !/[.#$\\[\\]\\/\\u0000-\\u001F\\u007F]/.test(key)&&
+   item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)&&https(item.url)
   );
   if(!sites.length)return{updated:0,total:0,failed:0,useOriginalUrl};
   let updated=0,failed=0;
   for(let offset=0;offset<sites.length;offset+=20){
    const batch=sites.slice(offset,offset+20);
-   const results=await Promise.allSettled(batch.map(async([key,item])=>{
-    if(item.useOriginalUrl===useOriginalUrl)return false;
+   const results=await Promise.allSettled(batch.map(async([key])=>{
+    // Always write the selected mode and count successful writes, including
+    // records already set to this value, so the response reflects applied sites.
     await dbSet('apks/'+key+'/useOriginalUrl',useOriginalUrl);
-    return true;
+    return key;
    }));
    for(const result of results){
     if(result.status==='rejected')failed++;
-    else if(result.value===true)updated++;
+    else updated++;
    }
   }
   if(failed)throw Error('bulk_url_mode_write_failed');
