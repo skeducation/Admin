@@ -77,6 +77,15 @@ async function getNode(node,id){
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
+ if(a==='communityBypassPassword'){
+  const password=String(b.password||'');
+  if(password && (password.length<8||password.length>128))throw Error('password_length');
+  if(!password){await dbDel('settings/communityBypass');return{enabled:false};}
+  const salt=crypto.randomBytes(16).toString('hex');
+  const hash=crypto.scryptSync(password,salt,64).toString('hex');
+  await dbSet('settings/communityBypass',{salt,hash,enabled:true,updatedAt:Date.now()});
+  return{enabled:true};
+ }
  if(a==='setVip'){
   if(!id||!ID_RE.test(id))throw Error('bad_id');
   const apk=await dbGet('apks/'+id);if(!apk||typeof apk!=='object')throw Error('not_found');
@@ -345,5 +354,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['reminder_write_failed','invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['reminder_write_failed','invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip','password_length'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
