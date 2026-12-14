@@ -251,7 +251,7 @@ async function write(b){
  if(a==='apkBulkUrlMode'){
   const useOriginalUrl=b.useOriginalUrl===true;
   const apks=obj(await dbGet('apks'));
-  const ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object'&&apks[k].name&&https(apks[k].url));
+  const ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object'&&clean(apks[k].name,160));
   if(!ids.length)return{updated:0,total:0,useOriginalUrl};
   const targets=ids.filter(k=>apks[k].useOriginalUrl!==useOriginalUrl);
   if(targets.length){
