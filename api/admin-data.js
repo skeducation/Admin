@@ -250,10 +250,16 @@ async function write(b){
  }
  if(a==='apkBulkUrlMode'){
   const useOriginalUrl=b.useOriginalUrl===true;
-  const apks=obj(await dbGet('apks'));
-  const ids=Object.keys(apks).filter(k=>apks[k]&&typeof apks[k]==='object'&&!Array.isArray(apks[k]));
+  // The Admin UI can load both object-shaped and array-shaped apks data.
+  // Preserve the original shape while enumerating Firebase child keys.
+  const rawApks=await dbGet('apks');
+  const entries=Array.isArray(rawApks)?Object.entries(rawApks):Object.entries(obj(rawApks));
+  const ids=entries
+   .filter(([k,item])=>ID_RE.test(k)&&item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)&&clean(item.url,2000))
+   .map(([k])=>k);
   if(!ids.length)return{updated:0,total:0,useOriginalUrl};
-  const targets=ids.filter(k=>apks[k].useOriginalUrl!==useOriginalUrl);
+  const current=new Map(entries);
+  const targets=ids.filter(k=>current.get(k).useOriginalUrl!==useOriginalUrl);
   if(targets.length){
    const patch={};
    targets.forEach(k=>{patch[k+'/useOriginalUrl']=useOriginalUrl});
