@@ -80,6 +80,7 @@ async function write(b){
  if(a==='communityBypassPassword'){
   const password=String(b.password||'');
   if(password && (password.length<8||password.length>128))throw Error('password_length');
+  await dbDel('communityBypassSessions');
   if(!password){await dbDel('settings/communityBypass');return{enabled:false};}
   const salt=crypto.randomBytes(16).toString('hex');
   const hash=crypto.scryptSync(password,salt,64).toString('hex');
