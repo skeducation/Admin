@@ -256,7 +256,7 @@ async function write(b){
   // valid Firebase child keys can include characters outside our admin-ID rule.
   // Reject only characters Firebase forbids in a database path segment.
   const sites=entries.filter(([key,item])=>
-   key&& !/[.#$\\[\\]\\/\\u0000-\\u001F\\u007F]/.test(key)&&
+   key&&!/[.#$\\/]/.test(key)&&!/[\\u0000-\\u001F\\u007F]/.test(key)&&
    item&&typeof item==='object'&&!Array.isArray(item)&&clean(item.name,160)&&https(item.url)
   );
   if(!sites.length)return{updated:0,total:0,failed:0,useOriginalUrl};
