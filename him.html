@@ -368,12 +368,12 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
       <button type="button" class="mini primary" id="joinReminderAll">Send Reminder + Reset Progress for All Users</button>
       <button type="button" class="mini danger" id="joinReminderAllIncludingExcluded">Send New Reminder to ALL Users (including excluded) + Reset Progress</button><p style="width:100%;margin:0;color:var(--muted);font-size:12px">Har naya reminder bhejne par user ka progress 0 se reset hoga (0/3 ya 0/2). Telegram verification bhi dobara hogi.</p>
       <button type="button" class="mini secondary" id="toggleJoinReminderExclude">Choose users to exclude</button><div id="joinReminderExcludePanel" style="display:none;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface2)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="search" id="joinReminderExcludeSearch" placeholder="Search users to exclude" style="flex:1;min-width:160px"><button type="button" class="mini secondary" id="clearJoinReminderExclude">Clear selection</button></div><p id="joinReminderExcludeCount" style="margin:8px 0;color:var(--muted);font-size:12px">0 users selected to exclude</p><div id="joinReminderExcludeList" style="max-height:220px;overflow:auto;display:grid;gap:6px"></div></div>
-      <button type="button" class="mini secondary" onclick="renderBlockedUserSections();document.getElementById('accountBlockedCard').scrollIntoView({behavior:'smooth',block:'start'})">Account Blocked Users</button>
+      <button type="button" class="mini secondary" id="openAccountBlockedUsers" aria-controls="accountBlockedCard" aria-expanded="false">Account Blocked Users</button>
     </div>
     <div class="toolbar"><input class="search" id="userSearch" placeholder="Search name / Gmail…"><datalist id="groupTagOptions"><option value="OWNER"></option><option value="ADMIN"></option></datalist></div>
     <div id="users" class="admin-list"><div class="skel"></div></div>
   </div>
-  <div class="page-card" id="accountBlockedCard">
+  <div class="page-card" id="accountBlockedCard" hidden style="scroll-margin-top:110px">
     <h2>🚫 Account Blocked Users <span id="accountBlockedCount" style="color:var(--muted);font-weight:500"></span></h2>
     <p style="color:var(--muted);font-size:12px">Yahan normal account-blocked users rahenge. Unblock karne par normal account access wapas milega.</p>
     <div id="accountBlockedUsers" class="admin-list"><div class="empty">No blocked accounts.</div></div>
@@ -938,6 +938,20 @@ function renderBlockedUserSections(){
     ac.innerHTML=accountRows.map(([uid,u])=>'<div class="admin-row" data-uid="'+esc(uid)+'"><div class="urow"><div class="meta"><b>'+esc(u.name||u.gmail||u.loginId||"User")+'</b><small>'+esc(u.gmail||u.loginId||"")+'</small></div></div><div class="mini-actions"><button class="mini secondary" data-unblock-account="'+esc(uid)+'">Unblock Account</button></div></div>').join("")||'<div class="empty">No blocked accounts.</div>';
   }
 }
+
+const openBlockedBtn=$("openAccountBlockedUsers");
+if(openBlockedBtn)openBlockedBtn.addEventListener("click",function(){
+  const card=$("accountBlockedCard");
+  if(!card)return;
+  const opening=card.hidden;
+  card.hidden=!opening;
+  openBlockedBtn.setAttribute("aria-expanded",String(opening));
+  openBlockedBtn.textContent=opening?"Hide Account Blocked Users":"Account Blocked Users";
+  if(opening){
+    renderBlockedUserSections();
+    requestAnimationFrame(()=>card.scrollIntoView({behavior:"smooth",block:"start"}));
+  }
+});
 
 function renderUsers(){
   if(!$("users")||!$("userSearch"))return;
