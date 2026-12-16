@@ -1478,7 +1478,7 @@ async function loadSettings(){
   $("socialInstagram").value=links.instagram||"";
   $("telegramRequired").checked=links.telegramRequired===true;$("youtubeRequired").checked=links.youtubeRequired!==false;$("whatsappRequired").checked=links.whatsappRequired!==false;
 }
-function maintLabel(on){return on?"✅ Turn website ON (users currently see the maintenance screen)":"⛔ Turn website OFF (start maintenance)"}
+function maintLabel(on){return on?"🛠️ Maintenance is ON — tap to turn OFF":"🟢 Maintenance is OFF — tap to turn ON"}
 $("settingsForm").onsubmit=async e=>{
   e.preventDefault();
   try{
