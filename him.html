@@ -1479,7 +1479,7 @@ async function loadSettings(){
   $("socialInstagram").value=links.instagram||"";
   $("telegramRequired").checked=links.telegramRequired===true;$("youtubeRequired").checked=links.youtubeRequired!==false;$("whatsappRequired").checked=links.whatsappRequired!==false;
 }
-function maintLabel(on){return on?"🟢 Maintenance ON — everyone can use the app":"🔒 Maintenance OFF — users blocked, Admin only"}
+function maintLabel(on){return on?"🟢 Maintenance ON — sabhi app chala sakte hain":"🔒 Maintenance OFF — users ka app band, Admin allowed"}
 $("settingsForm").onsubmit=async e=>{
   e.preventDefault();
   try{
@@ -1525,39 +1525,39 @@ $("maintenanceSecurityRefresh").onclick=async()=>{
   const r=await fetch("/api/admin-data?node=maintenanceSecurity",{cache:"no-store",credentials:"same-origin"});
   const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Unable to load");
   const d=j.data||{},devices=Object.values(d.devices||{}),logs=Array.isArray(d.logs)?d.logs:[];
-  const date=v=>v?new Date(v).toLocaleString():"Not available";
-  const resultName=v=>({success:"Admin login successful",wrong_password:"Wrong password entered",locked:"Temporarily blocked after too many attempts"}[v]||"Other security event");
+  const date=v=>v?new Date(v).toLocaleString():"Nahi mila";
+  const resultName=v=>({success:"Admin ka login sahi hua",wrong_password:"Galat password dala gaya",locked:"Bahut galat attempts — 15 minute ke liye rok"}[v]||"Other security event");
   const deviceText=devices.map((x,i)=>
    "Device "+(i+1)+"\n"+
    "Device ID: "+(x.deviceHash||"").slice(0,12)+"…\n"+
-   "Wrong attempts: "+(x.wrongRounds||0)+"\n"+
-   "Blocked until: "+(x.lockUntil?date(x.lockUntil):"Not blocked")+
-   "\nIP address: "+(x.ip||"Not available")+
-   "\nBrowser: "+(x.userAgent||"Not available")+
-   "\nLast activity: "+date(x.lastAttempt)
+   "Galat password attempts: "+(x.wrongRounds||0)+"\n"+
+   "Rok kab tak: "+(x.lockUntil?date(x.lockUntil):"Koi rok nahi")+
+   "\nNetwork address: "+(x.ip||"Not available")+
+   "\nBrowser / phone: "+(x.userAgent||"Not available")+
+   "\nAakhri activity: "+date(x.lastAttempt)
   ).join("\n\n");
   const logText=logs.slice(0,80).map((x,i)=>
    (i+1)+". "+resultName(x.result)+
-   "\nTime: "+date(x.at)+
+   "\nSamay: "+date(x.at)+
    "\nDevice: "+(x.deviceHash||"").slice(0,12)+"…"+
    "\nIP address: "+(x.ip||"Not available")+
    "\nBrowser: "+(x.userAgent||"Not available")
   ).join("\n\n");
   box.textContent="DEVICE RECORDS: "+devices.length+"\n\n"+
-   (deviceText||"No device records found.")+
+   (deviceText||"Abhi koi device record nahi mila.")+
    "\n\nRECENT SECURITY ACTIVITY:\n\n"+
-   (logText||"No recent attempts found.")+
-   "\n\nMeaning: 'Wrong password' = incorrect password; 'Temporarily blocked' = too many wrong attempts; 'Admin login successful' = correct password.";
+   (logText||"Abhi koi recent attempt nahi mila.")+
+   "\n\nMatlab: Galat password = password galat tha. 15 minute rok = bahut baar galat password dala. Admin ka login sahi hua = password sahi tha.";
  }catch(e){box.textContent="Could not load security records: "+(e.message||e)}
 };
 $("maintBtn").onclick=async()=>{
   try{
     const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
     const on=!cur.enabled;
-    if(!confirm(on?"Turn Maintenance ON? All users and Admin can use the app.":"Turn Maintenance OFF? Normal users will be blocked; Admin can enter with the hidden password."))return;
+    if(!confirm(on?"Turn Maintenance ON karein? Sabhi users aur Admin app chala sakenge.":"Turn Maintenance OFF karein? Normal users ka app band hoga; Admin hidden password se khol sakega."))return;
     await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
     $("maintBtn").textContent=maintLabel(on);
-    toast(on?"Maintenance ON — everyone can use the app":"Maintenance OFF — users blocked, Admin only");
+    toast(on?"Maintenance ON — sabhi app chala sakte hain":"Maintenance OFF — users ka app band, Admin allowed");
   }catch(err){toast("Maintenance update failed","error")}
 };
 
