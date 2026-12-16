@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert } from './_lib/core.js';
+import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert, makePw } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
 // Firebase Realtime Database keys may contain dots and other ordinary characters;
@@ -77,6 +77,14 @@ async function getNode(node,id){
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
+ if(a==='maintenanceAdminPassword'){
+  const password=String(b.password||'');
+  if(password&&(password.length<10||password.length>128))throw Error('password_length');
+  await dbDel('private/maintenanceSessions');
+  if(!password){await dbDel('private/maintenanceAdmin');return{enabled:false};}
+  await dbSet('private/maintenanceAdmin',await makePw(password));
+  return{enabled:true};
+ }
  if(a==='communityBypassPassword'){
   const password=String(b.password||'');
   if(password && (password.length<8||password.length>128))throw Error('password_length');
