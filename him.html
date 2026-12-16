@@ -1526,13 +1526,13 @@ $("maintenanceSecurityRefresh").onclick=async()=>{
   const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Unable to load");
   const d=j.data||{},devices=Object.values(d.devices||{}),logs=Array.isArray(d.logs)?d.logs:[];
   const date=v=>v?new Date(v).toLocaleString():"Nahi mila";
-  const resultName=v=>({success:"Admin ka login sahi hua",wrong_password:"Galat password dala gaya",locked:"Bahut galat attempts — 15 minute ke liye rok"}[v]||"Other security event");
+  const resultName=v=>({success:"Admin ka login sahi hua",wrong_password:"Galat password dala gaya",locked:"Bahut galat attempts — 15 minute ke liye rok"}[v]||"Dusri security activity");
   const deviceText=devices.map((x,i)=>
    "Device "+(i+1)+"\n"+
-   "Device ID: "+(x.deviceHash||"").slice(0,12)+"…\n"+
+   "Device pehchan code: "+(x.deviceHash||"").slice(0,12)+"…\n"+
    "Galat password attempts: "+(x.wrongRounds||0)+"\n"+
    "Rok kab tak: "+(x.lockUntil?date(x.lockUntil):"Koi rok nahi")+
-   "\nNetwork address: "+(x.ip||"Not available")+
+   "\nNetwork address: "+(x.ip||"Nahi mila")+
    "\nBrowser / phone: "+(x.userAgent||"Not available")+
    "\nAakhri activity: "+date(x.lastAttempt)
   ).join("\n\n");
