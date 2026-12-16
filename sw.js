@@ -1,5 +1,5 @@
 /* HIM APP Admin PWA service worker — fast static shell, never cache admin/API data. */
-const CACHE_NAME = "him-admin-static-v11";
+const CACHE_NAME = "him-admin-static-v12";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
