@@ -587,7 +587,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
   <div class="page-card"><h2>🔔 Admin Activity Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
   <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
   <div class="page-card"><h2>Maintenance Admin Access</h2><p style="color:var(--muted);font-size:12px;line-height:1.5">Set a separate password for the hidden maintenance-screen entry. Minimum 10 characters. Stored as a server-side password hash.</p><form id="maintenanceAdminForm"><div class="field"><label>Set / change maintenance password</label><input id="maintenanceAdminPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Private maintenance password"></div><button class="primary" type="submit">Save maintenance password</button><small id="maintenanceAdminStatus" style="display:block;margin-top:8px;color:var(--muted)">Password is not displayed after saving. Refresh se password nahi badlega; sirf naya password save karne par badlega.</small></form><button class="danger" id="maintenanceAdminDisable" type="button" style="width:100%;margin-top:8px">Disable hidden access</button></div>
-  <div class="page-card"><h2>🛡️ Maintenance Access Attempts</h2><p style="color:var(--muted);font-size:12px">Wrong-password cooldowns, permanent device locks and successful maintenance admin entries.</p><button class="secondary" type="button" id="maintenanceSecurityRefresh">Refresh security log</button><pre id="maintenanceSecurityLog" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:11px;color:var(--muted);margin-top:10px">Tap Refresh to load records.</pre></div>
+  <div class="page-card"><h2>🛡️ Maintenance Access Attempts</h2><p style="color:var(--muted);font-size:12px">Wrong-password cooldowns, permanent device locks and successful maintenance admin entries.</p><button class="secondary" type="button" id="maintenanceSecurityRefresh">Refresh security log</button><div id="maintenanceSecurityLog" class="maintenance-security-log" aria-live="polite"><div class="security-empty">Refresh karke security records dekhein.</div></div></div>
   <div class="page-card"><h2>Admin Community Bypass Password</h2><p style="color:var(--muted);font-size:12px;line-height:1.5">Hidden Admin-only password prompt. User app mein “Follow / Join / Subscribe” text par 5 taps se prompt khulta hai. Password ek baar save karne ke baad refresh ke baad bhi wahi rahega. Sirf naya password save karne par badlega. Bypass unlock 12 ghante tak rahega; uske baad isi password se dobara unlock kar sakte hain. Password server par secure hash mein store hota hai.</p><form id="communityBypassForm"><div class="field"><label>Set / change password (minimum 8 characters)</label><input id="communityBypassPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New private password"></div><button class="primary" type="submit">Save bypass password</button><button class="danger" id="communityBypassDisable" type="button" style="width:100%;margin-top:8px">Disable bypass password</button><small id="communityBypassStatus" style="display:block;margin-top:8px;color:var(--muted)">Status: loading…</small></form></div>
   <div class="page-card"><h2>Community Join Popup</h2><form id="jpForm"><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="jpOn" type="checkbox" style="width:auto" checked> Keep the popup enabled</label></div><div class="field"><label>Popup title</label><input id="jpTitle" maxlength="60" placeholder="JOIN OUR COMMUNITY"></div><div class="field"><label>Popup message</label><textarea id="jpText" rows="2" maxlength="160" placeholder="Updates aur naye apps sabse pehle paao"></textarea></div><button class="primary" type="submit">Save popup</button></form></div>
   <div class="page-card"><h2>📱 Community / Owner Links</h2><p style="color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 10px">Ye links HIMANSHU JII Owner section aur Join Our Community popup dono me live dikhेंगे. Telegram, YouTube aur WhatsApp icons User App me hamesha dikhenge. Yahan link add/save karne par wahi icon clickable ho jayega.</p><form id="socialLinksForm"><div class="field"><label>Telegram link</label><input id="socialTelegram" type="url" placeholder="https://t.me/..."></div><div class="field"><label style="display:flex;gap:8px;align-items:center"><input id="telegramRequired" type="checkbox" style="width:auto"> Telegram link required + real membership verification</label></div><div class="field"><label><input id="youtubeRequired" type="checkbox" style="width:auto" checked> YouTube link required</label></div><div class="field"><label><input id="whatsappRequired" type="checkbox" style="width:auto" checked> WhatsApp link required</label><small style="display:block;color:var(--muted);margin-top:5px">Only checked links with a valid URL count in Community Progress. Telegram required hone par bot verification bhi required rahegi.</small></div><div class="field"><label>WhatsApp link / channel</label><input id="socialWhatsapp" type="url" placeholder="https://wa.me/... or WhatsApp channel"></div><div class="field"><label>YouTube link</label><input id="socialYoutube" type="url" placeholder="https://youtube.com/..."></div><div class="field"><label>Instagram link</label><input id="socialInstagram" type="url" placeholder="https://instagram.com/..."></div><button class="primary" type="submit">Save community links</button></form></div>
@@ -1520,35 +1520,25 @@ $("socialLinksForm").onsubmit=async e=>{
   catch(err){toast("Community links save failed","error")}
 };
 $("maintenanceSecurityRefresh").onclick=async()=>{
- const box=$("maintenanceSecurityLog");box.textContent="Loading security records…";
+ const box=$("maintenanceSecurityLog");box.replaceChildren();
+ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n};
+ const addField=(card,label,value)=>{const row=el("div","security-field");row.append(el("span","security-label",label),el("strong","security-value",value||"Available nahi"));card.append(row)};
+ const date=v=>v?new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"Available nahi";
+ const ua=x=>{const v=String(x||"");const os=(v.match(/Android\s[\d.]+/i)||[])[0]||(/iPhone|iPad|iPod/i.test(v)?"iOS":/Windows/i.test(v)?"Windows":/Mac OS/i.test(v)?"macOS":/Linux/i.test(v)?"Linux":"Device not identified");const browser=/Edg\//.test(v)?"Edge":/CriOS|Chrome\//.test(v)?"Chrome":/Firefox\//.test(v)?"Firefox":/Safari\//.test(v)?"Safari":"Browser";return os+" · "+browser};
+ const status=v=>({success:["Successful Entry","success"],wrong_password:["Wrong Password","warning"],locked:["Temporary Lock","danger"]}[v]||["Security Activity","neutral"]);
+ const section=(title,count)=>{const w=el("section","security-section");w.append(el("h3","security-section-title",title+" ("+count+")"));box.append(w);return w};
+ box.append(el("div","security-empty","Security records load ho rahe hain…"));
  try{
-  const r=await fetch("/api/admin-data?node=maintenanceSecurity",{cache:"no-store",credentials:"same-origin"});
-  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Unable to load");
+  const r=await fetch("/api/admin-data?node=maintenanceSecurity",{cache:"no-store",credentials:"same-origin"});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Records load nahi ho paaye");
   const d=j.data||{},devices=Object.values(d.devices||{}),logs=Array.isArray(d.logs)?d.logs:[];
-  const date=v=>v?new Date(v).toLocaleString():"Nahi mila";
-  const resultName=v=>({success:"Admin ka login sahi hua",wrong_password:"Galat password dala gaya",locked:"Bahut galat attempts — 15 minute ke liye rok"}[v]||"Dusri security activity");
-  const deviceText=devices.map((x,i)=>
-   "Device "+(i+1)+"\n"+
-   "Device pehchan code: "+(x.deviceHash||"").slice(0,12)+"…\n"+
-   "Galat password attempts: "+(x.wrongRounds||0)+"\n"+
-   "Rok kab tak: "+(x.lockUntil?date(x.lockUntil):"Koi rok nahi")+
-   "\nNetwork address: "+(x.ip||"Nahi mila")+
-   "\nBrowser / phone: "+(x.userAgent||"Not available")+
-   "\nAakhri activity: "+date(x.lastAttempt)
-  ).join("\n\n");
-  const logText=logs.slice(0,80).map((x,i)=>
-   (i+1)+". "+resultName(x.result)+
-   "\nSamay: "+date(x.at)+
-   "\nDevice: "+(x.deviceHash||"").slice(0,12)+"…"+
-   "\nIP address: "+(x.ip||"Not available")+
-   "\nBrowser: "+(x.userAgent||"Not available")
-  ).join("\n\n");
-  box.textContent="DEVICE RECORDS: "+devices.length+"\n\n"+
-   (deviceText||"Abhi koi device record nahi mila.")+
-   "\n\nRECENT SECURITY ACTIVITY:\n\n"+
-   (logText||"Abhi koi recent attempt nahi mila.")+
-   "\n\nMatlab: Galat password = password galat tha. 15 minute rok = bahut baar galat password dala. Admin ka login sahi hua = password sahi tha.";
- }catch(e){box.textContent="Could not load security records: "+(e.message||e)}
+  box.replaceChildren();const ds=section("Device Records",devices.length);
+  if(!devices.length)ds.append(el("div","security-empty","Abhi koi device record nahi mila."));
+  devices.forEach((x,i)=>{const c=el("article","security-record");c.append(el("div","security-record-title","Device "+(i+1)));addField(c,"Device pehchan",String(x.deviceHash||"").slice(0,12)+"…");addField(c,"Wrong password attempts",x.wrongRounds||0);addField(c,"Lock status",x.lockUntil&&Number(x.lockUntil)>Date.now()?"Temporary lock till "+date(x.lockUntil):"Koi active lock nahi");addField(c,"IP address",x.ip);addField(c,"Phone / Browser",ua(x.userAgent));addField(c,"Last activity",date(x.lastAttempt));ds.append(c)});
+  const ls=section("Recent Security Activity",logs.length);
+  if(!logs.length)ls.append(el("div","security-empty","Abhi koi recent attempt nahi mila."));
+  logs.slice(0,80).forEach((x,i)=>{const c=el("article","security-record"),[label,tone]=status(x.result),head=el("div","security-record-head");head.append(el("strong","security-record-title","Attempt "+(i+1)),el("span","security-status "+tone,label));c.append(head);addField(c,"Time",date(x.at));addField(c,"Device pehchan",String(x.deviceHash||"").slice(0,12)+"…");addField(c,"IP address",x.ip);addField(c,"Phone / Browser",ua(x.userAgent));ls.append(c)});
+  box.append(el("p","security-help","Meaning: Successful Entry = admin login successful. Wrong Password = password galat tha. Temporary Lock = repeated wrong attempts ke baad temporary rok."));
+ }catch(e){box.replaceChildren();box.append(el("div","security-error","Security records load nahi ho paaye: "+(e.message||e)))}
 };
 $("maintBtn").onclick=async()=>{
   try{
