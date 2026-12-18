@@ -470,7 +470,15 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="field"><label>Or photo URL</label><input id="zoneGameImage" type="url" placeholder="https://..."></div>
 <div class="field" style="grid-column:1/-1"><label>Description</label><input id="zoneGameAbout" maxlength="250" placeholder="Short game details"></div>
 </div><div id="zoneGamePreview" style="margin:8px 0"></div><button class="primary" id="zoneGameSave" type="submit">Add Game Server</button><button class="secondary" id="zoneGameCancel" type="button" hidden>Cancel edit</button></form>
-<div id="zoneGameList" class="admin-list" style="margin-top:14px"></div></div>
+<div id="zoneGameList" class="admin-list" style="margin-top:14px"></div></div><div class="page-card"><h2>📚 Books Zone Manager</h2><p style="color:var(--muted);font-size:12px">Books aur study resources ke multiple servers add karein. Har server ka naam, photo aur URL alag hoga.</p>
+<form id="zoneBooksForm"><input id="zoneBooksId" type="hidden"><div class="set-grid">
+<div class="field"><label>Book server name *</label><input id="zoneBooksName" required maxlength="80" placeholder="Book Server 1"></div>
+<div class="field"><label>Book server URL *</label><input id="zoneBooksUrl" required type="url" placeholder="https://..."></div>
+<div class="field"><label>Book photo upload</label><input id="zoneBooksFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+<div class="field"><label>Or photo URL</label><input id="zoneBooksImage" type="url" placeholder="https://..."></div>
+<div class="field" style="grid-column:1/-1"><label>Description</label><input id="zoneBooksAbout" maxlength="250" placeholder="Books / Notes / Study resources"></div>
+</div><div id="zoneBooksPreview" style="margin:8px 0"></div><button class="primary" id="zoneBooksSave" type="submit">Add Book Server</button><button class="secondary" id="zoneBooksCancel" type="button" hidden>Cancel edit</button></form>
+<div id="zoneBooksList" class="admin-list" style="margin-top:14px"></div></div>
 </div>
 <div class="admin-section" id="sec-vip">
 <div class="page-card">
@@ -674,7 +682,7 @@ loginForm.addEventListener("submit",e=>{e.preventDefault();e.stopPropagation();r
 
 // Theme setup runs only after the login submit handler is safely attached.
 try{themeInit();}catch(themeError){console.warn("Theme initialization failed:",themeError)}
-const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["phones","Verified Phones","smartphone"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["zones","Chill / Game Zone","gamepad-2"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
+const TABS=[["dashboard","Dashboard","home"],["users","Users","users"],["phones","Verified Phones","smartphone"],["accounts","Accounts","lock"],["security","Security","shield"],["modapks","Mod APKs","android"],["zones","Chill / Game / Books Zone","book"],["vip","VIP","crown"],["activity","Daily Activity","calendar"],["chat","Chat","chat"],["group","Group Discuss","users"],["banners","Banners","image"],["analysis","Analysis","chart"],["settings","Settings","settings"]];
 let users={},usersPage=1,usersStarted=false,groupRoles={},chatMeta={},ratingData={},activeUid=null,chatRef=null,chatHandler=null,chatMetaListeners=[],chatMessageRef=null,chatMessageHandler=null,chatOlderMessages={},chatLiveMessages={},chatHasOlder=true,chatLoadingOlder=false,chatsReady=false,chatsStarted=false,typingT=0,chatFilter="all";
 let excludedJoinReminderUids=new Set();
 // Initialize dashboard module data before any startup/login callback can render the dashboard.
@@ -727,24 +735,24 @@ $("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.t
 
 
 /* ---------- Chill Zone / Game Zone manager ---------- */
-let zoneAdminData={chill:{},game:{}};
-let zoneEditing={chill:"",game:""};
+let zoneAdminData={chill:{},game:{},books:{}};
+let zoneEditing={chill:"",game:"",books:""};
 const zoneSafeUrl=v=>{try{const u=new URL(String(v||"").trim());return u.protocol==="https:"?u.href:""}catch(e){return ""}};
 function zoneRender(type){
- const p=type==="chill"?"zoneChill":"zoneGame",rows=Object.entries(zoneAdminData[type]||{});
+ const p=type==="chill"?"zoneChill":type==="game"?"zoneGame":"zoneBooks",rows=Object.entries(zoneAdminData[type]||{});
  $(p+"List").innerHTML=rows.map(([id,x])=>'<div class="admin-row" data-zone-id="'+esc(id)+'"><div class="mod-row"><img src="'+esc(zoneSafeUrl(x.image)||APP_LOGO)+'" alt="" loading="lazy" onerror="this.src=\''+APP_LOGO+'\'"><div class="meta"><b>'+esc(x.name||"")+'</b><small>'+esc(x.url||"")+'</small><small>'+esc(x.about||"")+(x.active===false?" · HIDDEN":"")+'</small></div></div><div class="mini-actions"><button class="mini secondary" data-zone-act="toggle" type="button">'+(x.active===false?"Show":"Hide")+'</button><button class="mini secondary" data-zone-act="edit" type="button">Edit</button><button class="mini danger" data-zone-act="delete" type="button">Delete</button></div></div>').join("")||'<div class="empty">No servers added yet</div>';
 }
 async function zoneLoad(){
  if(!testDb)throw new Error("Firebase is not ready");
  const v=await adminDataGet("zoneContent")||{};
- zoneAdminData={chill:v.chill||{},game:v.game||{}};
- zoneRender("chill");zoneRender("game");
+ zoneAdminData={chill:v.chill||{},game:v.game||{},books:v.books||{}};
+ zoneRender("chill");zoneRender("game");zoneRender("books");
 }
 function zoneReset(type){
- const p=type==="chill"?"zoneChill":"zoneGame";zoneEditing[type]="";$(p+"Form").reset();$(p+"Id").value="";$(p+"Preview").replaceChildren();$(p+"Cancel").hidden=true;$(p+"Save").textContent=type==="chill"?"Add Chill Server":"Add Game Server";
+ const p=type==="chill"?"zoneChill":type==="game"?"zoneGame":"zoneBooks";zoneEditing[type]="";$(p+"Form").reset();$(p+"Id").value="";$(p+"Preview").replaceChildren();$(p+"Cancel").hidden=true;$(p+"Save").textContent=type==="chill"?"Add Chill Server":type==="game"?"Add Game Server":"Add Book Server";
 }
 function zoneBind(type){
- const p=type==="chill"?"zoneChill":"zoneGame";
+ const p=type==="chill"?"zoneChill":type==="game"?"zoneGame":"zoneBooks";
  $(p+"File").onchange=async()=>{const file=$(p+"File").files[0];if(!file)return;try{toast("Uploading image...");const url=await uploadImg(file);$(p+"Image").value=url;$(p+"Preview").innerHTML='<img src="'+esc(url)+'" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:14px">';toast("Photo uploaded ✓")}catch(e){toast(e.message||"Photo upload failed","error")}};
  $(p+"Image").oninput=()=>{const url=zoneSafeUrl($(p+"Image").value);$(p+"Preview").innerHTML=url?'<img src="'+esc(url)+'" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:14px">':""};
  $(p+"Cancel").onclick=()=>zoneReset(type);
@@ -768,7 +776,7 @@ function zoneBind(type){
   }catch(err){toast("Action failed: "+(err.message||"Firebase error"),"error")}
  };
 }
-zoneBind("chill");zoneBind("game");
+zoneBind("chill");zoneBind("game");zoneBind("books");
 /* ---------- Test Series manager ---------- */
 let tsAdminData={tests:{},series:{}},tsEditId=null;
 const tsDefault={"10":{label:"Class 10th",subjects:[{key:"science",name:"Science"},{key:"sst",name:"Social Science"},{key:"hindi",name:"Hindi"},{key:"sanskrit",name:"Sanskrit"},{key:"math",name:"Math"}]},"12":{label:"Class 12th",subjects:[{key:"hindi",name:"Hindi"},{key:"english",name:"English"},{key:"math",name:"Math"},{key:"physics",name:"Physics"},{key:"chemistry",name:"Chemistry"},{key:"biology",name:"Biology"}]}};
