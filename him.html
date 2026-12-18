@@ -1566,7 +1566,6 @@ async function loadSettings(){
   $("socialYoutube").value=links.youtube||"";
   $("socialInstagram").value=links.instagram||"";
   $("telegramRequired").checked=links.telegramRequired===true;$("youtubeRequired").checked=links.youtubeRequired!==false;$("whatsappRequired").checked=links.whatsappRequired!==false;
-}
   loadAiSettings().catch(err=>{const status=$("aiAssistantStatus");if(status)status.textContent="AI settings load failed: "+(err.message||"connection error");});
 }
 
