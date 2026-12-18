@@ -71,6 +71,7 @@ async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
  if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats','orderBy=%22last_timestamp%22&limitToLast=100');if(id)return{chats:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
  if(node==='zoneContent')return{data:(await dbGet('zoneContent'))||{}};
+ if(node==='aiAssistant'){const [rules,prompt,state]=await Promise.all([dbGet('aiAssistant/rules'),dbGet('aiAssistant/prompt'),dbGet('aiAssistant/state')]);return{data:{rules:Array.isArray(rules)?rules:[],prompt:typeof prompt==='string'?prompt:'',state:obj(state)}}}
  if(node==='vip')return await getVipNode();
  if(node==='maintenanceSecurity'){const [devices,logs]=await Promise.all([dbGet('private/maintenanceDeviceSecurity'),dbGet('private/maintenanceAccessLogs')]);return{data:{devices:obj(devices),logs:Array.isArray(logs)?logs:Object.values(obj(logs)).sort((a,b)=>Number(b.at||0)-Number(a.at||0)).slice(0,80)}}}
  const paths={apks:'apks',banners:'banners',ratings:'ratings',settings:'settings'};
@@ -79,6 +80,23 @@ async function getNode(node,id){
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
+ if(a==='aiAssistantSave'){
+  const raw=Array.isArray(b.rules)?b.rules:[];
+  if(raw.length>200)throw Error('ai_rules_limit');
+  const seen=new Set(),rules=[];
+  for(const item of raw){
+   const x=obj(item),keyword=clean(x.keyword,120).replace(/\\s+/g,' '),reply=clean(x.reply,4000);
+   if(!keyword||!reply)continue;
+   const key=keyword.toLowerCase();
+   if(seen.has(key))throw Error('ai_duplicate_keyword');
+   seen.add(key);rules.push({keyword,reply});
+  }
+  const prompt=clean(b.prompt,3000);
+  const state={enabled:b.enabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
+  await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state)]);
+  return{count:rules.length,enabled:state.enabled};
+ }
+
  if(a==='maintenanceAdminPassword'){
   const password=String(b.password||'');
   if(password&&(password.length<10||password.length>128))throw Error('password_length');
@@ -401,5 +419,5 @@ export default async function handler(req,res){
   if(req.method==='GET'){const node=clean(req.query&&req.query.node,30),id=clean(req.query&&req.query.id,120);if(id&&!ID_RE.test(id))return send(res,400,{ok:false,error:'bad_id'});return send(res,200,{ok:true,...await getNode(node,id)})}
   if(req.method==='POST')return send(res,200,{ok:true,...await write(await readJson(req))});
   return send(res,405,{ok:false,error:'method_not_allowed'});
- }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['reminder_write_failed','invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_zone_item','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip','password_length'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
+ }catch(e){console.error('Admin data API failed:',e&&e.message);const msg=String(e&&e.message||'');const safeDetail=/^(DB (GET|PUT|PATCH|POST|DELETE) [^ ]+ \d{3}|firebase database url missing or invalid|firebase service account missing|firebase service account invalid json|firebase service account incomplete|google auth failed(?: .*)?)$/.test(msg)?msg:undefined;const known=['reminder_write_failed','invalid_node','bad_id','bad_user_id','bad_message_id','invalid_apk','invalid_patch','empty_message','invalid_image_url','invalid_zone_item','invalid_domain','invalid_join_url','invalid_payment','invalid_subscription','invalid_validity','unknown_action','not_found','select_batch','batch_not_vip','bad_code','subscription_inactive','security_password','bad_request','plan_unavailable','already_approved','select_special_site','special_site_not_vip','password_length','ai_rules_limit','ai_duplicate_keyword'];return send(res,known.includes(msg)?400:500,{ok:false,error:known.includes(msg)?msg:'database_operation_failed',...(safeDetail?{detail:safeDetail}:{})})}
 }
