@@ -8,6 +8,7 @@ const USER_KEY_RE=/^[^.#$\[\]\/\u0000-\u001F\u007F]{1,128}$/;
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const https=v=>{try{return new URL(String(v||'')).protocol==='https:'}catch(e){return false}};
+const imageSource=v=>{const s=String(v==null?'':v).trim();return https(s)||(/^data:image\/(?:webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<=500000)};
 const securityPasswords=()=>[process.env.SECRET_VIEW_PASSWORD,process.env.SEC_VIEW_PASSWORD].map(v=>String(v==null?'':v)).filter(Boolean);
 const vipSecretOk=v=>{const given=String(v==null?'':v),wants=securityPasswords();if(!given||!wants.length)return false;return wants.some(want=>{if(given.length!==want.length)return false;try{return crypto.timingSafeEqual(Buffer.from(given),Buffer.from(want))}catch(e){return false}})};
 const validityMs=(value,unit)=>{const n=Math.max(1,Math.min(525600,Number(value)||0));if(unit==='lifetime')return 0;if(unit==='minutes')return n*60000;if(unit==='hours')return n*3600000;if(unit==='days')return n*86400000;throw Error('invalid_validity')};
@@ -116,8 +117,8 @@ async function write(b){
   return{enabled:true};
  }
  if(a==='zoneSave'){
-  const type=String(b.zoneType||''),x=obj(b.item),name=clean(x.name,80),url=clean(x.url,2048),image=clean(x.image,2048),about=clean(x.about,250);
-  if(!['chill','game','books'].includes(type)||!name||!https(url)||(image&&!https(image)))throw Error('invalid_zone_item');
+  const type=String(b.zoneType||''),x=obj(b.item),name=clean(x.name,80),url=clean(x.url,2048),image=clean(x.image,500000),about=clean(x.about,250);
+  if(!['chill','game','books'].includes(type)||!name||!https(url)||(image&&!imageSource(image)))throw Error('invalid_zone_item');
   let zoneId=id;
   if(zoneId&&!ID_RE.test(zoneId))throw Error('bad_id');
   const old=zoneId?await dbGet('zoneContent/'+type+'/'+zoneId):null;
@@ -144,7 +145,7 @@ async function write(b){
   const p=obj(b.payment),method=['bank','qr','both'].includes(String(p.paymentMethod))?String(p.paymentMethod):'bank';
   const bankName=clean(p.bankName,100),accountHolder=clean(p.accountHolder,100),accountNumber=clean(p.accountNumber,40),ifsc=clean(p.ifsc,30),qrCodeUrl=clean(p.qrCodeUrl,2000),instructions=clean(p.instructions,500);
   if((method==='bank'||method==='both')&&(!bankName||!accountHolder||!accountNumber||!ifsc))throw Error('invalid_payment');
-  if((method==='qr'||method==='both')&&!https(qrCodeUrl))throw Error('invalid_payment');
+  if((method==='qr'||method==='both')&&!imageSource(qrCodeUrl))throw Error('invalid_payment');
   await dbSet('vipPaymentSettings',{paymentMethod:method,bankName:method==='qr'?'':bankName,accountHolder:method==='qr'?'':accountHolder,accountNumber:method==='qr'?'':accountNumber,ifsc:method==='qr'?'':ifsc,qrCodeUrl:method==='bank'?'':qrCodeUrl,instructions,updatedAt:new Date().toISOString()});
   return{};
  }
@@ -348,7 +349,7 @@ async function write(b){
   if(a==='chatDelete'){await dbDel(base);return{}}
   if(a==='chatDeleteMessage'){const key=clean(b.key,120);if(!ID_RE.test(key))throw Error('bad_message_id');await dbDel(base+'/messages/'+key);const ms=obj(await dbGet(base+'/messages'));const rows=Object.entries(ms).sort((x,y)=>String(x[1]?.timestamp||'').localeCompare(String(y[1]?.timestamp||'')));const last=rows.length?rows[rows.length-1][1]:null;await dbPatch(base,{last_message:last?.text||'',last_sender:last?.sender||'',last_timestamp:last?.timestamp||''});return{}}
  }
- if(a==='bannerSave'){const x=obj(b.item);if(!https(x.image))throw Error('invalid_image_url');const r=await dbPush('banners',{image:x.image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),createdAt:new Date().toISOString()});void pushUserAlert([],'HIM APPS Update',clean(x.title||x.subtitle||'A new update is available.',160),'notice','/apks.html');return{id:r&&r.name}}
+ if(a==='bannerSave'){const x=obj(b.item),image=clean(x.image,500000);if(!imageSource(image))throw Error('invalid_image_url');const r=await dbPush('banners',{image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),createdAt:new Date().toISOString()});void pushUserAlert([],'HIM APPS Update',clean(x.title||x.subtitle||'A new update is available.',160),'notice','/apks.html');return{id:r&&r.name}}
  if(a==='bannerDelete'){if(!id||!ID_RE.test(id))throw Error('bad_id');await dbDel('banners/'+id);return{}}
  if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048),reason=clean(m.reason,500);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason})]);if(m.enabled===true&&reason)void pushUserAlert([],'HIM APPS Notice',reason,'notice','/apks.html');return{}}
  if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048),title=clean(v.title,60),message=clean(v.text,160);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title,text:message});if(v.enabled!==false&&message)void pushUserAlert([],'HIM APPS Community Update',message,'community','/apks.html');return{}}
