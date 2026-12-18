@@ -114,7 +114,7 @@ async function write(b){
   await dbSet('zoneContent/'+type+'/'+id+'/active',b.active===true);return{};
  }
  if(a==='zoneDelete'){
-  const type=String(b.zoneType||'');if(!['chill','game'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
+  const type=String(b.zoneType||'');if(!['chill','game','books'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
   await dbDel('zoneContent/'+type+'/'+id);return{};
  }
  if(a==='setVip'){
