@@ -729,7 +729,7 @@ $("atabs").onclick=e=>{const b=e.target.closest(".atab");if(b)setTab(b.dataset.t
 /* ---------- Chill Zone / Game Zone manager ---------- */
 let zoneAdminData={chill:{},game:{}};
 let zoneEditing={chill:"",game:""};
-const zoneSafeUrl=v=>{try{const u=new URL(String(v||"").trim());return (u.protocol==="https:"||u.protocol==="http:")?u.href:""}catch(e){return ""}};
+const zoneSafeUrl=v=>{try{const u=new URL(String(v||"").trim());return u.protocol==="https:"?u.href:""}catch(e){return ""}};
 function zoneRender(type){
  const p=type==="chill"?"zoneChill":"zoneGame",rows=Object.entries(zoneAdminData[type]||{});
  $(p+"List").innerHTML=rows.map(([id,x])=>'<div class="admin-row" data-zone-id="'+esc(id)+'"><div class="mod-row"><img src="'+esc(zoneSafeUrl(x.image)||APP_LOGO)+'" alt="" loading="lazy" onerror="this.src=\''+APP_LOGO+'\'"><div class="meta"><b>'+esc(x.name||"")+'</b><small>'+esc(x.url||"")+'</small><small>'+esc(x.about||"")+(x.active===false?" · HIDDEN":"")+'</small></div></div><div class="mini-actions"><button class="mini secondary" data-zone-act="toggle" type="button">'+(x.active===false?"Show":"Hide")+'</button><button class="mini secondary" data-zone-act="edit" type="button">Edit</button><button class="mini danger" data-zone-act="delete" type="button">Delete</button></div></div>').join("")||'<div class="empty">No servers added yet</div>';
