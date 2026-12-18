@@ -624,6 +624,9 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
       <div class="field"><label>Exact AI reply</label><textarea id="aiKeywordReply" rows="3" maxlength="4000" required placeholder="Is keyword par AI yahi reply dega…"></textarea></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="aiKeywordSave">Save keyword</button><button class="secondary" type="button" id="aiKeywordCancel" hidden>Cancel edit</button></div>
     </form>
+    <div class="field"><label>Search saved keywords</label><input id="aiKeywordSearch" type="search" placeholder="Search keyword or reply…"></div>
+    <div class="field"><label>Bulk import / export (JSON)</label><textarea id="aiKeywordBulk" rows="5" spellcheck="false" placeholder='[{"keyword":"VIP price","reply":"VIP plan details…"}]'></textarea></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px"><button class="secondary" type="button" id="aiKeywordImport">Import keywords</button><button class="secondary" type="button" id="aiKeywordExport">Export current keywords</button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px"><b>Saved keywords</b><small id="aiKeywordCount" style="color:var(--muted)">0</small></div>
     <div id="aiKeywordList" class="admin-list"><div class="empty">Loading AI settings…</div></div>
     <button class="primary" type="button" id="aiAssistantSaveAll" style="width:100%;margin-top:12px">Save AI settings</button>
@@ -1572,8 +1575,10 @@ async function loadSettings(){
 let aiAssistantRules=[],aiEditingIndex=-1;
 function renderAiKeywordList(){
  const box=$("aiKeywordList");if(!box)return;
- $("aiKeywordCount").textContent=aiAssistantRules.length+" keyword(s)";
- box.innerHTML=aiAssistantRules.map((r,i)=>'<div class="admin-row" style="display:block;padding:10px;border-bottom:1px solid var(--line)"><b>'+esc(r.keyword)+'</b><small style="display:block;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0">'+esc(r.reply)+'</small><div class="mini-actions"><button class="mini secondary" type="button" data-ai-edit="'+i+'">Edit</button><button class="mini danger" type="button" data-ai-delete="'+i+'">Delete</button></div></div>').join("")||'<div class="empty">No special keywords saved yet.</div>';
+ const q=String($("aiKeywordSearch")?.value||"").trim().toLowerCase();
+ const rows=aiAssistantRules.map((r,i)=>({r,i})).filter(x=>!q||String(x.r.keyword||"").toLowerCase().includes(q)||String(x.r.reply||"").toLowerCase().includes(q));
+ $("aiKeywordCount").textContent=aiAssistantRules.length+" keyword(s) · "+rows.length+" shown";
+ box.innerHTML=rows.map(({r,i})=>'<div class="admin-row" style="display:block;padding:10px;border-bottom:1px solid var(--line)"><b>'+esc(r.keyword)+'</b><small style="display:block;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0">'+esc(r.reply)+'</small><div class="mini-actions"><button class="mini secondary" type="button" data-ai-edit="'+i+'">Edit</button><button class="mini danger" type="button" data-ai-delete="'+i+'">Delete</button></div></div>').join("")||'<div class="empty">'+(q?'No matching keywords.':'No special keywords saved yet.')+'</div>';
 }
 async function loadAiSettings(){
  const data=await adminDataGet("aiAssistant"),state=data.state||{};
@@ -1613,6 +1618,21 @@ async function saveAiAssistantSettings(){
  }catch(err){status.textContent="Save failed: "+(err.message||"database error");toast("AI settings save failed","error");}
 }
 $("aiAssistantSaveAll").onclick=saveAiAssistantSettings;
+
+$("aiKeywordSearch").oninput=renderAiKeywordList;
+$("aiKeywordExport").onclick=()=>{$("aiKeywordBulk").value=JSON.stringify(aiAssistantRules,null,2);$("aiKeywordBulk").focus();$("aiKeywordBulk").select();};
+$("aiKeywordImport").onclick=()=>{
+ try{
+  const parsed=JSON.parse($("aiKeywordBulk").value||"[]");
+  if(!Array.isArray(parsed))throw new Error("JSON must be an array");
+  if(parsed.length>200)throw new Error("Maximum 200 keywords allowed");
+  const cleaned=parsed.map(x=>({keyword:String(x.keyword||"").trim(),reply:String(x.reply||"").trim()})).filter(x=>x.keyword&&x.reply);
+  const seen=new Set();
+  for(const x of cleaned){const k=x.keyword.toLowerCase();if(seen.has(k))throw new Error("Duplicate keyword: "+x.keyword);seen.add(k);}
+  aiAssistantRules=cleaned;renderAiKeywordList();saveAiAssistantSettings();
+ }catch(err){toast("Import failed: "+(err.message||"invalid JSON"),"error");}
+};
+
 
 function maintLabel(on){return on?"🟢 Maintenance ON — sabhi app chala sakte hain":"🔒 Maintenance OFF — users ka app band, Admin allowed"}
 $("settingsForm").onsubmit=async e=>{
