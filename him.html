@@ -933,25 +933,55 @@ async function uploadImageFile(file){
   if(!file)throw new Error("Please choose a banner image");
   if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type))throw new Error("Choose JPG, PNG, WebP or GIF");
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-  const response=await fetch("/api/upload-image",{
-    method:"POST",
-    credentials:"same-origin",
-    cache:"no-store",
-    headers:{"Content-Type":file.type,"X-Requested-With":"him-admin"},
-    body:file
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok||!data.url){
-    const messages={
-      401:"Admin session expired. Log in again and retry.",
-      403:"Upload blocked by Admin security. Reopen the official Admin panel.",
-      413:"Image is too large. Maximum size is 4 MB.",
-      415:"Unsupported image format. Use JPG, PNG, WebP or GIF.",
-      503:"Image hosting is not configured on the server (IMGBB_API_KEY missing)."
-    };
-    throw new Error(data.error||messages[response.status]||("Image upload failed (HTTP "+response.status+")"));
+  let serverError=null;
+  try{
+    const response=await fetch("/api/upload-image",{
+      method:"POST",credentials:"same-origin",cache:"no-store",
+      headers:{"Content-Type":file.type,"X-Requested-With":"him-admin"},body:file
+    });
+    const data=await response.json().catch(()=>({}));
+    if(response.ok&&data.ok&&data.url)return data.url;
+    serverError=new Error(data.error||("Image upload failed (HTTP "+response.status+")"));
+    if([401,403,413,415].includes(response.status))throw serverError;
+  }catch(error){
+    if(error&&/Admin session expired|Upload blocked|too large|Unsupported image format/i.test(error.message||""))throw error;
+    serverError=error;
   }
-  return data.url;
+  // ImgBB can be temporarily unavailable. Keep image selection usable by saving
+  // a compact data URL directly in the existing Firebase image field instead.
+  try{
+    if(file.type==="image/gif"&&file.size<=350000){
+      return await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||""));
+        reader.onerror=()=>reject(new Error("Could not read the selected GIF"));
+        reader.readAsDataURL(file);
+      });
+    }
+    if(typeof createImageBitmap==="function"){
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1000/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const ctx=canvas.getContext("2d");
+      if(!ctx)throw new Error("Image compression unavailable");
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      for(const quality of [.78,.66,.54,.42]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+        if(!blob)continue;
+        if(blob.size<=350000){
+          return await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result||""));
+            reader.onerror=()=>reject(new Error("Could not prepare selected image"));
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+    }
+  }catch(fallbackError){console.warn("Local image fallback failed:",fallbackError)}
+  throw new Error("ImgBB is unavailable and this image could not be saved locally. Try a smaller JPG/PNG/WebP image. "+(serverError?.message||""));
 }
 async function uploadImg(file){
   return await uploadImageFile(file);
