@@ -1596,13 +1596,13 @@ $("aiKeywordForm").onsubmit=e=>{
  if(duplicate>=0){toast("This keyword already exists","error");return;}
  const item={keyword,reply};
  if(aiEditingIndex>=0)aiAssistantRules[aiEditingIndex]=item;else aiAssistantRules.push(item);
- renderAiKeywordList();resetAiKeywordForm();
+ renderAiKeywordList();resetAiKeywordForm();saveAiAssistantSettings();
 };
 $("aiKeywordCancel").onclick=resetAiKeywordForm;
 $("aiKeywordList").onclick=e=>{
  const edit=e.target.closest("[data-ai-edit]"),del=e.target.closest("[data-ai-delete]");
  if(edit){const i=Number(edit.dataset.aiEdit),r=aiAssistantRules[i];if(!r)return;aiEditingIndex=i;$("aiKeyword").value=r.keyword;$("aiKeywordReply").value=r.reply;$("aiKeywordFormTitle").textContent="Edit keyword";$("aiKeywordSave").textContent="Update keyword";$("aiKeywordCancel").hidden=false;$("aiKeyword").focus();return;}
- if(del){const i=Number(del.dataset.aiDelete);if(!Number.isInteger(i)||!aiAssistantRules[i])return;aiAssistantRules.splice(i,1);if(aiEditingIndex===i)resetAiKeywordForm();renderAiKeywordList();}
+ if(del){const i=Number(del.dataset.aiDelete);if(!Number.isInteger(i)||!aiAssistantRules[i])return;aiAssistantRules.splice(i,1);if(aiEditingIndex===i)resetAiKeywordForm();renderAiKeywordList();saveAiAssistantSettings();}
 };
 async function saveAiAssistantSettings(){
  const status=$("aiAssistantStatus");status.textContent="Saving AI settings…";
