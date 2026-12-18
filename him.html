@@ -612,6 +612,23 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div class="admin-section" id="sec-settings"><div class="set-grid">
   <div class="page-card"><h2>Website Control</h2><form id="settingsForm"><div class="field"><label>Website domain / share link</label><input id="domain" type="url" placeholder="https://your-domain.com"></div><div class="field"><label>Maintenance reason</label><textarea id="maintReason" rows="3"></textarea></div><button class="primary">Save Settings</button></form><button id="maintBtn" type="button" class="danger" style="margin-top:10px;width:100%">Loading...</button></div>
   <div>
+  <div class="page-card" id="aiAssistantAdminCard">
+    <h2>🤖 AI Assistant Controls</h2>
+    <p style="color:var(--muted);font-size:12px;line-height:1.5">Private Chat aur Group Discussion AI ke special keywords aur exact replies yahin manage karein. Keyword match hone par saved reply use hoga; baaki sawalon par AI generate karega.</p>
+    <label style="display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:700"><input id="aiAssistantEnabled" type="checkbox" checked style="width:auto"> Enable AI replies</label>
+    <div class="field"><label>AI instructions</label><textarea id="aiAssistantPrompt" rows="3" maxlength="3000" placeholder="AI ko kaise jawab dena chahiye…"></textarea></div>
+    <div class="field"><label>Default reply (optional)</label><textarea id="aiAssistantDefault" rows="2" maxlength="1200" placeholder="AI unavailable / empty answer hone par fallback…"></textarea></div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px"><b id="aiKeywordFormTitle">Add special keyword</b></div>
+    <form id="aiKeywordForm">
+      <div class="field"><label>Keyword / phrase</label><input id="aiKeyword" maxlength="120" required placeholder="e.g. VIP price"></div>
+      <div class="field"><label>Exact AI reply</label><textarea id="aiKeywordReply" rows="3" maxlength="4000" required placeholder="Is keyword par AI yahi reply dega…"></textarea></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="aiKeywordSave">Save keyword</button><button class="secondary" type="button" id="aiKeywordCancel" hidden>Cancel edit</button></div>
+    </form>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px"><b>Saved keywords</b><small id="aiKeywordCount" style="color:var(--muted)">0</small></div>
+    <div id="aiKeywordList" class="admin-list"><div class="empty">Loading AI settings…</div></div>
+    <button class="primary" type="button" id="aiAssistantSaveAll" style="width:100%;margin-top:12px">Save AI settings</button>
+    <small id="aiAssistantStatus" style="display:block;color:var(--muted);margin-top:8px">Changes apply after saving.</small>
+  </div>
   <div class="page-card"><h2>🔔 Admin Activity Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
   <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
   <div class="page-card"><h2>Maintenance Admin Access</h2><p style="color:var(--muted);font-size:12px;line-height:1.5">Set a separate password for the hidden maintenance-screen entry. Minimum 10 characters. Stored as a server-side password hash.</p><form id="maintenanceAdminForm"><div class="field"><label>Set / change maintenance password</label><input id="maintenanceAdminPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Private maintenance password"></div><button class="primary" type="submit">Save maintenance password</button><small id="maintenanceAdminStatus" style="display:block;margin-top:8px;color:var(--muted)">Password is not displayed after saving. Refresh se password nahi badlega; sirf naya password save karne par badlega.</small></form><button class="danger" id="maintenanceAdminDisable" type="button" style="width:100%;margin-top:8px">Disable hidden access</button></div>
@@ -1550,6 +1567,54 @@ async function loadSettings(){
   $("socialInstagram").value=links.instagram||"";
   $("telegramRequired").checked=links.telegramRequired===true;$("youtubeRequired").checked=links.youtubeRequired!==false;$("whatsappRequired").checked=links.whatsappRequired!==false;
 }
+  loadAiSettings().catch(err=>{const status=$("aiAssistantStatus");if(status)status.textContent="AI settings load failed: "+(err.message||"connection error");});
+}
+
+let aiAssistantRules=[],aiEditingIndex=-1;
+function renderAiKeywordList(){
+ const box=$("aiKeywordList");if(!box)return;
+ $("aiKeywordCount").textContent=aiAssistantRules.length+" keyword(s)";
+ box.innerHTML=aiAssistantRules.map((r,i)=>'<div class="admin-row" style="display:block;padding:10px;border-bottom:1px solid var(--line)"><b>'+esc(r.keyword)+'</b><small style="display:block;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0">'+esc(r.reply)+'</small><div class="mini-actions"><button class="mini secondary" type="button" data-ai-edit="'+i+'">Edit</button><button class="mini danger" type="button" data-ai-delete="'+i+'">Delete</button></div></div>').join("")||'<div class="empty">No special keywords saved yet.</div>';
+}
+async function loadAiSettings(){
+ const data=await adminDataGet("aiAssistant"),state=data.state||{};
+ aiAssistantRules=Array.isArray(data.rules)?data.rules:[];
+ $("aiAssistantEnabled").checked=state.enabled!==false;
+ $("aiAssistantPrompt").value=data.prompt||"";
+ $("aiAssistantDefault").value=state.defaultReply||"";
+ renderAiKeywordList();
+ $("aiAssistantStatus").textContent="AI settings loaded.";
+}
+function resetAiKeywordForm(){
+ aiEditingIndex=-1;$("aiKeyword").value="";$("aiKeywordReply").value="";
+ $("aiKeywordFormTitle").textContent="Add special keyword";$("aiKeywordSave").textContent="Save keyword";$("aiKeywordCancel").hidden=true;
+}
+$("aiKeywordForm").onsubmit=e=>{
+ e.preventDefault();
+ const keyword=$("aiKeyword").value.trim(),reply=$("aiKeywordReply").value.trim();
+ if(!keyword||!reply)return;
+ const duplicate=aiAssistantRules.findIndex((x,i)=>i!==aiEditingIndex&&String(x.keyword||"").toLowerCase()===keyword.toLowerCase());
+ if(duplicate>=0){toast("This keyword already exists","error");return;}
+ const item={keyword,reply};
+ if(aiEditingIndex>=0)aiAssistantRules[aiEditingIndex]=item;else aiAssistantRules.push(item);
+ renderAiKeywordList();resetAiKeywordForm();
+};
+$("aiKeywordCancel").onclick=resetAiKeywordForm;
+$("aiKeywordList").onclick=e=>{
+ const edit=e.target.closest("[data-ai-edit]"),del=e.target.closest("[data-ai-delete]");
+ if(edit){const i=Number(edit.dataset.aiEdit),r=aiAssistantRules[i];if(!r)return;aiEditingIndex=i;$("aiKeyword").value=r.keyword;$("aiKeywordReply").value=r.reply;$("aiKeywordFormTitle").textContent="Edit keyword";$("aiKeywordSave").textContent="Update keyword";$("aiKeywordCancel").hidden=false;$("aiKeyword").focus();return;}
+ if(del){const i=Number(del.dataset.aiDelete);if(!Number.isInteger(i)||!aiAssistantRules[i])return;aiAssistantRules.splice(i,1);if(aiEditingIndex===i)resetAiKeywordForm();renderAiKeywordList();}
+};
+async function saveAiAssistantSettings(){
+ const status=$("aiAssistantStatus");status.textContent="Saving AI settings…";
+ try{
+  const result=await adminDataPost({action:"aiAssistantSave",enabled:$("aiAssistantEnabled").checked,prompt:$("aiAssistantPrompt").value,defaultReply:$("aiAssistantDefault").value,rules:aiAssistantRules});
+  status.textContent="Saved successfully · "+result.count+" keyword(s).";
+  toast("AI settings saved ✓");
+ }catch(err){status.textContent="Save failed: "+(err.message||"database error");toast("AI settings save failed","error");}
+}
+$("aiAssistantSaveAll").onclick=saveAiAssistantSettings;
+
 function maintLabel(on){return on?"🟢 Maintenance ON — sabhi app chala sakte hain":"🔒 Maintenance OFF — users ka app band, Admin allowed"}
 $("settingsForm").onsubmit=async e=>{
   e.preventDefault();
