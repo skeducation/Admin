@@ -736,7 +736,7 @@ function zoneRender(type){
 }
 async function zoneLoad(){
  if(!testDb)throw new Error("Firebase is not ready");
- const snap=await withTimeout(testDb.ref("zoneContent").once("value"),10000),v=snap.val()||{};
+ const v=await adminDataGet("zoneContent")||{};
  zoneAdminData={chill:v.chill||{},game:v.game||{}};
  zoneRender("chill");zoneRender("game");
 }
@@ -752,10 +752,10 @@ function zoneBind(type){
   e.preventDefault();const name=$(p+"Name").value.trim(),url=zoneSafeUrl($(p+"Url").value),image=zoneSafeUrl($(p+"Image").value),about=$(p+"About").value.trim().slice(0,250);
   if(!name||!url)return toast("Enter a name and valid URL","error");
   if($(p+"Image").value.trim()&&!image)return toast("Photo URL is invalid","error");
-  const id=zoneEditing[type]||testDb.ref("zoneContent/"+type).push().key,old=(zoneAdminData[type]||{})[id]||{};
-  const item={name,url,image,about,active:old.active!==false,createdAt:old.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const id=zoneEditing[type]||"",old=(zoneAdminData[type]||{})[id]||{};
+  const item={name,url,image,about};
   const btn=$(p+"Save");btn.disabled=true;
-  try{await withTimeout(testDb.ref("zoneContent/"+type+"/"+id).set(item),9000);zoneAdminData[type][id]=item;zoneRender(type);zoneReset(type);toast("Server saved ✓");}
+  try{const saved=await adminDataPost({action:"zoneSave",zoneType:type,id,item});const savedId=saved.id||id;zoneAdminData[type][savedId]={...item,active:old.active!==false,createdAt:old.createdAt||new Date().toISOString()};zoneRender(type);zoneReset(type);toast("Server saved ✓");}
   catch(err){toast("Could not save server: "+(err.message||"Firebase error"),"error")}
   finally{btn.disabled=false}
  };
@@ -763,8 +763,8 @@ function zoneBind(type){
   const b=e.target.closest("[data-zone-act]");if(!b)return;const id=b.closest("[data-zone-id]").dataset.zoneId,x=zoneAdminData[type][id];if(!x)return;
   try{
    if(b.dataset.zoneAct==="edit"){zoneEditing[type]=id;$(p+"Id").value=id;$(p+"Name").value=x.name||"";$(p+"Url").value=x.url||"";$(p+"Image").value=x.image||"";$(p+"About").value=x.about||"";$(p+"Preview").innerHTML=x.image?'<img src="'+esc(x.image)+'" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:14px">':"";$(p+"Cancel").hidden=false;$(p+"Save").textContent="Save changes";$(p+"Form").scrollIntoView({behavior:"smooth",block:"start"});return}
-   if(b.dataset.zoneAct==="toggle"){const next={...x,active:x.active===false};await withTimeout(testDb.ref("zoneContent/"+type+"/"+id).update({active:next.active,updatedAt:new Date().toISOString()}),8000);zoneAdminData[type][id]=next;zoneRender(type);return}
-   if(b.dataset.zoneAct==="delete"){if(!await askConfirm("Delete this server?","This server will disappear from the User App."))return;await withTimeout(testDb.ref("zoneContent/"+type+"/"+id).remove(),8000);delete zoneAdminData[type][id];zoneRender(type);toast("Server deleted ✓")}
+   if(b.dataset.zoneAct==="toggle"){const next={...x,active:x.active===false};await adminDataPost({action:"zoneToggle",zoneType:type,id,active:next.active});zoneAdminData[type][id]=next;zoneRender(type);return}
+   if(b.dataset.zoneAct==="delete"){if(!await askConfirm("Delete this server?","This server will disappear from the User App."))return;await adminDataPost({action:"zoneDelete",zoneType:type,id});delete zoneAdminData[type][id];zoneRender(type);toast("Server deleted ✓")}
   }catch(err){toast("Action failed: "+(err.message||"Firebase error"),"error")}
  };
 }
