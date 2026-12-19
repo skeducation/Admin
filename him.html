@@ -562,7 +562,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div id="vipRequestsList" class="admin-list"></div>
 </div>
 </div>
-<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div><div id="bannerPreview" style="margin:8px 0"></div><small id="bannerStatus" style="display:block;color:var(--muted);margin:6px 0 10px"></small><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><button class="primary" id="bannerSaveBtn" type="submit">Upload &amp; Save Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
+<div class="admin-section" id="sec-banners"><div class="page-card"><h2>Home Banners</h2><form id="bannerForm"><div class="field"><label>Banner photo / GIF file</label><input id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div><div id="bannerPreview" style="margin:8px 0"></div><small id="bannerStatus" style="display:block;color:var(--muted);margin:6px 0 10px"></small><div class="field"><label>Or image / GIF URL</label><input id="bannerUrl" type="url" placeholder="https://...gif or image URL"></div><div class="field"><label>Title</label><input id="bannerTitle" placeholder="Banner title"></div><div class="field"><label>Subtitle</label><input id="bannerSub" placeholder="Banner subtitle"></div><div class="field"><label>Click link (optional)</label><input id="bannerLink" type="url" inputmode="url" placeholder="https://example.com"></div><small style="display:block;color:var(--muted);margin:-4px 0 10px">User banner par tap karega to link Chrome mein khulega.</small><button class="primary" id="bannerSaveBtn" type="submit">Upload &amp; Save Banner</button></form><div id="bannerList" class="admin-list" style="margin-top:14px"></div></div></div>
 
 <div class="admin-section" id="sec-analysis">
   <div class="stat-grid"><div class="stat"><div class="si" id="siU"></div><div><b id="uCount">0</b><small>Users</small></div></div><div class="stat"><div class="si" id="siC"></div><div><b id="cCount">0</b><small>Conversations</small></div></div><div class="stat"><div class="si" id="siR"></div><div><b id="rCount">0</b><small>Ratings <span id="avgRating"></span></small></div></div></div>
@@ -1559,7 +1559,7 @@ bannerForm.onsubmit=async e=>{
     const f=bannerFile.files&&bannerFile.files[0];
     if(f)url=await uploadImg(f);
     if(!url)throw new Error("Choose a banner photo/GIF or paste its URL");
-    const saved=await adminDataPost({action:"bannerSave",item:{image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim()}});
+    const saved=await adminDataPost({action:"bannerSave",item:{image:url,title:$("bannerTitle").value.trim(),subtitle:$("bannerSub").value.trim(),link:$("bannerLink").value.trim()}});
     if(!saved||!saved.ok)throw new Error("Banner save failed");
     toast("Banner saved successfully ✓");
     bannerForm.reset();clearBannerPreview();
@@ -1575,7 +1575,7 @@ async function renderBanners(){
   list.innerHTML='<div class="empty">Loading banners…</div>';
   try{
     const d=await adminDataGet("banners");
-    list.innerHTML=Object.entries(d||{}).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" decoding="async" alt=""><b>${esc(x.title||"Banner")}</b></div><button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
+    list.innerHTML=Object.entries(d||{}).map(([id,x])=>`<div class="admin-row" data-id="${esc(id)}"><div class="urow"><img src="${esc(x.image)}" style="width:88px;height:50px;object-fit:cover;border-radius:8px" loading="lazy" decoding="async" alt=""><b>${esc(x.title||"Banner")}</b></div>${x.link?`<small style="display:block;overflow-wrap:anywhere;color:var(--muted)">${esc(x.link)}</small>`:""}<button class="mini danger" data-act="delb">${icon("trash",14)}</button></div>`).join("")||'<div class="empty">No banners</div>';
   }catch(err){list.innerHTML='<div class="empty">Banners could not load: '+esc(err.message||"Server error")+'</div>';throw err;}
 }
 $("bannerList").onclick=async e=>{
