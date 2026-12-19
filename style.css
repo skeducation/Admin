@@ -1463,3 +1463,7 @@ html.him-low-perf .chat-user{
   contain:layout paint;
   content-visibility:auto;
 }
+
+
+/* Keep long Admin lists responsive to touch scrolling. */
+html{scroll-behavior:auto!important}
