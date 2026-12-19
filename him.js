@@ -5,6 +5,16 @@
 const firebaseConfig = window.__HIM_CONFIG || {};
 const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 
+// Reduce expensive compositing and motion on low-memory phones without changing features.
+(function(){
+  try{
+    const low=(navigator.deviceMemory&&navigator.deviceMemory<=4)||
+      (navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
+      !!(navigator.connection&&navigator.connection.saveData);
+    if(low)document.documentElement.classList.add("him-low-perf");
+  }catch(e){}
+})();
+
 // Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
 (function () {
   function banner(msg, reload) {
