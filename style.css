@@ -1438,3 +1438,28 @@ img[loading="lazy"]{contain-intrinsic-size:160px 160px}
 .security-empty,.security-error{border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);font-size:12px;line-height:1.5}
 .security-error{color:var(--danger)}
 .security-help{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+
+
+/* HIM ADMIN: lightweight rendering on lower-memory phones. */
+html.him-low-perf *,
+html.him-low-perf *::before,
+html.him-low-perf *::after{
+  animation:none!important;
+  transition:none!important;
+}
+html.him-low-perf .him-admin-welcome-card,
+html.him-low-perf .admin-row,
+html.him-low-perf .page-card,
+html.him-low-perf .stat,
+html.him-low-perf .chat-user,
+html.him-low-perf .mod-row{
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+}
+html.him-low-perf .admin-row,
+html.him-low-perf .chat-user{
+  contain:layout paint;
+  content-visibility:auto;
+}
