@@ -1042,7 +1042,19 @@ function startUsers(){
       if(!Object.keys(users).length)list.innerHTML='<div class="empty">Users load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
     });
     userRef.on("child_changed",s=>{if(s.key)users[s.key]=Object.assign({},users[s.key]||{},s.val()||{});queueUserRefresh(false)},err=>console.warn("User update listener:",err&&err.message));
-    userRef.on("child_removed",s=>{if(s.key)delete users[s.key];queueUserRefresh(true)},err=>console.warn("User removal listener:",err&&err.message));
+    // A user may still exist in accounts/ after its users/ record is removed.
+    // Re-fetch the merged admin dataset instead of deleting it from the combined list.
+    let mergedUsersRefreshTimer=null;
+    userRef.on("child_removed",s=>{
+      clearTimeout(mergedUsersRefreshTimer);
+      mergedUsersRefreshTimer=setTimeout(async()=>{
+        try{
+          const latest=await adminDataGet("users");
+          users=latest&&typeof latest==="object"?latest:{};
+          queueUserRefresh(true);
+        }catch(err){console.warn("Merged users refresh after removal:",err&&err.message)}
+      },250);
+    },err=>console.warn("User removal listener:",err&&err.message));
   }).catch(err=>{
     console.error("Initial users load:",err);
     // Keep the live listener as a fallback so existing admin access is not lost.
