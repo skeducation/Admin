@@ -54,29 +54,35 @@ self.addEventListener("fetch", event => {
 });
 
 self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; }
-  catch (e) { data = { notification: { body: event.data ? event.data.text() : "You have a new alert." } }; }
-  const n = data.notification || data.data || {};
-  const title = n.title || "SK Education Admin";
-  const options = {
-    body: n.body || "A user activity needs your attention.",
-    icon: n.icon || "/icons/him-admin-icon-192.jpg",
-    badge: n.badge || "/icons/him-admin-icon-192.jpg",
-    tag: n.tag || "him-admin-alert",
-    data: { url: "/him.html" },
-    renotify: true
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; }
+    catch (e) { data = { notification: { body: event.data ? event.data.text() : "You have a new alert." } }; }
+    const n = data.notification || data.data || {};
+    const d = data.data || {};
+    const title = String(n.title || "HIM APP Admin").slice(0, 90);
+    const body = String(n.body || d.body || "A user activity needs your attention.").slice(0, 220);
+    await self.registration.showNotification(title, {
+      body,
+      icon: n.icon || "/icons/him-admin-icon-192.jpg",
+      badge: n.badge || "/icons/him-admin-icon-192.jpg",
+      tag: n.tag || "him-admin-" + String(d.type || "alert"),
+      timestamp: Date.now(),
+      vibrate: [200, 100, 200],
+      renotify: true,
+      data: { url: "/him.html" }
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
+    const target = new URL("/him.html", self.location.origin).href;
     const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of all) {
-      if ("focus" in c) { await c.focus(); return; }
+      if ("focus" in c) { try { await c.navigate(target); } catch (e) {} await c.focus(); return; }
     }
-    if (clients.openWindow) await clients.openWindow("/him.html");
+    if (clients.openWindow) await clients.openWindow(target);
   })());
 });
