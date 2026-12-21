@@ -359,3 +359,34 @@ document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
   if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
 });
+
+
+/* Fuller water-plop with layered ripples and splash waves — shared HIM APP tap sound. */
+(function(){
+ const key="him_sound_preferences_v1",defaults={enabled:true};
+ let audio=null,last=0,master=null;
+ function prefs(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(key)||"{}"))}catch(e){return Object.assign({},defaults)}}
+ function setup(AC){if(!audio){audio=new AC();master=audio.createDynamicsCompressor();master.threshold.value=-16;master.knee.value=18;master.ratio.value=4;master.attack.value=.004;master.release.value=.16;master.connect(audio.destination)}}
+ function play(kind){
+  if(Date.now()-last<65)return;last=Date.now();
+  if(prefs().enabled===false||document.hidden)return;
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   setup(AC);if(audio.state==="suspended")audio.resume().catch(()=>{});
+   const now=audio.currentTime,label=String(kind||"tap");let h=0;for(let i=0;i<label.length;i++)h=((h<<5)-h+label.charCodeAt(i))|0;
+   const v=Math.abs(h)%6,base=390+v*22,duration=.34;
+   const body=audio.createOscillator(),bodyGain=audio.createGain(),bodyFilter=audio.createBiquadFilter();
+   body.type="sine";body.frequency.setValueAtTime(base*1.65,now);body.frequency.exponentialRampToValueAtTime(base*.42,now+.12);body.frequency.exponentialRampToValueAtTime(base*.2,now+duration);
+   bodyFilter.type="lowpass";bodyFilter.frequency.setValueAtTime(1900,now);bodyFilter.frequency.exponentialRampToValueAtTime(430,now+duration);
+   bodyGain.gain.setValueAtTime(.0001,now);bodyGain.gain.exponentialRampToValueAtTime(.48,now+.008);bodyGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   body.connect(bodyFilter);bodyFilter.connect(bodyGain);bodyGain.connect(master);
+   [.075,.145,.225].forEach((delay,i)=>{const osc=audio.createOscillator(),g=audio.createGain(),f=audio.createBiquadFilter(),t=now+delay;osc.type="sine";osc.frequency.setValueAtTime(720-i*135+v*12,t);osc.frequency.exponentialRampToValueAtTime(260-i*28,t+.13);f.type="lowpass";f.frequency.value=1150-i*170;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.17-i*.025,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+.14);osc.connect(f);f.connect(g);g.connect(master);osc.start(t);osc.stop(t+.15)});
+   const length=Math.floor(audio.sampleRate*.23),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++){const x=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-x,1.25)*(0.65+0.35*Math.sin(x*Math.PI*5))}
+   const noise=audio.createBufferSource(),nf=audio.createBiquadFilter(),ng=audio.createGain();noise.buffer=buffer;nf.type="bandpass";nf.frequency.setValueAtTime(1450+v*95,now);nf.frequency.exponentialRampToValueAtTime(650,now+.22);nf.Q.value=.65;ng.gain.setValueAtTime(.0001,now);ng.gain.exponentialRampToValueAtTime(.2,now+.008);ng.gain.exponentialRampToValueAtTime(.0001,now+.23);noise.connect(nf);nf.connect(ng);ng.connect(master);
+   body.start(now);body.stop(now+duration+.01);noise.start(now);noise.stop(now+.24);
+  }catch(e){}
+ }
+ window.HIMSounds=window.HIMSounds||{play,prefs};
+ document.addEventListener("click",function(e){const el=e.target&&e.target.closest?e.target.closest("button,a,[role=button],input[type=button],input[type=submit]"):null;if(!el||el.disabled||el.closest("[data-no-tap-sound]"))return;const kind=el.getAttribute("data-sound")||el.id||el.getAttribute("aria-label")||el.textContent.trim().slice(0,40)||"tap";play(kind)},{capture:true,passive:true});
+})();
