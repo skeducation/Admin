@@ -632,7 +632,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <button class="primary" type="button" id="aiAssistantSaveAll" style="width:100%;margin-top:12px">Save AI settings</button>
     <small id="aiAssistantStatus" style="display:block;color:var(--muted);margin-top:8px">Changes apply after saving.</small>
   </div>
-  <div class="page-card"><h2>🔔 Admin Activity Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Enable once on this device. It will remain ON after future Admin Panel logins until you turn it OFF here.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
+  <div class="page-card"><h2>📱 Android-style Admin Notifications</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 8px">Is device par Chrome / supported browser mein ek baar Allow karein. User App ki tarah notifications background mein bhi milengi; Admin Panel dobara kholne par setup yaad rahega. Koi naya Android APK nahi banega.</p><div style="font-size:12.5px;line-height:1.8;margin:0 0 10px"><b>Notifications you will receive:</b><div>👤 User Login</div><div>💬 New User Chat</div><div>💳 VIP Payment Screenshot</div></div><div id="himPushStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px">Checking notification status…</div><button class="primary" id="himPushSetup" type="button" style="width:100%">Enable admin notifications</button></div>
   <div class="page-card"><h2>Admin Password</h2><p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0">The admin password is stored only on the server as the <b>ADMIN_PASSWORD</b> environment variable (Vercel). Change it there and redeploy.</p></div>
   <div class="page-card"><h2>Maintenance Admin Access</h2><p style="color:var(--muted);font-size:12px;line-height:1.5">Set a separate password for the hidden maintenance-screen entry. Minimum 10 characters. Stored as a server-side password hash.</p><form id="maintenanceAdminForm"><div class="field"><label>Set / change maintenance password</label><input id="maintenanceAdminPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Private maintenance password"></div><button class="primary" type="submit">Save maintenance password</button><small id="maintenanceAdminStatus" style="display:block;margin-top:8px;color:var(--muted)">Password is not displayed after saving. Refresh se password nahi badlega; sirf naya password save karne par badlega.</small></form><button class="danger" id="maintenanceAdminDisable" type="button" style="width:100%;margin-top:8px">Disable hidden access</button></div>
   <div class="page-card"><h2>🛡️ Maintenance Access Attempts</h2><p style="color:var(--muted);font-size:12px">Wrong-password cooldowns, permanent device locks and successful maintenance admin entries.</p><button class="secondary" type="button" id="maintenanceSecurityRefresh">Refresh security log</button><div id="maintenanceSecurityLog" class="maintenance-security-log" aria-live="polite"><div class="security-empty">Refresh karke security records dekhein.</div></div></div>
@@ -2336,24 +2336,39 @@ $("secList").onclick=async e=>{
  function pushUi(on){
   if(pushButton){pushButton.textContent=on?'🔔 Notifications ON · Turn OFF':'🔔 Enable admin notifications';pushButton.className=on?'danger':'primary';}
   const s=document.getElementById('himPushStatus');
-  if(s)s.textContent=on?'ON — user login, chat and VIP payment alerts will arrive on this device.':'OFF — tap Enable to receive user login, chat and VIP payment alerts.';
+  if(s)s.textContent=on?'ON — User Login, New Chat aur VIP Payment alerts is device par aayenge.':'OFF — Enable dabakar Android/Chrome notification permission allow karein.';
  }
  async function registerThisDevice(){
-  if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('This browser does not support push notifications.');
-  if(typeof firebase==='undefined'||!firebase.messaging||typeof firebaseConfig==='undefined'||!firebaseConfig.messagingSenderId)throw new Error('Firebase Messaging config/SDK is missing. Check FIREBASE_MESSAGING_SENDER_ID in Vercel.');
-  const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
-  const token=await firebase.messaging().getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
-  if(!token)throw new Error('Firebase did not return a push token.');
-  const r=await fetch('/api/user-push',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
-  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not save this device. Please login again.');
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('Is browser mein push notifications supported nahi hain. Android par Chrome use karein.');
+  if(typeof firebase==='undefined'||!firebase.messaging||typeof firebaseConfig==='undefined'||!firebaseConfig.messagingSenderId)throw new Error('Firebase Messaging config/SDK missing hai. Vercel FIREBASE_MESSAGING_SENDER_ID check karein.');
+  if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error('Is browser/WebView mein Firebase push supported nahi hai. Chrome mein Admin Panel kholein.');
+  const reg=await navigator.serviceWorker.register('/sw.js?v=14',{scope:'/',updateViaCache:'none'});
+  await reg.update().catch(()=>{});await navigator.serviceWorker.ready;
+  const messaging=firebase.messaging();
+  const token=await messaging.getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
+  if(!token)throw new Error('Firebase notification token nahi mila.');
+  const r=await fetch('/api/user-push',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Device token save nahi hua. Admin mein dobara login karein.');
+  if(messaging.onMessage&&!messaging._himAdminForegroundBound){
+   messaging.onMessage(payload=>{
+    try{
+     const n=payload&&payload.notification||{},d=payload&&payload.data||{};
+     const body=String(n.body||d.body||'').slice(0,220);if(!body||Notification.permission!=='granted')return;
+     const title=String(n.title||'HIM APP Admin').slice(0,90);
+     const url=String(d.url||'/him.html');
+     navigator.serviceWorker.ready.then(worker=>worker.showNotification(title,{body,icon:'/icons/him-admin-icon-192.jpg',badge:'/icons/him-admin-icon-192.jpg',tag:'him-admin-'+String(d.type||'alert')+'-'+Date.now(),timestamp:Date.now(),vibrate:[200,100,200],data:{url:'/him.html'}})).catch(()=>{});
+    }catch(e){}
+   });
+   messaging._himAdminForegroundBound=true;
+  }
   try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
-  return {reg,token};
+  return {reg,token,messaging};
  }
  async function disablePush(){
   const token=(()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}})();
   if(token){
    const r=await fetch('/api/user-push',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-admin'},body:JSON.stringify({token})});
-   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Could not turn notifications off.');
+   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Notifications OFF nahi ho paye.');
   }
   try{if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){console.warn('FCM token cleanup:',e&&e.message)}
   try{localStorage.removeItem(ENABLED_KEY);localStorage.removeItem(TOKEN_KEY);localStorage.setItem(DISABLED_KEY,'1')}catch(e){}
@@ -2366,30 +2381,28 @@ $("secList").onclick=async e=>{
   if(Notification.permission!=='granted'){pushUi(false);return;}
   registering=true;
   try{await registerThisDevice();localStorage.setItem(ENABLED_KEY,'1');pushUi(true)}
-  catch(e){console.error('Push token refresh failed:',e);pushUi(wasEnabled())}
+  catch(e){console.error('Admin push token refresh failed:',e);pushUi(wasEnabled())}
   finally{registering=false;}
  }
  window.addEventListener('him-admin-ready',()=>{adminReady=true;restorePush()});
  function initPushControl(){
-  pushButton=document.getElementById('himPushSetup');
-  if(!pushButton)return;
+  pushButton=document.getElementById('himPushSetup');if(!pushButton)return;
   pushButton.addEventListener('click',async()=>{
-   if(!adminReady){alert('पहले Admin Panel में Login करें।');return;}
+   if(!adminReady){alert('Pehle Admin Panel mein Login karein.');return;}
    if(registering)return;
    pushButton.disabled=true;
    try{
     if(wasEnabled()){await disablePush();return;}
-    if(!('Notification' in window))throw new Error('This browser does not support notifications.');
+    if(!('Notification' in window))throw new Error('Is browser mein notifications supported nahi hain.');
     const permission=await Notification.requestPermission();
-    if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications from browser site settings.');
+    if(permission!=='granted')throw new Error(permission==='denied'?'Chrome Site Settings → Notifications → Allow karein.':'Notification permission allow nahi hui.');
     const result=await registerThisDevice();
     localStorage.setItem(ENABLED_KEY,'1');localStorage.removeItem(DISABLED_KEY);pushUi(true);
-    await result.reg.showNotification('SK Education Admin',{body:'User login, chat and VIP payment alerts are enabled on this device.',icon:'/icons/him-admin-icon-192.jpg',badge:'/icons/him-admin-icon-192.jpg'});
+    await result.reg.showNotification('HIM APP Admin',{body:'User Login, New User Chat aur VIP Payment alerts ON ho gaye hain.',icon:'/icons/him-admin-icon-192.jpg',badge:'/icons/him-admin-icon-192.jpg',vibrate:[200,100,200],data:{url:'/him.html'}});
    }catch(e){alert(e.message||'Notification setup failed.');}
    finally{pushButton.disabled=false;}
   });
-  pushUi(wasEnabled());
-  if(adminReady)restorePush();
+  pushUi(wasEnabled());if(adminReady)restorePush();
  }
  window.addEventListener('DOMContentLoaded',initPushControl);
 })();</script>
