@@ -2386,25 +2386,28 @@ $("secList").onclick=async e=>{
  }
  window.addEventListener('him-admin-ready',()=>{adminReady=true;restorePush()});
  function initPushControl(){
-  pushButton=document.getElementById('himPushSetup');if(!pushButton)return;
+  pushButton=document.getElementById('himPushSetup');if(!pushButton||pushButton.dataset.himPushBound==='1')return;
+  pushButton.dataset.himPushBound='1';
   pushButton.addEventListener('click',async()=>{
-   if(!adminReady){alert('Pehle Admin Panel mein Login karein.');return;}
    if(registering)return;
    pushButton.disabled=true;
    try{
     if(wasEnabled()){await disablePush();return;}
-    if(!('Notification' in window))throw new Error('Is browser mein notifications supported nahi hain.');
-    const permission=await Notification.requestPermission();
-    if(permission!=='granted')throw new Error(permission==='denied'?'Chrome Site Settings → Notifications → Allow karein.':'Notification permission allow nahi hui.');
+    if(!('Notification' in window))throw new Error('Is browser mein notifications supported nahi hain. Android Chrome mein Admin Panel kholein.');
+    if(!window.isSecureContext)throw new Error('Notification permission ke liye HTTPS zaroori hai.');
+    // Must be called directly inside the user's tap so Android/Chrome can show its native prompt.
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(permission!=='granted')throw new Error(permission==='denied'?'Chrome Site Settings → Notifications → Allow karein, phir page reload karein.':'Notification permission allow nahi hui.');
     const result=await registerThisDevice();
     localStorage.setItem(ENABLED_KEY,'1');localStorage.removeItem(DISABLED_KEY);pushUi(true);
     await result.reg.showNotification('HIM APP Admin',{body:'User Login, New User Chat aur VIP Payment alerts ON ho gaye hain.',icon:'/icons/him-admin-icon-192.jpg',badge:'/icons/him-admin-icon-192.jpg',vibrate:[200,100,200],data:{url:'/him.html'}});
-   }catch(e){alert(e.message||'Notification setup failed.');}
+   }catch(e){console.error('Admin notification enable failed:',e);alert(e.message||'Notification setup failed.');}
    finally{pushButton.disabled=false;}
   });
   pushUi(wasEnabled());if(adminReady)restorePush();
  }
- window.addEventListener('DOMContentLoaded',initPushControl);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPushControl,{once:true});
+ else initPushControl();
 })();</script>
 <script>
 (function(){
