@@ -1306,19 +1306,33 @@ const isUnread=c=>c.last_sender==="user"&&!!c.last_timestamp&&(!c.admin_read_unt
 function startChats(){
   if(chatsStarted)return;chatsStarted=true;
   if(!testDb){$("chatUsers").innerHTML='<div class="empty">Firebase is not ready. Reload the panel.</div>';return}
-  const ref=testDb.ref("chats");
-  $("chatUsers").innerHTML='<div class="empty">Loading conversations…</div>';
-  setTimeout(()=>{chatsReady=true},3500);
-  ref.on("child_added",s=>{chatMeta[s.key]=metaOf(s.val()||{});chatsChanged()},err=>{
-    console.error("Chat list listener:",err);
-    $("chatUsers").innerHTML='<div class="empty">Chat load failed: '+esc(err&&err.message||"Firebase permission / network error")+'</div>';
-  });
-  ref.on("child_changed",s=>{
-    const old=chatMeta[s.key]||{},n=metaOf(s.val()||{});chatMeta[s.key]=n;
-    if(chatsReady&&s.key!==activeUid&&isUnread(n)&&n.last_timestamp!==old.last_timestamp)toast("New message from "+(n.user_name||"User"));
-    chatsChanged();
-  });
-  ref.on("child_removed",s=>{delete chatMeta[s.key];if(activeUid===s.key)closeChat();chatsChanged()});
+  $("chatUsers").innerHTML='<div class="empty">Loading recent conversations…</div>';
+  // Never subscribe to /chats as a whole: every child contains its complete message
+  // history, so child_added downloads the entire database before the list can render.
+  // The authenticated API returns only compact metadata for the latest 100 chats.
+  let refreshing=false,firstLoad=true;
+  const refreshChatIndex=async()=>{
+    if(refreshing||document.visibilityState==="hidden")return;
+    refreshing=true;
+    try{
+      const latest=await adminDataGet("chats");
+      const keep=new Set(Object.keys(latest||{}));
+      Object.keys(chatMeta).forEach(uid=>{if(!keep.has(uid))delete chatMeta[uid]});
+      Object.entries(latest||{}).forEach(([uid,value])=>{chatMeta[uid]=metaOf(value||{})});
+      chatsChanged();
+      if(firstLoad){firstLoad=false;chatsReady=true}
+    }catch(err){
+      console.error("Compact chat index load:",err);
+      if(firstLoad){$("chatUsers").innerHTML='<div class="empty">Chat load failed: '+esc(err&&err.message||"Network / permission error")+'</div>';firstLoad=false}
+    }finally{refreshing=false}
+  };
+  refreshChatIndex();
+  // Refresh lightweight conversation summaries periodically; message bodies stay
+  // on the per-conversation, latest-100 listener opened by openChat().
+  if(window._himChatMetaPoll)clearInterval(window._himChatMetaPoll);
+  window._himChatMetaPoll=setInterval(()=>{
+    if(document.getElementById("sec-chat")?.classList.contains("active"))refreshChatIndex();
+  },15000);
 }
 function chatsChanged(){
   $("cCount").textContent=Object.keys(chatMeta).length;
