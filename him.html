@@ -774,7 +774,7 @@ async function zoneLoad(){
  if(!testDb)throw new Error("Firebase is not ready");
  const v=await adminDataGet("zoneContent")||{};
  zoneAdminData={chill:v.chill||{},game:v.game||{},books:v.books||{},testSkills:v.testSkills||{}};
- zoneRender("chill");zoneRender("game");zoneRender("books");
+ zoneRender("chill");zoneRender("game");zoneRender("books");zoneRender("testSkills");
 }
 function zoneReset(type){
  const p=({chill:"zoneChill",game:"zoneGame",books:"zoneBooks",testSkills:"zoneTestSkills"})[type];zoneEditing[type]="";$(p+"Form").reset();$(p+"Id").value="";$(p+"Preview").replaceChildren();$(p+"Cancel").hidden=true;$(p+"Save").textContent=type==="chill"?"Add Chill Server":type==="game"?"Add Game Server":type==="books"?"Add Book Server":"Add Test/Skills Server";
