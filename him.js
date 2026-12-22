@@ -389,4 +389,19 @@ document.addEventListener("click",e=>{
  }
  window.HIMSounds=window.HIMSounds||{play,prefs};
  document.addEventListener("click",function(e){const el=e.target&&e.target.closest?e.target.closest("button,a,[role=button],input[type=button],input[type=submit]"):null;if(!el||el.disabled||el.closest("[data-no-tap-sound]"))return;const kind=el.getAttribute("data-sound")||el.id||el.getAttribute("aria-label")||el.textContent.trim().slice(0,40)||"tap";play(kind)},{capture:true,passive:true});
+ function bindAdminUiSoundToggle(){
+  const toggle=document.getElementById("adminUiSoundEnabled"),status=document.getElementById("adminUiSoundStatus");
+  if(!toggle)return;
+  let saved=true;
+  try{const value=JSON.parse(localStorage.getItem(key)||"{}");saved=value.enabled!==false}catch(e){}
+  toggle.checked=saved;
+  if(status)status.textContent=saved?"Admin UI sounds are ON.":"Admin UI sounds are OFF.";
+  toggle.addEventListener("change",function(){
+   const enabled=!!toggle.checked;
+   try{const current=JSON.parse(localStorage.getItem(key)||"{}");localStorage.setItem(key,JSON.stringify(Object.assign({},current,{enabled})));
+    if(status)status.textContent=enabled?"Admin UI sounds are ON.":"Admin UI sounds are OFF.";
+   }catch(e){toggle.checked=!enabled;if(status)status.textContent="Could not save this setting in this browser."}
+  });
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bindAdminUiSoundToggle,{once:true});else bindAdminUiSoundToggle();
 })();
