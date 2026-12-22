@@ -118,7 +118,7 @@ async function write(b){
  }
  if(a==='zoneSave'){
   const type=String(b.zoneType||''),x=obj(b.item),name=clean(x.name,80),url=clean(x.url,2048),image=clean(x.image,500000),about=clean(x.about,250);
-  if(!['chill','game','books'].includes(type)||!name||!https(url)||(image&&!imageSource(image)))throw Error('invalid_zone_item');
+  if(!['chill','game','books','testSkills'].includes(type)||!name||!https(url)||(image&&!imageSource(image)))throw Error('invalid_zone_item');
   let zoneId=id;
   if(zoneId&&!ID_RE.test(zoneId))throw Error('bad_id');
   const old=zoneId?await dbGet('zoneContent/'+type+'/'+zoneId):null;
@@ -128,12 +128,12 @@ async function write(b){
   return{id:zoneId};
  }
  if(a==='zoneToggle'){
-  const type=String(b.zoneType||'');if(!['chill','game','books'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
+  const type=String(b.zoneType||'');if(!['chill','game','books','testSkills'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
   const old=await dbGet('zoneContent/'+type+'/'+id);if(!old)throw Error('not_found');
   await dbSet('zoneContent/'+type+'/'+id+'/active',b.active===true);return{};
  }
  if(a==='zoneDelete'){
-  const type=String(b.zoneType||'');if(!['chill','game','books'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
+  const type=String(b.zoneType||'');if(!['chill','game','books','testSkills'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
   await dbDel('zoneContent/'+type+'/'+id);return{};
  }
  if(a==='setVip'){
