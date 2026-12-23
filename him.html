@@ -441,16 +441,16 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 
 <div class="admin-section" id="sec-modapks">
 <div class="page-card"><h2 id="apkFormTitle">Add Parent Site</h2><form id="apkForm">
-<div class="field"><label>Name *</label><input id="apkName" required maxlength="80" placeholder="App name"></div>
-<div class="field"><label>Parent Site Photo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
+<div class="field"><label>Parent Site name *</label><input id="apkName" required maxlength="80" placeholder="e.g. Study Portal"></div>
+<div class="field"><label>Parent Site photo (optional) — upload</label><input id="apkFile" type="file" accept="image/*"></div>
 <div class="field"><label>Or logo link</label><div class="icon-prev"><img id="apkPrev" src="icons/him-admin-icon-192.jpg" alt=""><input id="apkImg" placeholder="https://... (optional)" style="flex:1;min-width:0"></div></div>
-<div class="field"><label>Default / Existing Server Link (optional)</label><input id="apkUrl" placeholder="https://... (optional; old sites keep this as their first server)"></div>
+<div class="field"><label>Old / Default Server Link (optional)</label><input id="apkUrl" placeholder="https://... (optional; old sites keep this as their first server)"></div>
 <div class="field"><label>About</label><textarea id="apkAbout" rows="3" maxlength="600" placeholder="Short description / mod features"></textarea></div>
 <div class="field"><label>Size</label><input id="apkSize" maxlength="20" placeholder="e.g. 85 MB"></div><div class="field"><label><input id="apkHot" type="checkbox" style="width:auto"> 💙 HOT badge</label></div><div class="field"><label><input id="apkPremium" type="checkbox" style="width:auto"> PREMIUM badge</label></div>
 <div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkPin" type="checkbox" style="width:auto"> Pin to the top (Featured)</label></div><div class="field"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="apkVip" type="checkbox" style="width:auto"> 👑 VIP Access — user must have a VIP key</label></div>
-<button class="primary" id="apkSave" type="submit">ADD</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
+<button class="primary" id="apkSave" type="submit">Save Parent Site</button><button class="secondary" id="apkCancel" type="button" hidden>Edit cancel</button>
 </form></div>
-<div class="page-card"><h2>All APKs <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button><button class="mini secondary" id="apkShortAll" type="button">🔗 Generate Unique Links for All</button><button class="mini secondary" id="apkOriginalAll" type="button">🌐 Original URL for All</button><button class="mini secondary" id="apkUniqueAll" type="button">🔗 Unique URL for All</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
+<div class="page-card"><h2>📂 All Parent Sites <span id="apkCount" style="color:var(--muted);font-weight:500"></span></h2><div class="toolbar"><input class="search" id="apkSearch" placeholder="Search..."><button class="mini primary" id="apkVipAll" type="button">👑 Add VIP to All Sites</button><button class="mini secondary" id="apkShortAll" type="button">🔗 Generate Unique Links for All</button><button class="mini secondary" id="apkOriginalAll" type="button">🌐 Original URL for All</button><button class="mini secondary" id="apkUniqueAll" type="button">🔗 Unique URL for All</button></div><div id="apkList" class="admin-list"><div class="skel"></div></div></div>
 </div>
 <div class="admin-section" id="sec-zones">
 <div class="page-card"><h2>🍿 Chill Zone Manager</h2><p style="color:var(--muted);font-size:12px">Movies aur entertainment ke multiple servers add karein. Har server ka naam, photo aur URL alag hoga.</p>
@@ -1873,7 +1873,7 @@ function modRender(node){
   $(p+"Count").textContent="("+rows.length+")";
   $(p+"List").innerHTML=rows.map(([id,x])=>{
     const on=x.active!==false,sub=[x.version&&"v"+String(x.version).replace(/^v/i,""),x.size,hostOf(x.url),x.vipEnabled?"👑 VIP":""].filter(Boolean).join(" · ");
-    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small>${x.shortId?`<small style="color:var(--brand,#16a34a);overflow-wrap:anywhere">HIM Link: https://himapps000122.vercel.app/app/${esc(x.shortId)}</small>`:""}${x.shortId?`<small style="color:${x.useOriginalUrl?"#d97706":"#16a34a"}">${x.useOriginalUrl?"Using Original URL":"Using Unique HIM URL"}</small>`:""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="servers" title="Manage this Parent Site subsites">🗂 Subsites (${Object.keys(x.servers||{}).length+(x.url?1:0)})</button><button class="mini secondary" data-act="urlmode" title="${x.useOriginalUrl?"Switch to Unique URL":"Keep Original URL"}">${x.useOriginalUrl?"🌐 Original":"🔗 Unique"}</button><button class="mini secondary" data-act="short" title="Generate / copy unique HIM link">🔗</button><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
+    return `<div class="admin-row" data-id="${esc(id)}"><div class="mod-row${on?"":" off"}"><img src="${esc(safeUrl(x[c.img])||APP_LOGO)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}'"><div class="meta"><b>${x.pin?"★ ":""}${esc(x.name)}</b><small>${esc(sub)}${on?"":" · HIDDEN"}</small>${x.shortId?`<small style="color:var(--brand,#16a34a);overflow-wrap:anywhere">HIM Link: https://himapps000122.vercel.app/app/${esc(x.shortId)}</small>`:""}${x.shortId?`<small style="color:${x.useOriginalUrl?"#d97706":"#16a34a"}">${x.useOriginalUrl?"Using Original URL":"Using Unique HIM URL"}</small>`:""}</div></div><div class="mini-actions"><button class="mini secondary" data-act="servers" title="Add, edit or remove servers inside this Parent Site">🗂 Manage Subsites (${Object.keys(x.servers||{}).length+(x.url?1:0)})</button><button class="mini secondary" data-act="urlmode" title="${x.useOriginalUrl?"Switch to Unique URL":"Keep Original URL"}">${x.useOriginalUrl?"🌐 Original":"🔗 Unique"}</button><button class="mini secondary" data-act="short" title="Generate / copy unique HIM link">🔗</button><button class="mini secondary" data-act="pin" title="Pin / Unpin">${icon("pin",14)}</button><button class="mini secondary" data-act="vip" title="${x.vipEnabled?"Remove VIP":"Add VIP"}">👑</button><button class="mini secondary" data-act="toggle" title="${on?"Hide":"Show"}" aria-label="${on?"Hide":"Show"}">${icon(on?"eye":"eyeoff",14)}</button><button class="mini secondary" data-act="edit" title="Edit">${icon("edit",14)}</button><button class="mini danger" data-act="del" title="Delete">${icon("trash",14)}</button></div></div>`;
   }).join("")||'<div class="empty">Nothing added yet</div>';
   if(node==="apks"&&$("apkVipAll")){
     const items=Object.values(modData.apks||{}).filter(x=>x&&typeof x==="object"&&x.name);
@@ -2033,18 +2033,18 @@ function openApkServerManager(parentId){
   const old=document.getElementById("himApkServersOverlay");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himApkServersOverlay";
   overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(4,8,18,.68);display:flex;align-items:center;justify-content:center;padding:14px";
-  overlay.innerHTML='<section style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 60px #0005"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="font-size:17px;margin:0">Manage Servers</h2><p style="font-size:12px;color:var(--muted);margin:4px 0 0">'+esc(parent.name||"Parent Site")+'</p></div><button type="button" id="himApkServersClose" class="mini secondary">Close</button></header><div id="himApkServersRows" style="display:grid;gap:8px;margin:14px 0"></div><form id="himApkServerForm" style="display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px"><b id="himApkServerFormTitle" style="font-size:13px">＋ Add Server</b><input id="himApkServerName" maxlength="80" required placeholder="Server name (e.g. Server 1)"><input id="himApkServerUrl" type="url" required placeholder="Subsite link (https://...)"><div style="display:flex;gap:8px"><button class="primary" id="himApkServerSave" type="submit">Add Server</button><button class="secondary" id="himApkServerCancel" type="button" hidden>Cancel</button></div></form></section>';
+  overlay.innerHTML='<section style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 60px #0005"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="font-size:17px;margin:0">Manage Servers</h2><p style="font-size:12px;color:var(--muted);margin:4px 0 0">'+esc(parent.name||"Parent Site")+'</p></div><button type="button" id="himApkServersClose" class="mini secondary">Close</button></header><div id="himApkServersRows" style="display:grid;gap:8px;margin:14px 0"></div><form id="himApkServerForm" style="display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px"><b id="himApkServerFormTitle" style="font-size:13px">＋ Add a Subsite Server</b><input id="himApkServerName" maxlength="80" required placeholder="Server name (e.g. Server 1)"><input id="himApkServerUrl" type="url" required placeholder="Paste server link (https://...)"><div style="display:flex;gap:8px"><button class="primary" id="himApkServerSave" type="submit">Save Server</button><button class="secondary" id="himApkServerCancel" type="button" hidden>Cancel</button></div></form></section>';
   document.body.appendChild(overlay);
   const $id=id=>overlay.querySelector("#"+id),close=()=>overlay.remove();
   const render=()=>{
     const rows=Object.entries(parent.servers||{}),legacy=parent.url?'<div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px"><span style="font-size:19px">🔗</span><span style="min-width:0;flex:1"><b style="display:block;font-size:12px">Default Server (existing link)</b><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+esc(parent.url)+'</small></span><small style="color:var(--brand1)">PRESERVED</small></div>':"";
     $id("himApkServersRows").innerHTML=legacy+rows.map(([sid,x])=>'<div data-server-id="'+esc(sid)+'" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px"><span style="font-size:19px">🌐</span><span style="min-width:0;flex:1"><b style="display:block;font-size:12px">'+esc(x.name||"")+'</b><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+esc(x.url||"")+'</small></span><button type="button" class="mini secondary" data-server-edit>Edit</button><button type="button" class="mini danger" data-server-delete>Delete</button></div>').join("")||(!legacy?'<div class="empty">No servers added yet.</div>':"");
   };
-  const reset=()=>{editing="";$id("himApkServerForm").reset();$id("himApkServerFormTitle").textContent="＋ Add Server";$id("himApkServerSave").textContent="Add Server";$id("himApkServerCancel").hidden=true;};
+  const reset=()=>{editing="";$id("himApkServerForm").reset();$id("himApkServerFormTitle").textContent="＋ Add a Subsite Server";$id("himApkServerSave").textContent="Save Server";$id("himApkServerCancel").hidden=true;};
   $id("himApkServersClose").onclick=close;$id("himApkServerCancel").onclick=reset;
   overlay.addEventListener("click",async e=>{
     const row=e.target.closest("[data-server-id]");if(!row)return;const sid=row.dataset.serverId,item=(parent.servers||{})[sid];if(!item)return;
-    if(e.target.closest("[data-server-edit]")){editing=sid;$id("himApkServerName").value=item.name||"";$id("himApkServerUrl").value=item.url||"";$id("himApkServerFormTitle").textContent="Edit Subsite";$id("himApkServerSave").textContent="Save changes";$id("himApkServerCancel").hidden=false;$id("himApkServerName").focus();return;}
+    if(e.target.closest("[data-server-edit]")){editing=sid;$id("himApkServerName").value=item.name||"";$id("himApkServerUrl").value=item.url||"";$id("himApkServerFormTitle").textContent="Edit Subsite Server";$id("himApkServerSave").textContent="Save changes";$id("himApkServerCancel").hidden=false;$id("himApkServerName").focus();return;}
     if(e.target.closest("[data-server-delete]")){
       if(!await askConfirm("Delete this subsite?",item.name||""))return;
       try{await adminDataPost({action:"apkServerDelete",id:parentId,serverId:sid});delete parent.servers[sid];modRender("apks");render();toast("Subsite deleted ✓");}
@@ -2685,4 +2685,26 @@ $("secList").onclick=async e=>{
  },{capture:true,passive:true});
 })();
 </script>
+
+<style id="him-parent-subsite-admin-flow-v2">
+#sec-modapks #parentSiteHowTo{margin-bottom:12px}
+#sec-modapks #apkFormTitle{display:flex;align-items:center;gap:8px}
+#sec-modapks #apkForm{gap:0 14px}
+#sec-modapks #apkSave{min-height:44px;font-weight:800}
+#apkList .mini-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+#apkList .mini-actions [data-act="servers"]{font-weight:800;background:color-mix(in srgb,var(--brand1) 14%,var(--surface2));border-color:var(--brand1)}
+#himApkServersOverlay section{width:min(100%,500px)!important;max-height:86dvh!important;padding:13px!important;border-radius:17px!important}
+#himApkServersRows{gap:6px!important}
+#himApkServersRows [data-server-id]{padding:8px!important;border-radius:10px!important;gap:7px!important}
+#himApkServersRows [data-server-id] b{font-size:11px!important}
+#himApkServersRows [data-server-id] small{font-size:10px!important}
+#himApkServerForm{gap:8px!important}
+#himApkServerForm input{min-height:40px!important;padding:9px 11px!important}
+@media(max-width:600px){
+ #sec-modapks #parentSiteHowTo{padding:13px!important}
+ #apkList .mini-actions{max-width:100%}
+ #apkList .admin-row{align-items:flex-start!important;flex-direction:column!important}
+ #apkList .mini-actions{justify-content:flex-start!important;width:100%}
+}
+</style>
 </body></html>
