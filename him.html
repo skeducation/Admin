@@ -2038,9 +2038,12 @@ function openApkServerManager(parentId){
   overlay.innerHTML='<section style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 60px #0005"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="font-size:17px;margin:0">Manage Subsites</h2><p style="font-size:12px;color:var(--muted);margin:4px 0 0">'+esc(parent.name||"Parent Site")+'</p></div><button type="button" id="himApkServersClose" class="mini secondary">Close</button></header><div class="him-server-manager-body"><div class="him-server-list-head"><b>Servers in this Parent Site</b><small>Default link stays available; add as many subsites as needed.</small></div><div id="himApkServersRows" class="him-admin-server-rows"></div><form id="himApkServerForm" class="him-admin-server-form"><b id="himApkServerFormTitle">＋ Add Subsite</b><div class="him-admin-server-fields"><input id="himApkServerName" maxlength="80" required placeholder="Subsite / server name"><input id="himApkServerUrl" type="url" required placeholder="Server link (https://...)"></div><div class="him-admin-server-actions"><button class="primary" id="himApkServerSave" type="submit">＋ Save Subsite</button><button class="secondary" id="himApkServerCancel" type="button" hidden>Cancel edit</button></div></form></div></section>';
   document.body.appendChild(overlay);
   const $id=id=>overlay.querySelector("#"+id),close=()=>overlay.remove();
+  const orderedServers=()=>Object.entries(parent.servers||{}).map(([sid,x],i)=>({sid,x,i})).sort((a,b)=>{const ao=Number(a.x&&a.x.serverOrder),bo=Number(b.x&&b.x.serverOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;if(av!==bv)return av?-1:1;return a.i-b.i;});
   const render=()=>{
-    const rows=Object.entries(parent.servers||{}),legacy=parent.url?'<div class="him-admin-server-row"><span style="font-size:19px">🔗</span><span class="server-copy"><b>Default Server · Existing link</b><small>'+esc(parent.url)+'</small></span><span class="badge">PRESERVED</span></div>':"";
-    $id("himApkServersRows").innerHTML=legacy+rows.map(([sid,x])=>'<div class="him-admin-server-row" data-server-id="'+esc(sid)+'"><span style="font-size:19px">🌐</span><span class="server-copy"><b>'+esc(x.name||"")+'</b><small>'+esc(x.url||"")+'</small></span><span class="server-actions"><button type="button" class="mini secondary" data-server-edit>Edit</button><button type="button" class="mini danger" data-server-delete>Delete</button></span></div>').join("")||(!legacy?'<div class="empty">No subsites added yet. Use “Add Subsite” below.</div>':"");
+    const rows=orderedServers(),legacy=parent.url?'<div class="him-admin-server-row"><span style="font-size:19px">🔗</span><span class="server-copy"><b>Server 1 · Default Server</b><small>'+esc(parent.url)+'</small></span><span class="badge">PRESERVED</span></div>':"";
+    const start=parent.url?2:1;
+    const items=rows.map(({sid,x},i)=>'<div class="him-admin-server-row" data-server-id="'+esc(sid)+'"><span style="font-size:19px">🌐</span><span class="server-copy"><b>Server '+(start+i)+' · '+esc(x.name||"")+'</b><small>'+esc(x.url||"")+'</small></span><span class="server-actions"><button type="button" class="mini secondary" data-server-edit>Edit</button><button type="button" class="mini danger" data-server-delete>Delete</button></span></div>').join("");
+    $id("himApkServersRows").innerHTML=legacy+items||'<div class="empty">No servers added yet. Use “Add Subsite” below.</div>';
   };
   const reset=()=>{editing="";$id("himApkServerForm").reset();$id("himApkServerFormTitle").textContent="＋ Add a Subsite Server";$id("himApkServerSave").textContent="Save Server";$id("himApkServerCancel").hidden=true;};
   $id("himApkServersClose").onclick=close;$id("himApkServerCancel").onclick=reset;
@@ -2059,8 +2062,11 @@ function openApkServerManager(parentId){
     if(!name||!url)return toast("Enter a name and valid HTTPS link","error");
     busy=true;$id("himApkServerSave").disabled=true;
     try{
-      const result=await adminDataPost({action:"apkServerSave",id:parentId,serverId:editing,item:{name,url}});
-      const sid=result.id||editing;parent.servers=parent.servers||{};parent.servers[sid]=result.item||{name,url,active:true,createdAt:new Date().toISOString()};
+      const existingRows=orderedServers(),start=parent.url?2:1;
+      const current=editing?(parent.servers||{})[editing]:null;
+      const serverOrder=current&&Number(current.serverOrder)>0?Number(current.serverOrder):(editing?start+Math.max(0,existingRows.findIndex(r=>r.sid===editing)):start+existingRows.length);
+      const result=await adminDataPost({action:"apkServerSave",id:parentId,serverId:editing,item:{name,url,serverOrder}});
+      const sid=result.id||editing;parent.servers=parent.servers||{};parent.servers[sid]=result.item||{name,url,serverOrder,active:true,createdAt:new Date().toISOString()};
       try{localStorage.setItem("him_admin_mod_apks",JSON.stringify({t:Date.now(),data:modData.apks||{}}))}catch(e){}
       modRender("apks");render();reset();toast("Subsite saved ✓");
     }catch(err){toast("Could not save subsite: "+(err.message||"database error"),"error");}
