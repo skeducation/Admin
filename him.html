@@ -440,14 +440,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 </div></div>
 
 <div class="admin-section" id="sec-modapks">
-<div class="page-card" id="parentSiteHowTo" style="border:1px solid var(--brand1);background:color-mix(in srgb,var(--surface) 94%,var(--brand1) 6%)">
-<h2>🧭 Parent Sites — 3 simple steps</h2>
-<div style="display:grid;gap:8px;font-size:12px;line-height:1.55;color:var(--muted)">
-<div><b style="color:var(--text)">1. Parent Site banao:</b> Neeche Parent Site ka naam aur photo add karke Save karo. Ye User App me main card hoga.</div>
-<div><b style="color:var(--text)">2. Subsites / Servers jodo:</b> All Parent Sites list me us Parent ke saamne “Manage Subsites” kholo. Har server ka naam aur link alag add karo. 10–12 ya usse zyada servers bhi add ho sakte hain.</div>
-<div><b style="color:var(--text)">3. User side:</b> User main Parent Site card par tap karega, phir Choose a Server me se link kholega.</div>
-<div><b style="color:var(--text)">Existing data safe:</b> Purane Parent Sites aur unke existing/default links preserve rahenge. Naya server add karne ke liye purana link delete karna zaroori nahi.</div>
-</div></div>
+
 
 <div class="page-card"><h2 id="apkFormTitle">＋ Add a Parent Site</h2><form id="apkForm">
 <div class="field"><label>Parent Site name *</label><input id="apkName" required maxlength="80" placeholder="e.g. Study Portal"></div>
@@ -2042,7 +2035,7 @@ function openApkServerManager(parentId){
   const old=document.getElementById("himApkServersOverlay");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himApkServersOverlay";
   overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(4,8,18,.68);display:flex;align-items:center;justify-content:center;padding:14px";
-  overlay.innerHTML='<section style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 60px #0005"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="font-size:17px;margin:0">Manage Subsites</h2><p style="font-size:12px;color:var(--muted);margin:4px 0 0">'+esc(parent.name||"Parent Site")+'</p></div><button type="button" id="himApkServersClose" class="mini secondary">Close</button></header><p style="font-size:11px;line-height:1.45;color:var(--muted);margin:8px 0 10px">Is Parent Site ke servers yahan manage honge. Har server ke liye ek naam aur uska link add karein. Purana default link safe rahega.</p><div id="himApkServersRows" style="display:grid;gap:8px;margin:10px 0"></div><form id="himApkServerForm" style="display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px"><b id="himApkServerFormTitle" style="font-size:13px">＋ Add a Subsite Server</b><input id="himApkServerName" maxlength="80" required placeholder="Server name (e.g. Server 1)"><input id="himApkServerUrl" type="url" required placeholder="Paste server link (https://...)"><div style="display:flex;gap:8px"><button class="primary" id="himApkServerSave" type="submit">Save Server</button><button class="secondary" id="himApkServerCancel" type="button" hidden>Cancel</button></div></form></section>';
+  overlay.innerHTML='<section style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 60px #0005"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="font-size:17px;margin:0">Manage Subsites</h2><p style="font-size:12px;color:var(--muted);margin:4px 0 0">'+esc(parent.name||"Parent Site")+'</p></div><button type="button" id="himApkServersClose" class="mini secondary">Close</button></header><div class="him-server-manager-body"><div class="him-server-list-head"><b>Servers in this Parent Site</b><small>Default link stays available; add as many subsites as needed.</small></div><div id="himApkServersRows" class="him-admin-server-rows"></div><form id="himApkServerForm" class="him-admin-server-form"><b id="himApkServerFormTitle">＋ Add Subsite</b><div class="him-admin-server-fields"><input id="himApkServerName" maxlength="80" required placeholder="Subsite / server name"><input id="himApkServerUrl" type="url" required placeholder="Server link (https://...)"></div><div class="him-admin-server-actions"><button class="primary" id="himApkServerSave" type="submit">＋ Save Subsite</button><button class="secondary" id="himApkServerCancel" type="button" hidden>Cancel edit</button></div></form></div></section>';
   document.body.appendChild(overlay);
   const $id=id=>overlay.querySelector("#"+id),close=()=>overlay.remove();
   const render=()=>{
@@ -2716,4 +2709,44 @@ $("secList").onclick=async e=>{
  #apkList .mini-actions{justify-content:flex-start!important;width:100%}
 }
 </style>
-</body></html>
+<style id="him-parent-site-management-flow-v2">
+/* Restore compact horizontal controls in Parent Site management. */
+#sec-modapks .toolbar{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important}
+#sec-modapks .toolbar .search{flex:1 1 180px!important;min-width:150px!important}
+#sec-modapks .toolbar button{flex:0 1 auto!important;width:auto!important;white-space:nowrap!important}
+#sec-modapks .admin-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important;padding:10px!important}
+#sec-modapks .admin-row>.mod-row{flex:1 1 220px!important;min-width:180px!important}
+#sec-modapks .admin-row>.mini-actions{display:flex!important;flex:1 1 100%!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:6px!important;width:auto!important}
+#sec-modapks .admin-row>.mini-actions .mini{flex:0 0 auto!important;width:auto!important;min-width:38px!important;min-height:34px!important;padding:7px 10px!important;white-space:nowrap!important}
+#sec-modapks #apkForm{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 12px!important}
+#sec-modapks #apkForm .field:has(textarea),#sec-modapks #apkForm button{grid-column:1/-1!important}
+#sec-modapks #apkForm .field{min-width:0!important}
+#himApkServersOverlay{overflow:auto!important}
+#himApkServersOverlay>section{padding:16px!important}
+.him-server-manager-body{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.him-server-list-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.him-server-list-head b{font-size:13px}
+.him-server-list-head small{font-size:10px;color:var(--muted)}
+.him-admin-server-rows{display:grid;gap:7px}
+.him-admin-server-row{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface2)}
+.him-admin-server-row .server-copy{flex:1;min-width:0}
+.him-admin-server-row .server-copy b{display:block;font-size:12px;overflow-wrap:anywhere}
+.him-admin-server-row .server-copy small{display:block;margin-top:2px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.him-admin-server-row .server-actions{display:flex;flex:0 0 auto;gap:5px}
+.him-admin-server-row .server-actions button{min-height:32px!important;padding:6px 9px!important}
+.him-admin-server-form{display:flex!important;flex-direction:column!important;gap:9px!important;padding:12px!important;border:1px solid var(--line)!important;border-radius:13px!important;background:var(--surface2)!important}
+.him-admin-server-form>b{font-size:13px}
+.him-admin-server-fields{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+.him-admin-server-fields input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+.him-admin-server-actions{display:flex;flex-direction:row;gap:8px}
+.him-admin-server-actions button{width:auto!important;min-height:38px!important;padding:8px 14px!important}
+@media(max-width:600px){
+ #sec-modapks #apkForm{grid-template-columns:1fr!important}
+ #sec-modapks #apkForm .field,#sec-modapks #apkForm button{grid-column:1!important}
+ #sec-modapks .admin-row>.mini-actions{flex-wrap:wrap!important}
+ #sec-modapks .admin-row>.mini-actions .mini{font-size:10px!important;padding:7px 8px!important}
+ .him-admin-server-fields{grid-template-columns:1fr!important}
+ .him-admin-server-row{flex-wrap:wrap!important}
+ .him-admin-server-row .server-copy{flex-basis:100%!important}
+}
+</style></body></html>
