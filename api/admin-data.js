@@ -336,7 +336,8 @@ async function write(b){
     if(!name||!https(url))throw Error('invalid_apk');
     const serverId=clean(b.serverId,120),old=serverId?((parent.servers||{})[serverId]):null;
     if(serverId&&(!ID_RE.test(serverId)||!old))throw Error('not_found');
-    const item={name,url,active:old?old.active!==false:true,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+    const requestedOrder=Number(x.serverOrder),serverOrder=Number.isFinite(requestedOrder)&&requestedOrder>0?Math.floor(requestedOrder):(old&&Number(old.serverOrder)>0?Number(old.serverOrder):1);
+    const item={name,url,serverOrder,active:old?old.active!==false:true,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
     if(serverId){await dbSet('apks/'+id+'/servers/'+serverId,item);return{id:serverId,item};}
     const pushed=await dbPush('apks/'+id+'/servers',item);return{id:pushed&&pushed.name,item};
   }
