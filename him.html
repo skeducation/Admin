@@ -1824,12 +1824,12 @@ function renderDash(){
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)setTab(g.dataset.go)});
 
 /* ---------- Mod APKs ---------- */
-const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Mod APK"}};
+const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Parent Site"}};
 const modEdit={apks:null};
 function modReset(node){
   const c=MODCFG[node],p=c.p,g=k=>$(p+k);
   modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;g("Vip").checked=false;
-  g("FormTitle").textContent="Add "+c.title;g("Save").textContent="ADD";
+  g("FormTitle").textContent="＋ Add "+c.title;g("Save").textContent=node==="apks"?"Save Parent Site":"ADD";
 }
 async function modLoad(node){
   const list=$(MODCFG[node].p+"List");
@@ -1978,7 +1978,7 @@ function modInit(node){
         await withTimeout(testDb.ref(node).push(Object.assign(o,{active:true,createdAt:new Date().toISOString()})),8000);
       }
       try{HIMData.clear()}catch(x){}
-      toast(modEdit[node]?"Updated ✓":"Uploaded ✓");modReset(node);await modLoad(node);
+      toast(node==="apks"?(modEdit[node]?"Parent Site updated ✓":"Parent Site saved ✓"):(modEdit[node]?"Updated ✓":"Uploaded ✓"));modReset(node);await modLoad(node);
     }catch(err){toast("Could not save — check the Firebase/database connection","error")}
     finally{btn.disabled=false}
   };
