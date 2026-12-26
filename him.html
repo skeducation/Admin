@@ -1767,10 +1767,10 @@ $("maintBtn").onclick=async()=>{
   try{
     const cur=(await withTimeout(testDb.ref("settings/maintenance").once("value"),7000)).val()||{};
     const on=!cur.enabled;
-    if(!confirm(on?"Turn Maintenance ON karein? Sabhi users aur Admin app chala sakenge.":"Turn Maintenance OFF karein? Normal users ka app band hoga; Admin hidden password se khol sakega."))return;
+    if(!confirm(on?"Maintenance ON karein? Normal users ka app band hoga. Sirf maintenance password se bypass hoga.":"Maintenance OFF karein? Maintenance page hat jayega aur sabhi users app khol sakenge."))return;
     await withTimeout(testDb.ref("settings/maintenance").set({enabled:on,reason:$("maintReason").value.trim()}),7000);
     $("maintBtn").textContent=maintLabel(on);
-    toast(on?"Maintenance ON — sabhi app chala sakte hain":"Maintenance OFF — users ka app band, Admin allowed");
+    toast(on?"Maintenance ON — normal users blocked; password bypass available":"Maintenance OFF — app normal users ke liye open");
   }catch(err){toast("Maintenance update failed","error")}
 };
 
