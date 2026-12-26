@@ -627,7 +627,6 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
     <h2>🤖 AI Assistant Controls</h2>
     <p style="color:var(--muted);font-size:12px;line-height:1.5">Private Chat aur Group Discussion AI ke special keywords aur exact replies yahin manage karein. Keyword match hone par saved reply use hoga; baaki sawalon par AI generate karega.</p>
     <label style="display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:700"><input id="aiAssistantEnabled" type="checkbox" checked style="width:auto"> Enable AI replies</label>
-    <label style="display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:700"><input id="himHelpBotEnabled" type="checkbox" checked style="width:auto"> Enable HIMAPPHELPBOT</label><small style="display:block;color:var(--muted);margin:-4px 0 10px 25px">Bot OFF होने पर users के messages न reply होंगे, न Admin को forward।</small><small style="display:block;color:var(--muted);margin:0 0 10px 25px">AI OFF होने पर AI reply बंद रहेगा और user messages सीधे Admin को forward होंगे।</small>
     <div class="field"><label>AI instructions</label><textarea id="aiAssistantPrompt" rows="3" maxlength="3000" placeholder="AI ko kaise jawab dena chahiye…"></textarea></div>
     <div class="field"><label>Default reply (optional)</label><textarea id="aiAssistantDefault" rows="2" maxlength="1200" placeholder="AI unavailable / empty answer hone par fallback…"></textarea></div>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px"><b id="aiKeywordFormTitle">Add special keyword</b></div>
@@ -1652,7 +1651,6 @@ async function loadAiSettings(){
  const data=await adminDataGet("aiAssistant"),state=data.state||{};
  aiAssistantRules=Array.isArray(data.rules)?data.rules:[];
  $("aiAssistantEnabled").checked=state.enabled!==false;
- $("himHelpBotEnabled").checked=data.botEnabled!==false;
  $("aiAssistantPrompt").value=data.prompt||"";
  $("aiAssistantDefault").value=state.defaultReply||"";
  renderAiKeywordList();
@@ -1681,7 +1679,7 @@ $("aiKeywordList").onclick=e=>{
 async function saveAiAssistantSettings(){
  const status=$("aiAssistantStatus");status.textContent="Saving AI settings…";
  try{
-  const result=await adminDataPost({action:"aiAssistantSave",enabled:$("aiAssistantEnabled").checked,botEnabled:$("himHelpBotEnabled").checked,prompt:$("aiAssistantPrompt").value,defaultReply:$("aiAssistantDefault").value,rules:aiAssistantRules});
+  const result=await adminDataPost({action:"aiAssistantSave",enabled:$("aiAssistantEnabled").checked,prompt:$("aiAssistantPrompt").value,defaultReply:$("aiAssistantDefault").value,rules:aiAssistantRules});
   status.textContent="Saved successfully · "+result.count+" keyword(s).";
   toast("AI settings saved ✓");
  }catch(err){status.textContent="Save failed: "+(err.message||"database error");toast("AI settings save failed","error");}
