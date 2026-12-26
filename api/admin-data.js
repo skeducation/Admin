@@ -72,7 +72,7 @@ async function getNode(node,id){
  if(node==='users'){const [users,accounts]=await Promise.all([dbGet('users'),dbGet('accounts')]);return{users:users||{},accounts:accounts||{}}}
  if(node==='chats'){const all=id?await dbGet('chats/'+id):await dbGet('chats','orderBy=%22last_timestamp%22&limitToLast=100');if(id)return{chats:all||{}};const chats={};Object.entries(obj(all)).forEach(([k,v])=>{if(v&&typeof v==='object')chats[k]={user_name:v.user_name||'',last_message:v.last_message||'',last_sender:v.last_sender||'',last_timestamp:v.last_timestamp||'',admin_read_until:v.admin_read_until||''}});return{chats}}
  if(node==='zoneContent')return{data:(await dbGet('zoneContent'))||{}};
- if(node==='aiAssistant'){const [rules,prompt,state]=await Promise.all([dbGet('aiAssistant/rules'),dbGet('aiAssistant/prompt'),dbGet('aiAssistant/state')]);return{data:{rules:Array.isArray(rules)?rules:[],prompt:typeof prompt==='string'?prompt:'',state:obj(state)}}}
+ if(node==='aiAssistant'){const [rules,prompt,state,botState]=await Promise.all([dbGet('aiAssistant/rules'),dbGet('aiAssistant/prompt'),dbGet('aiAssistant/state'),dbGet('botControl/state')]);return{data:{rules:Array.isArray(rules)?rules:[],prompt:typeof prompt==='string'?prompt:'',state:obj(state),botEnabled:!(botState&&botState.enabled===false)}}}
  if(node==='vip')return await getVipNode();
  if(node==='maintenanceSecurity'){const [devices,logs]=await Promise.all([dbGet('private/maintenanceDeviceSecurity'),dbGet('private/maintenanceAccessLogs')]);return{data:{devices:obj(devices),logs:Array.isArray(logs)?logs:Object.values(obj(logs)).sort((a,b)=>Number(b.at||0)-Number(a.at||0)).slice(0,80)}}}
  const paths={apks:'apks',banners:'banners',ratings:'ratings',settings:'settings'};
@@ -94,8 +94,9 @@ async function write(b){
   }
   const prompt=clean(b.prompt,3000);
   const state={enabled:b.enabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
-  await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state)]);
-  return{count:rules.length,enabled:state.enabled};
+  const botEnabled=b.botEnabled!==false;
+  await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state),dbSet('botControl/state',{enabled:botEnabled,updatedAt:Date.now()})]);
+  return{count:rules.length,enabled:state.enabled,botEnabled};
  }
 
  if(a==='maintenanceAdminPassword'){
