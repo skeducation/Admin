@@ -93,7 +93,7 @@ async function write(b){
    seen.add(key);rules.push({keyword,reply});
   }
   const prompt=clean(b.prompt,3000);
-  const state={enabled:b.enabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
+  const state={enabled:b.enabled!==false,privateEnabled:b.privateEnabled!==false,groupEnabled:b.groupEnabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
   await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state)]);
   return{count:rules.length,enabled:state.enabled};
  }
