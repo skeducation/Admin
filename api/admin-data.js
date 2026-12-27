@@ -93,9 +93,15 @@ async function write(b){
    seen.add(key);rules.push({keyword,reply});
   }
   const prompt=clean(b.prompt,3000);
-  const state={enabled:b.enabled!==false,privateEnabled:b.privateEnabled!==false,groupEnabled:b.groupEnabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
+  // Treat the two switches as explicit independent booleans. Never infer ON
+  // from a missing field or from the legacy master switch.
+  const privateEnabled=b.privateEnabled===true;
+  const groupEnabled=b.groupEnabled===true;
+  const state={enabled:privateEnabled||groupEnabled,privateEnabled,groupEnabled,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
   await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state)]);
-  return{count:rules.length,enabled:state.enabled};
+  const saved= obj(await dbGet('aiAssistant/state'));
+  if(saved.privateEnabled!==privateEnabled||saved.groupEnabled!==groupEnabled||saved.enabled!==(privateEnabled||groupEnabled))throw Error('ai_settings_verify_failed');
+  return{count:rules.length,enabled:saved.enabled,privateEnabled:saved.privateEnabled,groupEnabled:saved.groupEnabled,verified:true};
  }
 
  if(a==='maintenanceAdminPassword'){
@@ -338,8 +344,15 @@ async function write(b){
     if(serverId&&(!ID_RE.test(serverId)||!old))throw Error('not_found');
     const requestedOrder=Number(x.serverOrder),serverOrder=Number.isFinite(requestedOrder)&&requestedOrder>0?Math.floor(requestedOrder):(old&&Number(old.serverOrder)>0?Number(old.serverOrder):1);
     const item={name,url,serverOrder,active:old?old.active!==false:true,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
-    if(serverId){await dbSet('apks/'+id+'/servers/'+serverId,item);return{id:serverId,item};}
-    const pushed=await dbPush('apks/'+id+'/servers',item);return{id:pushed&&pushed.name,item};
+    if(serverId){
+      await dbSet('apks/'+id+'/servers/'+serverId,item);
+      const linkChanged=String(old.url||'')!==url||String(old.name||'')!==name;
+      if(linkChanged)void pushUserAlert([],'HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
+      return{id:serverId,item,updated:true,notified:linkChanged};
+    }
+    const pushed=await dbPush('apks/'+id+'/servers',item);
+    void pushUserAlert([],'New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
+    return{id:pushed&&pushed.name,item,updated:false,notified:true};
   }
   if(a==='apkServerDelete'){
     if(!ID_RE.test(id))throw Error('bad_id');
