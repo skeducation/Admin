@@ -1474,7 +1474,13 @@ async function sendAdmin(){
     if(adminReply)data.reply_to={sender:adminReply.sender,text:adminReply.text};
     await testDb.ref("chats/"+uid+"/messages").push(data);
     await testDb.ref("chats/"+uid).update({user_name:chatMeta[uid]?.user_name||users[uid]?.name||"User",last_message:data.text,last_sender:"admin",last_timestamp:ts,admin_typing:null});
-    try{await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"him-admin"},body:JSON.stringify({uids:[uid],title:"Chat with Admin",body:(data.text||"New message").slice(0,180),type:"chat",url:"/private-chat.html"})})}catch(e){}
+    try{
+      const adminUser=firebase.auth&&firebase.auth().currentUser;
+      if(adminUser){
+        const idToken=await adminUser.getIdToken();
+        await fetch("https://himapps000122.vercel.app/api/telegram",{method:"POST",mode:"cors",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({type:"push-user",uid,messageText:(data.text||"New message").slice(0,180)})});
+      }
+    }catch(e){console.warn("User chat push notification failed:",e&&e.message)}
     i.value="";clearAdminReply();clearAdminPhoto();
   }catch(e){toast(e.message||"Message send failed","error")}
   finally{btn.disabled=false}
