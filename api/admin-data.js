@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert, makePw } from './_lib/core.js';
+import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert, pushAllUserAlert, makePw } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
 // Firebase Realtime Database keys may contain dots and other ordinary characters;
@@ -93,9 +93,15 @@ async function write(b){
    seen.add(key);rules.push({keyword,reply});
   }
   const prompt=clean(b.prompt,3000);
-  const state={enabled:b.enabled!==false,privateEnabled:b.privateEnabled!==false,groupEnabled:b.groupEnabled!==false,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
+  // Treat the two switches as explicit independent booleans. Never infer ON
+  // from a missing field or from the legacy master switch.
+  const privateEnabled=b.privateEnabled===true;
+  const groupEnabled=b.groupEnabled===true;
+  const state={enabled:privateEnabled||groupEnabled,privateEnabled,groupEnabled,defaultReply:clean(b.defaultReply,1200),updatedAt:Date.now()};
   await Promise.all([dbSet('aiAssistant/rules',rules),dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',state)]);
-  return{count:rules.length,enabled:state.enabled};
+  const saved= obj(await dbGet('aiAssistant/state'));
+  if(saved.privateEnabled!==privateEnabled||saved.groupEnabled!==groupEnabled||saved.enabled!==(privateEnabled||groupEnabled))throw Error('ai_settings_verify_failed');
+  return{count:rules.length,enabled:saved.enabled,privateEnabled:saved.privateEnabled,groupEnabled:saved.groupEnabled,verified:true};
  }
 
  if(a==='maintenanceAdminPassword'){
@@ -338,8 +344,15 @@ async function write(b){
     if(serverId&&(!ID_RE.test(serverId)||!old))throw Error('not_found');
     const requestedOrder=Number(x.serverOrder),serverOrder=Number.isFinite(requestedOrder)&&requestedOrder>0?Math.floor(requestedOrder):(old&&Number(old.serverOrder)>0?Number(old.serverOrder):1);
     const item={name,url,serverOrder,active:old?old.active!==false:true,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
-    if(serverId){await dbSet('apks/'+id+'/servers/'+serverId,item);return{id:serverId,item};}
-    const pushed=await dbPush('apks/'+id+'/servers',item);return{id:pushed&&pushed.name,item};
+    if(serverId){
+      await dbSet('apks/'+id+'/servers/'+serverId,item);
+      const linkChanged=String(old.url||'')!==url||String(old.name||'')!==name;
+      if(linkChanged)void pushAllUserAlert('','HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
+      return{id:serverId,item,updated:true,notified:linkChanged};
+    }
+    const pushed=await dbPush('apks/'+id+'/servers',item);
+    void pushAllUserAlert('','New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
+    return{id:pushed&&pushed.name,item,updated:false,notified:true};
   }
   if(a==='apkServerDelete'){
     if(!ID_RE.test(id))throw Error('bad_id');
@@ -349,7 +362,7 @@ async function write(b){
   }
   if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k+'/vipEnabled']=enabled});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
   if(id&&!ID_RE.test(id))throw Error('bad_id');
-  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushUserAlert([],'New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
+  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushAllUserAlert('','New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUrlMode'){const useOriginalUrl=b.useOriginalUrl===true;await dbSet('apks/'+id+'/useOriginalUrl',useOriginalUrl);return{useOriginalUrl}}
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled','useOriginalUrl'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}

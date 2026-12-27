@@ -1656,8 +1656,9 @@ function renderAiKeywordList(){
 async function loadAiSettings(){
  const data=await adminDataGet("aiAssistant"),state=data.state||{};
  aiAssistantRules=Array.isArray(data.rules)?data.rules:[];
- $("aiPrivateEnabled").checked=state.privateEnabled!==false && state.enabled!==false;
- $("aiGroupEnabled").checked=state.groupEnabled!==false && state.enabled!==false;
+ const hasSeparateSwitches=typeof state.privateEnabled==="boolean"||typeof state.groupEnabled==="boolean";
+ $("aiPrivateEnabled").checked=hasSeparateSwitches?state.privateEnabled===true:state.enabled!==false;
+ $("aiGroupEnabled").checked=hasSeparateSwitches?state.groupEnabled===true:state.enabled!==false;
  $("aiAssistantPrompt").value=data.prompt||"";
  $("aiAssistantDefault").value=state.defaultReply||"";
  renderAiKeywordList();
@@ -1687,8 +1688,9 @@ async function saveAiAssistantSettings(){
  const status=$("aiAssistantStatus");status.textContent="Saving AI settings…";
  try{
   const result=await adminDataPost({action:"aiAssistantSave",enabled:$("aiPrivateEnabled").checked||$("aiGroupEnabled").checked,privateEnabled:$("aiPrivateEnabled").checked,groupEnabled:$("aiGroupEnabled").checked,prompt:$("aiAssistantPrompt").value,defaultReply:$("aiAssistantDefault").value,rules:aiAssistantRules});
-  status.textContent="Saved successfully · "+result.count+" keyword(s).";
-  toast("AI settings saved ✓");
+  if(result.verified!==true||result.privateEnabled!==$("aiPrivateEnabled").checked||result.groupEnabled!==$("aiGroupEnabled").checked)throw new Error("Saved values could not be verified. Reload and try again.");
+  status.textContent="Saved ✓ · Chat with Admin AI: "+(result.privateEnabled?"ON":"OFF")+" · Group Discussion AI: "+(result.groupEnabled?"ON":"OFF")+" · "+result.count+" keyword(s).";
+  toast("AI settings saved and verified ✓");
  }catch(err){status.textContent="Save failed: "+(err.message||"database error");toast("AI settings save failed","error");}
 }
 $("aiAssistantSaveAll").onclick=saveAiAssistantSettings;
