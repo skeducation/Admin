@@ -2,7 +2,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Admin Panel - HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="HIM APP admin panel."><link rel="icon" href="icons/him-admin-icon-192.jpg"><link rel="apple-touch-icon" href="icons/him-admin-icon-192.jpg"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><script>
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__himAdminInstallPrompt=e;});
 window.addEventListener('appinstalled',function(){window.__himAdminInstallPrompt=null;document.documentElement.classList.add('pwa-installed');});
-</script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script defer src="/api/config"></script><script defer src="him.js?v=20261222-admin-ui-sound-toggle"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js?v=14",{scope:"/",updateViaCache:"none"}).catch(()=>{}));}</script><script defer src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js"></script>
+</script><link rel="stylesheet" href="style.css?v=20261228-admin-stability-v1"><link rel="stylesheet" href="silky-theme.css?v=20261228-admin-stability-v1"><script defer src="/api/config"></script><script defer src="him.js?v=20261228-admin-stability-v1"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js?v=15",{scope:"/",updateViaCache:"none"}).catch(()=>{}));}</script><script defer src="data.js?v=20261228-admin-stability-v1"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="quiz-parser.js"></script><script defer src="nav.js?v=20261228-admin-stability-v1"></script>
 <style>
 .admin{max-width:1180px}
 .admin-welcome{position:relative;overflow:hidden;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--brand1) 24%,var(--line));border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand1) 12%,var(--surface)),var(--surface));box-shadow:0 10px 35px color-mix(in srgb,var(--brand1) 10%,transparent);isolation:isolate}
@@ -2424,7 +2424,7 @@ $("secList").onclick=async e=>{
   if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('Is browser mein push notifications supported nahi hain. Android par Chrome use karein.');
   if(typeof firebase==='undefined'||!firebase.messaging||typeof firebaseConfig==='undefined'||!firebaseConfig.messagingSenderId)throw new Error('Firebase Messaging config/SDK missing hai. Vercel FIREBASE_MESSAGING_SENDER_ID check karein.');
   if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error('Is browser/WebView mein Firebase push supported nahi hai. Chrome mein Admin Panel kholein.');
-  const reg=await navigator.serviceWorker.register('/sw.js?v=14',{scope:'/',updateViaCache:'none'});
+  const reg=await navigator.serviceWorker.register('/sw.js?v=15',{scope:'/',updateViaCache:'none'});
   await reg.update().catch(()=>{});await navigator.serviceWorker.ready;
   const messaging=firebase.messaging();
   const token=await messaging.getToken({vapidKey:ADMIN_VAPID_KEY,serviceWorkerRegistration:reg});
@@ -2494,7 +2494,7 @@ $("secList").onclick=async e=>{
 <script>
 (function(){
   if('serviceWorker' in navigator){
-    window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=14',{scope:'/',updateViaCache:'none'}).catch(function(e){console.warn('Admin PWA service worker registration failed:',e&&e.message||e)});});
+    window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=15',{scope:'/',updateViaCache:'none'}).catch(function(e){console.warn('Admin PWA service worker registration failed:',e&&e.message||e)});});
   }
 })();
 </script>
