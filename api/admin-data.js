@@ -86,8 +86,10 @@ async function write(b){
   const keys={private:'privateEnabled',group:'groupEnabled',fast:'fastEnabled',search:'searchEnabled'};
   const key=keys[kind];if(!key)throw Error('invalid_ai_channel');
   const cur=obj(await dbGet('aiAssistant/state'));
-  const legacyEnabled=kind==='private'?enabled:kind==='group'?(cur.privateEnabled===true||enabled):cur.enabled===true;
-  const next={...cur,[key]:enabled,enabled:legacyEnabled,updatedAt:Date.now()};
+  const privateEnabled=kind==='private'?enabled:(typeof cur.privateEnabled==='boolean'?cur.privateEnabled:cur.enabled!==false);
+  const groupEnabled=kind==='group'?enabled:(typeof cur.groupEnabled==='boolean'?cur.groupEnabled:cur.enabled!==false);
+  const channelPatch=(kind==='private'||kind==='group')?{privateEnabled,groupEnabled,enabled:privateEnabled||groupEnabled}:{};
+  const next={...cur,[key]:enabled,...channelPatch,updatedAt:Date.now()};
   await dbSet('aiAssistant/state',next);const saved=obj(await dbGet('aiAssistant/state'));
   if(saved[key]!==enabled)throw Error('ai_toggle_verify_failed');
   return{verified:true,kind,enabled:saved[key]};
