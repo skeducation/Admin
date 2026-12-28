@@ -213,7 +213,7 @@ async function write(b){
   const lifetime=plan.lifetime===true,validityDays=lifetime?0:Math.max(1,Math.min(3650,Number(plan.validityDays)||1)),validUntil=lifetime?0:now+validityDays*86400000;
   await dbSet('vipCodes/'+hash,{subscriptionId:req.planId,planName:clean(plan.name,80),price:Number(plan.price)||0,scope,apkId,validUntil,lifetime,validityDays,maxUsers,redemptionCount:0,platform,maxDevices:1,createdAt:new Date(now).toISOString(),revoked:false,usedAt:0,usedBy:'',usedDeviceHash:'',status:'unused',paymentRequestId:requestId});
   await dbPatch('vipPaymentRequests/'+requestId,{status:'approved',reviewedAt:new Date(now).toISOString(),keyId:hash});
-  void pushUserAlert(String(req.userId||''),'VIP Payment Approved','Your VIP payment is approved. Open HIM APPS to view your VIP key.','vip','/vip-access.html');
+  await pushUserAlert(String(req.userId||''),'VIP Payment Approved','Your VIP payment is approved. Open HIM APPS to view your VIP key.','vip','/vip-access.html');
   return{key:plain,validUntil,lifetime,maxUsers,platform,scope,apkId,planName:clean(plan.name,80)};
  }
 
@@ -221,7 +221,7 @@ async function write(b){
   const requestId=clean(b.requestId,120);if(!ID_RE.test(requestId))throw Error('bad_request');
   const req=await dbGet('vipPaymentRequests/'+requestId);if(!req)throw Error('request_not_found');
   await dbPatch('vipPaymentRequests/'+requestId,{status:'rejected',reviewedAt:new Date().toISOString(),reviewedBy:'admin'});
-  void pushUserAlert(String(req.userId||''),'VIP Payment Rejected','Your VIP payment request was rejected. Please check the payment details and try again.','vip','/vip-access.html');
+  await pushUserAlert(String(req.userId||''),'VIP Payment Rejected','Your VIP payment request was rejected. Please check the payment details and try again.','vip','/vip-access.html');
   return{};
  }
  if(a==='vipDeleteRequest'){
@@ -247,7 +247,7 @@ async function write(b){
       platform:allowedPlatform,grantedBy:'admin'};
     await dbSet('vipAccess/'+targetUid+'/all',access);
     void recordVipAccessHistory(targetUid,'all',{siteName:'All VIP Sites',method:'direct',expiresAt,lifetime});
-    void pushUserAlert(targetUid,'VIP Access Granted','Admin ne All VIP Sites ka VIP access grant kiya hai.','vip','/profile.html');
+    await pushUserAlert(targetUid,'VIP Access Granted','Admin ne All VIP Sites ka VIP access grant kiya hai.','vip','/profile.html');
     return{ok:true,expiresAt,lifetime,siteId:'all'};
   }
   if(!ID_RE.test(siteId))throw Error('bad_request');
@@ -258,7 +258,7 @@ async function write(b){
     platform:allowedPlatform,grantedBy:'admin'};
   await dbSet('vipAccess/'+targetUid+'/'+siteId,access);
   void recordVipAccessHistory(targetUid,siteId,{siteName:apk?.name,method:'direct',expiresAt,lifetime});
-  void pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
+  await pushUserAlert(targetUid,'VIP Access Granted','Admin ne '+String(apk?.name||siteId).slice(0,80)+' ka VIP access grant kiya hai.','vip','/profile.html');
   return{ok:true,expiresAt,lifetime,siteId};
  }
  if(a==='vipRevokeAccess'){
@@ -270,7 +270,7 @@ async function write(b){
     if(child)await dbSet('vipRedemptions/'+x.keyId+'/'+uid+'/status','revoked');
     else await dbSet('vipRedemptions/'+x.keyId+'/status','revoked');
   }
-  void pushUserAlert(uid,'VIP Access Revoked','Your VIP access has been revoked by Admin.','vip','/profile.html');
+  await pushUserAlert(uid,'VIP Access Revoked','Your VIP access has been revoked by Admin.','vip','/profile.html');
   return{};
  }
  if(a==='apkShortLink'||a==='apkShortLinksBulk'){
@@ -347,11 +347,11 @@ async function write(b){
     if(serverId){
       await dbSet('apks/'+id+'/servers/'+serverId,item);
       const linkChanged=String(old.url||'')!==url||String(old.name||'')!==name;
-      if(linkChanged)void pushUserAlert([],'HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
+      if(linkChanged)await pushUserAlert([],'HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
       return{id:serverId,item,updated:true,notified:linkChanged};
     }
     const pushed=await dbPush('apks/'+id+'/servers',item);
-    void pushUserAlert([],'New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
+    await pushUserAlert([],'New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
     return{id:pushed&&pushed.name,item,updated:false,notified:true};
   }
   if(a==='apkServerDelete'){
@@ -362,7 +362,7 @@ async function write(b){
   }
   if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k+'/vipEnabled']=enabled});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
   if(id&&!ID_RE.test(id))throw Error('bad_id');
-  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushUserAlert([],'New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
+  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});await pushUserAlert([],'New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUrlMode'){const useOriginalUrl=b.useOriginalUrl===true;await dbSet('apks/'+id+'/useOriginalUrl',useOriginalUrl);return{useOriginalUrl}}
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled','useOriginalUrl'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
@@ -375,15 +375,15 @@ async function write(b){
  }
  if(a.startsWith('chat')){
   if(!uid||!ID_RE.test(uid))throw Error('bad_user_id');const base='chats/'+uid;
-  if(a==='chatSend'){const text=clean(b.text,4000);if(!text)throw Error('empty_message');const timestamp=new Date().toISOString();const r=await dbPush(base+'/messages',{sender:'admin',text,timestamp,admin_read:false});await dbPatch(base,{last_message:text,last_sender:'admin',last_timestamp:timestamp,admin_typing:null});void pushUserAlert(uid,'New message from Admin',text.slice(0,180),'chat','/chat.html');return{timestamp,key:r&&r.name}}
+  if(a==='chatSend'){const text=clean(b.text,4000);if(!text)throw Error('empty_message');const timestamp=new Date().toISOString();const r=await dbPush(base+'/messages',{sender:'admin',text,timestamp,admin_read:false});await dbPatch(base,{last_message:text,last_sender:'admin',last_timestamp:timestamp,admin_typing:null});await pushUserAlert(uid,'New message from Admin',text.slice(0,180),'chat','/chat.html');return{timestamp,key:r&&r.name}}
   if(a==='chatRead'||a==='chatTyping'){await dbPatch(base,{[a==='chatRead'?'admin_read_until':'admin_typing']:clean(b.value,50)||new Date().toISOString()});return{}}
   if(a==='chatDelete'){await dbDel(base);return{}}
   if(a==='chatDeleteMessage'){const key=clean(b.key,120);if(!ID_RE.test(key))throw Error('bad_message_id');await dbDel(base+'/messages/'+key);const ms=obj(await dbGet(base+'/messages'));const rows=Object.entries(ms).sort((x,y)=>String(x[1]?.timestamp||'').localeCompare(String(y[1]?.timestamp||'')));const last=rows.length?rows[rows.length-1][1]:null;await dbPatch(base,{last_message:last?.text||'',last_sender:last?.sender||'',last_timestamp:last?.timestamp||''});return{}}
  }
- if(a==='bannerSave'){const x=obj(b.item),image=clean(x.image,500000),link=clean(x.link,2048);if(!imageSource(image))throw Error('invalid_image_url');if(link&&!https(link))throw Error('invalid_banner_link');const r=await dbPush('banners',{image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),link,createdAt:new Date().toISOString()});void pushUserAlert([],'HIM APPS Update',clean(x.title||x.subtitle||'A new update is available.',160),'notice','/apks.html');return{id:r&&r.name}}
+ if(a==='bannerSave'){const x=obj(b.item),image=clean(x.image,500000),link=clean(x.link,2048);if(!imageSource(image))throw Error('invalid_image_url');if(link&&!https(link))throw Error('invalid_banner_link');const r=await dbPush('banners',{image,title:clean(x.title,100),subtitle:clean(x.subtitle,200),link,createdAt:new Date().toISOString()});await pushUserAlert([],'HIM APPS Update',clean(x.title||x.subtitle||'A new update is available.',160),'notice','/apks.html');return{id:r&&r.name}}
  if(a==='bannerDelete'){if(!id||!ID_RE.test(id))throw Error('bad_id');await dbDel('banners/'+id);return{}}
- if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048),reason=clean(m.reason,500);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason})]);if(m.enabled===true&&reason)void pushUserAlert([],'HIM APPS Notice',reason,'notice','/apks.html');return{}}
- if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048),title=clean(v.title,60),message=clean(v.text,160);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title,text:message});if(v.enabled!==false&&message)void pushUserAlert([],'HIM APPS Community Update',message,'community','/apks.html');return{}}
+ if(a==='settingsSave'){const m=obj(b.maintenance),domain=clean(b.domain,2048),reason=clean(m.reason,500);if(domain&&!https(domain))throw Error('invalid_domain');await Promise.all([dbSet('settings/domain',domain),dbSet('settings/maintenance',{enabled:m.enabled===true,reason})]);if(m.enabled===true&&reason)await pushUserAlert([],'HIM APPS Notice',reason,'notice','/apks.html');return{}}
+ if(a==='joinPopupSave'){const v=obj(b.value),url=clean(v.url,2048),title=clean(v.title,60),message=clean(v.text,160);if(!https(url))throw Error('invalid_join_url');await dbSet('settings/joinPopup/main',{enabled:v.enabled!==false,url,title,text:message});if(v.enabled!==false&&message)await pushUserAlert([],'HIM APPS Community Update',message,'community','/apks.html');return{}}
  if(a==='joinReminder'){
   const target=clean(b.uid,160),all=b.all===true,now=Date.now();
   let targets=[];
