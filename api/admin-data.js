@@ -124,14 +124,24 @@ async function write(b){
  }
  if(a==='zoneSave'){
   const type=String(b.zoneType||''),x=obj(b.item),name=clean(x.name,80),url=clean(x.url,2048),image=clean(x.image,500000),about=clean(x.about,250);
-  if(!['chill','game','books','testSkills'].includes(type)||!name||!https(url)||(image&&!imageSource(image)))throw Error('invalid_zone_item');
+  const zoneNames={chill:'Chill Zone',game:'Game Zone',books:'Book Zone',testSkills:'Test & Skills Zone'};
+  const zoneName=zoneNames[type];
+  if(!zoneName||!name||!https(url)||(image&&!imageSource(image)))throw Error('invalid_zone_item');
   let zoneId=id;
   if(zoneId&&!ID_RE.test(zoneId))throw Error('bad_id');
   const old=zoneId?await dbGet('zoneContent/'+type+'/'+zoneId):null;
-  if(!zoneId){const pushed=await dbPush('zoneContent/'+type,{name,url,image,about,active:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});zoneId=pushed&&pushed.name;return{id:zoneId};}
+  if(!zoneId){
+   const item={name,url,image,about,active:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+   const pushed=await dbPush('zoneContent/'+type,item);
+   zoneId=pushed&&pushed.name;
+   await pushUserAlert([],'New Site Added — '+zoneName,name+' ko '+zoneName+' mein add kiya gaya hai. HIM APPS kholkar dekhein.','site-update','/index.html');
+   return{id:zoneId,notified:true};
+  }
   if(!old)throw Error('not_found');
+  const changed=String(old.name||'')!==name||String(old.url||'')!==url||String(old.image||'')!==image||String(old.about||'')!==about;
   await dbSet('zoneContent/'+type+'/'+zoneId,{name,url,image,about,active:old.active!==false,createdAt:old.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()});
-  return{id:zoneId};
+  if(changed)await pushUserAlert([],'Site Updated — '+zoneName,name+' ('+zoneName+') ki details/link update hui hain. Latest update HIM APPS mein dekhein.','site-update','/index.html');
+  return{id:zoneId,updated:true,notified:changed};
  }
  if(a==='zoneToggle'){
   const type=String(b.zoneType||'');if(!['chill','game','books','testSkills'].includes(type)||!ID_RE.test(id))throw Error('bad_id');
