@@ -81,6 +81,22 @@ async function getNode(node,id){
 }
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
+ if(a==='aiAssistantToggle'){
+  const kind=clean(b.kind,20),enabled=b.enabled===true;if(kind!=='private'&&kind!=='group')throw Error('invalid_ai_channel');
+  const key=kind==='private'?'privateEnabled':'groupEnabled',cur=obj(await dbGet('aiAssistant/state'));
+  const next={...cur,[key]:enabled,enabled:(kind==='private'?enabled:cur.privateEnabled===true)||(kind==='group'?enabled:cur.groupEnabled===true),updatedAt:Date.now()};
+  await dbSet('aiAssistant/state',next);const saved=obj(await dbGet('aiAssistant/state'));if(saved[key]!==enabled)throw Error('ai_toggle_verify_failed');return{verified:true,kind,enabled:saved[key]};
+ }
+ if(a==='aiAssistantConfigSave'){
+  const prompt=clean(b.prompt,3000),defaultReply=clean(b.defaultReply,1200),cur=obj(await dbGet('aiAssistant/state'));
+  await Promise.all([dbSet('aiAssistant/prompt',prompt),dbSet('aiAssistant/state',{...cur,defaultReply,updatedAt:Date.now()})]);
+  const [sp,ss]=await Promise.all([dbGet('aiAssistant/prompt'),dbGet('aiAssistant/state')]);if(sp!==prompt||obj(ss).defaultReply!==defaultReply)throw Error('ai_config_verify_failed');return{verified:true};
+ }
+ if(a==='aiAssistantRulesSave'){
+  const raw=Array.isArray(b.rules)?b.rules:[];if(raw.length>200)throw Error('ai_rules_limit');const seen=new Set(),rules=[];
+  for(const item of raw){const x=obj(item),keyword=clean(x.keyword,120).replace(/\\s+/g,' '),reply=clean(x.reply,4000);if(!keyword||!reply)continue;const k=keyword.toLowerCase();if(seen.has(k))throw Error('ai_duplicate_keyword');seen.add(k);rules.push({keyword,reply});}
+  await dbSet('aiAssistant/rules',rules);const saved=await dbGet('aiAssistant/rules');if(!Array.isArray(saved)||saved.length!==rules.length)throw Error('ai_rules_verify_failed');return{verified:true,count:saved.length};
+ }
  if(a==='aiAssistantSave'){
   const raw=Array.isArray(b.rules)?b.rules:[];
   if(raw.length>200)throw Error('ai_rules_limit');
