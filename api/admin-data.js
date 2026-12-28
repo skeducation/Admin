@@ -375,7 +375,7 @@ async function write(b){
   if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});await pushUserAlert([],'New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUrlMode'){const useOriginalUrl=b.useOriginalUrl===true;await dbSet('apks/'+id+'/useOriginalUrl',useOriginalUrl);return{useOriginalUrl}}
-  if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled','useOriginalUrl','pinColor'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
+  if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled','useOriginalUrl'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(typeof p.pinColor==='string'&&/^#[0-9a-fA-F]{6}$/.test(p.pinColor))x.pinColor=p.pinColor.toUpperCase();if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
   if(a==='apkDelete'){const item=await dbGet('apks/'+id);if(item&&item.shortId)await dbDel('siteShortLinks/'+clean(item.shortId,40));await dbDel('apks/'+id);return{}}
  }
  if(a==='userBlock'||a==='userDelete'){
