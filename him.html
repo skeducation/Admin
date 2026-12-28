@@ -63,7 +63,7 @@ window.addEventListener('appinstalled',function(){window.__himAdminInstallPrompt
 .chat-head b{font-size:14px}
 .chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px}
 #chatBox{display:none;flex-direction:column;flex:1;min-height:0}
-.bubble{position:relative;padding-right:12px}
+.bubble{position:relative;padding-right:12px}#adminMessages .bubble{padding-top:30px!important;padding-right:40px!important;box-sizing:border-box}#adminMessages .bubble .b-del{top:5px;right:5px;z-index:2}#adminMessages .bubble .b-reply{top:5px;right:34px;z-index:2}
 .bubble .b-del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:7px;border:0;background:rgba(0,0,0,.22);color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer}
 .bubble:hover .b-del,.bubble.sel .b-del{display:flex}
 .bubble:not(.me) .b-del{background:var(--surface2);color:var(--danger)}
@@ -1393,8 +1393,8 @@ function openChat(uid){
 }
 const dayLabel=t=>{const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})};
 let chatMessageCache={};
-function chatUrlFromText(text){const m=String(text||"").match(new RegExp("https?://[^\\\\s<>\\\"']+","i"));return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-function linkifyChatText(value){return esc(value||"").replace(new RegExp("https?://[^\\\\s<>\\\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
+function chatUrlFromText(text){const m=String(text||"").match(/https?:\/\/[^\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+ function linkifyChatText(value){return esc(value||"").replace(/https?:\/\/[^\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere;word-break:break-all;white-space:normal">'+url+'</a>':url})}
 function renderMessages(ms){
  chatLiveMessages=ms||{};
  chatMessageCache=Object.assign({},chatOlderMessages,chatLiveMessages);
