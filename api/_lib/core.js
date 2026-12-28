@@ -96,7 +96,9 @@ export const dbDel = (p) => dbReq('DELETE', p);
 /* ---------------- User browser push alerts (Firebase Cloud Messaging) ---------------- */
 export async function pushUserAlert(uids, title, body, eventType, url) {
   try {
-    const projectId=String(process.env.FIREBASE_PROJECT_ID||serviceAccount().project_id||'');
+    const sa=serviceAccount();
+    const projectId=String(sa.project_id||process.env.FIREBASE_PROJECT_ID||'').trim();
+    if(process.env.FIREBASE_PROJECT_ID&&sa.project_id&&process.env.FIREBASE_PROJECT_ID!==sa.project_id)console.warn('FCM project ID env mismatch; using service-account project:',sa.project_id);
     if(!projectId)return false;
     const wanted=Array.isArray(uids)?uids.map(String).filter(Boolean):[];
     const all=await dbGet('user_push_tokens');
@@ -106,7 +108,7 @@ export async function pushUserAlert(uids, title, body, eventType, url) {
       if(wanted.length&&!wanted.includes(uid))continue;
       if(tokens&&typeof tokens==='object')for(const [key,v] of Object.entries(tokens))if(v&&v.token)entries.push([uid,key,v]);
     }
-    if(!entries.length)return false;
+    if(!entries.length){console.error('FCM user alert has no registered user tokens');return false;}
     const access=await accessToken();
     let sent=0;
     for(let offset=0;offset<entries.length;offset+=100){
@@ -116,11 +118,11 @@ export async function pushUserAlert(uids, title, body, eventType, url) {
         const rr=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const jj=await rr.json().catch(()=>({}));
         if(rr.ok)sent++;
-        else if(rr.status===404||rr.status===400){
-          if(/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(jj)))await dbDel('user_push_tokens/'+uid+'/'+key).catch(()=>{});
-        }
+        else if(/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(jj)))await dbDel('user_push_tokens/'+uid+'/'+key).catch(()=>{});
+        else console.error('FCM user send rejected:',rr.status,JSON.stringify(jj).slice(0,500));
       }));
     }
+    if(!sent)console.error('FCM user alert delivered to zero devices; token entries:',entries.length);
     return sent>0;
   }catch(e){console.error('User push failed:',e&&e.message);return false;}
 }
