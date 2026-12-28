@@ -1831,7 +1831,7 @@ const MODCFG={apks:{p:"apk",img:"icon",extra:{Size:"size"},title:"Parent Site"}}
 const modEdit={apks:null};
 function modReset(node){
   const c=MODCFG[node],p=c.p,g=k=>$(p+k);
-  modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;g("Vip").checked=false;
+  modEdit[node]=null;g("Form").reset();g("Prev").src=APP_LOGO;g("Cancel").hidden=true;g("Vip").checked=false;if(node==="apks"&&$("apkPinColorPreview"))$("apkPinColorPreview").style.background="#D8C8FA";
   g("FormTitle").textContent="＋ Add "+c.title;g("Save").textContent=node==="apks"?"Save Parent Site":"ADD";
 }
 async function modLoad(node){
