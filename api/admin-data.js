@@ -82,10 +82,15 @@ async function getNode(node,id){
 async function write(b){
  const a=clean(b.action,40),id=clean(b.id,120),uid=clean(b.uid,120);
  if(a==='aiAssistantToggle'){
-  const kind=clean(b.kind,20),enabled=b.enabled===true;if(kind!=='private'&&kind!=='group')throw Error('invalid_ai_channel');
-  const key=kind==='private'?'privateEnabled':'groupEnabled',cur=obj(await dbGet('aiAssistant/state'));
-  const next={...cur,[key]:enabled,enabled:(kind==='private'?enabled:cur.privateEnabled===true)||(kind==='group'?enabled:cur.groupEnabled===true),updatedAt:Date.now()};
-  await dbSet('aiAssistant/state',next);const saved=obj(await dbGet('aiAssistant/state'));if(saved[key]!==enabled)throw Error('ai_toggle_verify_failed');return{verified:true,kind,enabled:saved[key]};
+  const kind=clean(b.kind,20),enabled=b.enabled===true;
+  const keys={private:'privateEnabled',group:'groupEnabled',fast:'fastEnabled',search:'searchEnabled'};
+  const key=keys[kind];if(!key)throw Error('invalid_ai_channel');
+  const cur=obj(await dbGet('aiAssistant/state'));
+  const legacyEnabled=kind==='private'?enabled:kind==='group'?(cur.privateEnabled===true||enabled):cur.enabled===true;
+  const next={...cur,[key]:enabled,enabled:legacyEnabled,updatedAt:Date.now()};
+  await dbSet('aiAssistant/state',next);const saved=obj(await dbGet('aiAssistant/state'));
+  if(saved[key]!==enabled)throw Error('ai_toggle_verify_failed');
+  return{verified:true,kind,enabled:saved[key]};
  }
  if(a==='aiAssistantConfigSave'){
   const prompt=clean(b.prompt,3000),defaultReply=clean(b.defaultReply,1200),cur=obj(await dbGet('aiAssistant/state'));
