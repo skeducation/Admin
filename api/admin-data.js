@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert, pushAllUserAlert, makePw } from './_lib/core.js';
+import { send, readJson, dbGet, dbSet, dbPatch, dbPush, dbDel, pushUserAlert, makePw } from './_lib/core.js';
 import { requireAdmin } from './_lib/admin.js';
 const ID_RE=/^[-\w]{1,120}$/;
 // Firebase Realtime Database keys may contain dots and other ordinary characters;
@@ -347,11 +347,11 @@ async function write(b){
     if(serverId){
       await dbSet('apks/'+id+'/servers/'+serverId,item);
       const linkChanged=String(old.url||'')!==url||String(old.name||'')!==name;
-      if(linkChanged)void pushAllUserAlert('','HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
+      if(linkChanged)void pushUserAlert([],'HIM APPS Link Updated',name+' ('+clean(parent.name,100)+') ka link update hua hai. Latest link app mein dekhein.','site-update','/apks.html');
       return{id:serverId,item,updated:true,notified:linkChanged};
     }
     const pushed=await dbPush('apks/'+id+'/servers',item);
-    void pushAllUserAlert('','New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
+    void pushUserAlert([],'New HIM APPS Link Added',name+' ('+clean(parent.name,100)+') ka naya link add hua hai. App mein dekhein.','site-update','/apks.html');
     return{id:pushed&&pushed.name,item,updated:false,notified:true};
   }
   if(a==='apkServerDelete'){
@@ -362,7 +362,7 @@ async function write(b){
   }
   if(a==='apkBulkVip'){const enabled=b.enabled===true,apks=obj(await dbGet('apks')),ids=Object.keys(apks).filter(k=>ID_RE.test(k)&&apks[k]&&typeof apks[k]==='object');if(!ids.length)return{updated:0,total:0,enabled};const targets=ids.filter(k=>apks[k].vipEnabled!==enabled);if(targets.length){const patch={};targets.forEach(k=>{patch[k+'/vipEnabled']=enabled});await dbPatch('apks',patch)}return{updated:targets.length,total:ids.length,enabled}}
   if(id&&!ID_RE.test(id))throw Error('bad_id');
-  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushAllUserAlert('','New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
+  if(a==='apkSave'){const x=obj(b.item),url=clean(x.url,2048);if(!clean(x.name,80)||(url&&!https(url)))throw Error('invalid_apk');x.url=url;if(typeof x.vipEnabled==='boolean')x.vipEnabled=x.vipEnabled===true;if(id)await dbPatch('apks/'+id,x);else{const r=await dbPush('apks',{...x,active:true,createdAt:new Date().toISOString()});void pushUserAlert([],'New Parent Site Added',clean(x.name,120)+' is now available on HIM APPS.','batch','/apks.html');return{id:r&&r.name}}return{}}
   if(!id)throw Error('bad_id');
   if(a==='apkUrlMode'){const useOriginalUrl=b.useOriginalUrl===true;await dbSet('apks/'+id+'/useOriginalUrl',useOriginalUrl);return{useOriginalUrl}}
   if(a==='apkUpdate'){const p=obj(b.patch),x={};['pin','active','vipEnabled','useOriginalUrl'].forEach(k=>{if(typeof p[k]==='boolean')x[k]=p[k]});if(!Object.keys(x).length)throw Error('invalid_patch');await dbPatch('apks/'+id,x);return{}}
