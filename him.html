@@ -620,7 +620,7 @@ html.tg .abody{padding-bottom:calc(40px + var(--tg-safe-area-inset-bottom,0px))}
 <div id="tsBulkHtmlPreview" style="color:var(--muted);font-size:12px;margin:8px 0">No HTML files selected.</div>
 <button class="primary" id="tsBulkHtmlSave" type="button">Import HTML tests</button></div><div class="page-card"><h2>Existing tests <span id="tsCount" style="color:var(--muted);font-weight:400"></span></h2><input class="search" id="tsSearch" placeholder="Search tests..." style="margin-bottom:10px"><div id="tsList" class="admin-list"><div class="skel"></div></div></div></div>
 
-<div class="admin-section" id="sec-ai"><div class="page-card"><h2>🤖 AI Controls</h2><p style="color:var(--muted);font-size:12px">Chat with Admin aur Group Discussion ke AI ko alag-alag ON/OFF karein.</p><div class="set-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px"><div class="page-card" style="margin:0"><h3>💬 Chat with Admin</h3><label><input id="aiPrivateEnabled" type="checkbox"> Automatic AI replies</label><small id="aiPrivateStatus">Loading…</small></div><div class="page-card" style="margin:0"><h3>👥 Group Discussion</h3><label><input id="aiGroupEnabled" type="checkbox"> Automatic AI replies</label><small id="aiGroupStatus">Loading…</small></div></div><h3>AI response instructions</h3><div class="field"><label>AI instructions</label><textarea id="aiAssistantPrompt" rows="3" maxlength="3000" placeholder="AI ko kaise jawab dena chahiye…"></textarea></div>
+<div class="admin-section" id="sec-ai"><div class="page-card"><h2>🤖 AI Controls</h2><p style="color:var(--muted);font-size:12px">Chat with Admin aur Group Discussion ke AI ko alag-alag ON/OFF karein.</p><div class="set-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px"><div class="page-card" style="margin:0"><h3>💬 Chat with Admin</h3><label><input id="aiPrivateEnabled" type="checkbox"> Automatic AI replies</label><small id="aiPrivateStatus">Loading…</small></div><div class="page-card" style="margin:0"><h3>👥 Group Discussion</h3><label><input id="aiGroupEnabled" type="checkbox"> Automatic AI replies</label><small id="aiGroupStatus">Loading…</small></div><div class="page-card" style="margin:0"><h3>⚡ AI Fast Solution</h3><label><input id="aiFastEnabled" type="checkbox"> AI answers enabled</label><small id="aiFastStatus">Loading…</small></div><div class="page-card" style="margin:0"><h3>🌐 Live Web Search</h3><label><input id="aiSearchEnabled" type="checkbox"> Search multiple web sources</label><small id="aiSearchStatus">Loading…</small></div></div><h3>AI response instructions</h3><div class="field"><label>AI instructions</label><textarea id="aiAssistantPrompt" rows="3" maxlength="3000" placeholder="AI ko kaise jawab dena chahiye…"></textarea></div>
     <div class="field"><label>Default reply (optional)</label><textarea id="aiAssistantDefault" rows="2" maxlength="1200" placeholder="AI unavailable / empty answer hone par fallback…"></textarea></div>
     <button class="primary" type="button" id="aiAssistantConfigSave">Save AI instructions</button><small id="aiAssistantStatus">Loading…</small></div></div><div class="admin-section" id="sec-keywords"><div class="page-card"><h2>🔑 AI Keywords</h2><p style="color:var(--muted);font-size:12px">Only keyword and exact-reply management. AI switches are in AI Controls.</p><div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px"><b id="aiKeywordFormTitle">Add special keyword</b></div>
     <form id="aiKeywordForm">
@@ -1654,9 +1654,13 @@ async function loadAiSettings(){
   aiAssistantRules=Array.isArray(data.rules)?data.rules:[];
   const p=typeof state.privateEnabled==="boolean"?state.privateEnabled:state.enabled!==false;
   const g=typeof state.groupEnabled==="boolean"?state.groupEnabled:state.enabled!==false;
+  const f=typeof state.fastEnabled==="boolean"?state.fastEnabled:p;
+  const s=state.searchEnabled!==false;
   $("aiPrivateEnabled").checked=p;$("aiGroupEnabled").checked=g;
+  $("aiFastEnabled").checked=f;$("aiSearchEnabled").checked=s;
   $("aiAssistantPrompt").value=data.prompt||"";$("aiAssistantDefault").value=state.defaultReply||"";
   $("aiPrivateStatus").textContent=p?"ON · saved":"OFF · saved";$("aiGroupStatus").textContent=g?"ON · saved":"OFF · saved";
+  $("aiFastStatus").textContent=f?"ON · saved":"OFF · saved";$("aiSearchStatus").textContent=s?"ON · saved":"OFF · saved";
   renderAiKeywordList();$("aiAssistantStatus").textContent="AI settings loaded.";$("aiKeywordStatus").textContent=aiAssistantRules.length+" keywords loaded.";
 }
 function resetAiKeywordForm(){
@@ -1680,13 +1684,17 @@ $("aiKeywordList").onclick=e=>{
  if(del){const i=Number(del.dataset.aiDelete);if(!Number.isInteger(i)||!aiAssistantRules[i])return;aiAssistantRules.splice(i,1);if(aiEditingIndex===i)resetAiKeywordForm();renderAiKeywordList();saveAiAssistantRules();}
 };
 async function saveAiAssistantToggle(kind,enabled){
- const control=$(kind==="private"?"aiPrivateEnabled":"aiGroupEnabled"),status=$(kind==="private"?"aiPrivateStatus":"aiGroupStatus"),previous=!enabled;
+ const ids={private:["aiPrivateEnabled","aiPrivateStatus"],group:["aiGroupEnabled","aiGroupStatus"],fast:["aiFastEnabled","aiFastStatus"],search:["aiSearchEnabled","aiSearchStatus"]};
+ const pair=ids[kind];if(!pair)return;
+ const control=$(pair[0]),status=$(pair[1]),previous=!enabled;
  control.disabled=true;status.textContent="Saving…";
  try{const r=await adminDataPost({action:"aiAssistantToggle",kind,enabled});if(r.verified!==true||r.enabled!==enabled)throw new Error("Server verification failed.");status.textContent=enabled?"ON · saved and verified ✓":"OFF · saved and verified ✓";toast("AI "+(enabled?"ON":"OFF")+" ✓");}
  catch(e){control.checked=previous;status.textContent="Save failed: "+(e.message||"try again");toast("AI status save failed","error");}finally{control.disabled=false;}
 }
 $("aiPrivateEnabled").onchange=()=>saveAiAssistantToggle("private",$("aiPrivateEnabled").checked);
 $("aiGroupEnabled").onchange=()=>saveAiAssistantToggle("group",$("aiGroupEnabled").checked);
+$("aiFastEnabled").onchange=()=>saveAiAssistantToggle("fast",$("aiFastEnabled").checked);
+$("aiSearchEnabled").onchange=()=>saveAiAssistantToggle("search",$("aiSearchEnabled").checked);
 async function saveAiAssistantConfig(){
  const status=$("aiAssistantStatus");status.textContent="Saving instructions…";
  try{const r=await adminDataPost({action:"aiAssistantConfigSave",prompt:$("aiAssistantPrompt").value,defaultReply:$("aiAssistantDefault").value});if(r.verified!==true)throw new Error("Server verification failed.");status.textContent="Saved and verified ✓";toast("AI instructions saved ✓");}
